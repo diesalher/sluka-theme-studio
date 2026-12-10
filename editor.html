@@ -140,6 +140,11 @@
   .card.add small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; margin-top: 4px; max-width: 140px; }
   /* The bin: what was taken away, a row each */
   .shelf-head .push { margin-left: auto; }
+  /* The bin, folded: its name, how many and what they take */
+  details.bin > summary { cursor: pointer; list-style: none; }
+  details.bin > summary::-webkit-details-marker { display: none; }
+  details.bin > summary::before { content: "›"; color: var(--ink-3); transition: transform .15s; display: inline-block; font-size: 18px; }
+  details.bin[open] > summary::before { transform: rotate(90deg); }
   .trash { display: grid; gap: 8px; max-width: 760px; }
   .trash-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 12px;
     background: var(--card); border: 1px solid var(--line); }
@@ -206,8 +211,11 @@
   .slider output { text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
   input[type=range] { accent-color: var(--accent); }
   details.sec[data-off] .in { opacity: .45; pointer-events: none; }
-  .sit { display: grid; grid-template-columns: 1fr 104px 96px 28px; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2);
+  /* A theme's column is wider: the situations need room for their face and pose */
+  #v-theme.split { grid-template-columns: 460px 1fr; }
+  .sit { display: grid; grid-template-columns: 1fr 124px 132px 28px; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2);
     padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+  .sit-group { margin-top: 8px; }
   .sit select { padding: 4px 5px; font-size: 12px; }
   .sit select.set { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
   .sit button { padding: 3px 0; font-size: 11px; }
@@ -327,12 +335,12 @@
       <p class="note">A character with its colours and its place in the window: each one is a CSS file for Sluka. Saved with “Save theme”.</p></div>
     <div class="cards" id="h-themes"></div>
   </div>
-  <div id="h-bin-wrap" hidden>
-    <div class="shelf-head"><h2>Trash</h2>
-      <p class="note">What you have removed. It can be restored as it was, or deleted for good to free the space.</p>
+  <details id="h-bin-wrap" class="bin" hidden>
+    <summary class="shelf-head"><h2>Trash</h2><span class="note" id="h-bin-sum"></span></summary>
+    <div class="shelf-head"><p class="note">What you have removed. It can be restored as it was, or deleted for good to free the space.</p>
       <button class="danger push" id="h-empty">Empty trash</button></div>
     <div class="trash" id="h-bin"></div>
-  </div>
+  </details>
 </section>
 
 <!-- ======================= New character, step by step ======================= -->
@@ -466,6 +474,8 @@
       <div class="in">
         <label class="f">Name<input type="text" id="theme-name"></label>
         <p class="note" id="theme-note"></p>
+        <div class="row" id="t-acts"><button class="none" id="t-duplicate" title="A copy of it as it is now, to try something else: this one stays as it was saved">Duplicate</button>
+          <span></span><button class="danger none" id="t-remove">Remove</button></div>
       </div>
     </div>
 
@@ -506,12 +516,10 @@
     <details class="sec" id="sit-sec">
       <summary>Situations <small>its face and pose at each moment</small></summary>
       <div class="in">
-        <p class="note">“As usual” is what lines.mjs says. Press ▶ to see it. Each pose you use goes into the theme with its weight, shown beside its name: the size below says how many fit.</p>
+        <p class="note">“Usual” is the face she makes there unless you choose another. Press ▶ to see a moment. Each pose you use adds its weight (beside its name) to the theme: the size at the top right says how many fit.</p>
         <div id="sits"></div>
       </div>
     </details>
-
-    <button class="danger" id="t-remove">Remove this theme</button>
 
     <div class="savebar">
       <div class="row"><span class="dirty" id="t-dirty"></span><button class="main none" id="save">Save theme</button></div>
@@ -743,7 +751,9 @@ const binName = (t) => (t.kind === 'theme' ? `the theme “${t.name}”` : t.kin
 function showBin() {
   const items = state.bin ?? [];
   $('h-bin-wrap').hidden = !items.length;
-  $('h-empty').textContent = `Empty trash (${bytes(items.reduce((sum, t) => sum + t.bytes, 0))})`;
+  const size = bytes(items.reduce((sum, t) => sum + t.bytes, 0));
+  $('h-bin-sum').textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} · ${size}`;
+  $('h-empty').textContent = `Empty trash (${size})`;
   $('h-bin').innerHTML = items.map((t, i) => {
     const thumb = t.kind === 'theme' ? '<div class="thumb theme">CSS</div>'
       : t.body ? `<div class="thumb"><img src="/data/trash/${t.kind === 'pose' ? 'poses' : 'characters'}/${encodeURIComponent(t.entry)}/${encodeURIComponent(t.body)}?v=${ver}" alt=""></div>`
@@ -823,7 +833,7 @@ function showWizard(id) {
   const c = id ? character(id) : null;
   // Back to one being generated: as it was
   if (!(running && wiz.id && wiz.id === (id ?? wiz.id))) {
-    Object.assign(wiz, { id: c?.id ?? '', mode: c ? 'invented' : 'known', known: null, gender: c ? c.gender : '', pick: '' });
+    Object.assign(wiz, { id: c?.id ?? '', mode: c ? 'invented' : 'known', known: null, gender: c ? c.gender : '', pick: '', sameOk: '' });
     wiz.step = !c ? 1 : c.standing ? 4 : c.versions.length ? 2 : 1;
     $('w-name').value = c?.name ?? '';
     $('w-desc').value = c?.description ?? '';
@@ -909,6 +919,15 @@ async function drawCandidates(seed) {
   if (!wiz.gender) return void ($('w-note').textContent = 'Choose girl or boy.');
   const name = $('w-name').value.trim() || (wiz.known ? nameOf(wiz.known.tag) : '');
   if (!name) return void ($('w-note').textContent = 'Give it a name.');
+  // One with that name already: a new one would be "giyuu-2", a second Giyuu. Asked once per name
+  const same = fresh && state.characters.find((x) => x.name.toLowerCase() === name.toLowerCase() || x.id === slugOf(name));
+  if (same && wiz.sameOk !== name.toLowerCase()) {
+    $('w-note').innerHTML = `<span class="warn">There is already a character called “${esc(same.name)}”.</span>
+      <button class="link" id="w-same-open">Open it</button> or <button class="link" id="w-same-new">make another one</button>`;
+    $('w-same-open').onclick = () => { location.hash = same.drawn || same.standing ? `#/character/${same.id}` : `#/new/${same.id}`; };
+    $('w-same-new').onclick = () => { wiz.sameOk = name.toLowerCase(); drawCandidates(seed); };
+    return;
+  }
   $('w-note').textContent = '';
   try {
     const out = await post('/api/character', { id: wiz.id || undefined, name, description, look, pose: '', gender: wiz.gender, fresh });
@@ -1090,7 +1109,7 @@ function showSheetPose() {
   const versions = p.versions.map((v) => {
     const on = v.n === p.inUse;
     const marks = [v.model !== 'turbo' ? `<i>${MODEL_NAMES[v.model] ?? v.model}</i>` : '',
-      v.edge ? `<button class="edge" data-gen data-widen="${v.n}" title="Its hair or feet touch the edge: it is probably cut off there. Press to make a new version with room: the canvas is widened and only what was missing is drawn (about 4 s; with Base, about 25).">cut off: give it room</button>` : '',
+      v.edge ? `<button class="edge" data-gen data-widen="${v.n}" title="Its hair or feet touch the edge: it is probably cut off there. Press to make a new version with room: the canvas is widened and only what was missing is drawn (about 4 s; with Base, about 25).">Cut off: fix</button>` : '',
       v.widened ? '<i title="It touched the edge: the canvas was widened and what was missing was drawn. The one before is in unwidened.png">with room</i>' : '',
       !on && v.animated ? '<i title="It keeps its faces, blink or mouth: use it again and they come back at once">animated</i>' : ''].join('');
     return `<div class="version${on ? ' on' : ''}"><img src="${picUrl(c, sheet.pose, `versions/${v.n}/drawing.png`)}" alt="" data-zoom data-v="${v.n}">
@@ -1123,8 +1142,11 @@ function saveSheetSoon() {
   $('s-saved').textContent = 'Saving…';
   sheetTimer = setTimeout(saveSheet, 500);
 }
-async function saveSheet() {
+/** Saves her words if some were written and not saved yet (always, with force). */
+async function saveSheet(force = false) {
+  if (!force && !sheetTimer) return;
   clearTimeout(sheetTimer);
+  sheetTimer = 0;
   const c = character(sheet.id);
   if (!c || c.drawn) return;
   const main = sheet.pose === 'main';
@@ -1187,7 +1209,7 @@ async function backTo(n) {
   if (!v?.words) return;
   $('s-pose').value = v.words.pose === 'standing' ? '' : v.words.pose;
   $('s-look').value = v.words.expression;
-  await saveSheet();
+  await saveSheet(true);
   showBack();
 }
 $('s-back').onclick = (e) => {
@@ -1389,17 +1411,24 @@ function showDirty() {
   $('save').disabled = !d;
 }
 
+/** A name as the server makes it a file name (editor.mjs's slug). */
+const slugOf = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 function uniqueName(base) {
-  const slug = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   let name = base;
-  for (let n = 2; state.themes.some((t) => t.id === slug(name)); n++) name = `${base} ${n}`;
+  for (let n = 2; state.themes.some((t) => t.id === slugOf(name)); n++) name = `${base} ${n}`;
   return name;
 }
 
 // The theme open, to take it away: a hand-written one has no themeId (saving makes a new one)
 let shownId = '';
-function showTheme(id, forChar) {
-  const t = state.themes.find((x) => x.id === id);
+/**
+ * Opens a theme: a saved one by its id, or a new one, not saved until
+ * "Save theme": with a character (forChar) or as a copy of another (copy).
+ */
+function showTheme(id, forChar, copy) {
+  const t = !copy && state.themes.find((x) => x.id === id);
+  let who = null;
   if (t) {
     fromHand = !t.saved;
     themeId = t.saved ? t.id : '';
@@ -1407,22 +1436,29 @@ function showTheme(id, forChar) {
       name: fromHand ? `${t.name} (mine)` : t.name, character: t.character, palette: { ...t.palette }, layout: { ...t.layout },
       situations: structuredClone(t.situations ?? {}),
     };
+  } else if (copy) {
+    fromHand = false;
+    themeId = '';
+    theme = copy;
   } else {
-    // A new one: plain colours, her in the classic place
-    const who = character(forChar) ?? state.characters.find((c) => c.standing);
+    // A new one: her in the classic place, in colours taken from her picture (below)
+    who = character(forChar) ?? state.characters.find((c) => c.standing);
     fromHand = false;
     themeId = '';
     theme = { name: uniqueName(who ? who.name : 'New theme'), character: who?.id ?? '', palette: { ...NEW_PALETTE }, layout: { ...CLASSIC }, situations: {} };
   }
   setView('theme', [['Themes', '#/'], [t ? t.name : 'New theme']]);
   $('theme-name').value = theme.name;
-  $('t-kind').textContent = fromHand ? 'hand-written' : themeId ? 'saved' : 'new';
+  $('t-kind').textContent = fromHand ? 'hand-written' : themeId ? 'saved' : 'not saved yet';
   $('theme-note').textContent = fromHand
     ? 'This theme is written by hand: saving makes a new one with this name, and the original doesn’t change.'
-    : themeId ? 'Under another name, saving makes another theme and this one stays as it is.' : '';
+    : copy ? `A copy, not saved yet: “${copy.from}” stays as it was saved.`
+    : themeId ? 'Renaming it renames its CSS file too: load it again in Sluka.' : '';
+  delete theme.from;
   // Hand-written ones go too
   shownId = t ? t.id : '';
-  $('t-remove').hidden = !shownId;
+  $('t-acts').hidden = !shownId;
+  $('t-duplicate').hidden = fromHand;
   $('saved').innerHTML = '';
   $('char-pick').innerHTML = state.characters.filter((c) => c.standing || c.drawn)
     .map((c) => `<option value="${c.id}">${esc(label(c))}${c.drawn ? ' (drawing)' : ''}</option>`).join('');
@@ -1436,6 +1472,16 @@ function showTheme(id, forChar) {
   showDirty();
   refresh();
   setFace('', '');
+  // A new one takes her colours, as long as it is still the one open
+  if (who?.standing) {
+    const fresh = theme;
+    colorsFrom(who).then((p) => {
+      if (theme !== fresh) return;
+      Object.assign(theme.palette, p);
+      showColors();
+      refresh();
+    }).catch(() => {});
+  }
 }
 
 function showWho() {
@@ -1578,16 +1624,8 @@ const NEW_PALETTE = {
   font: '"Yu Gothic UI", "Meiryo", system-ui, sans-serif',
 };
 
-/** A theme with her, her colours and her name, saved, and opened. */
-async function themeFor(c) {
-  const t = { name: uniqueName(c.name), character: c.id, palette: { ...NEW_PALETTE }, layout: { ...CLASSIC }, situations: {} };
-  if (c.standing) Object.assign(t.palette, await colorsFrom(c));
-  try {
-    const out = await post('/api/theme', t);
-    await load();
-    location.hash = `#/theme/${out.id}`;
-  } catch (e) { alert(e.message); }
-}
+/** A new theme with her, her colours and her name, opened: saved with "Save theme", as any other. */
+const themeFor = (c) => { location.hash = `#/theme/new/${c.id}`; };
 
 // ---- Layout
 
@@ -1743,19 +1781,25 @@ function setFace(k, showPose = shownPose) {
 const ownFace = (c, pose) => !!c && !c.drawn && !!poseOf(c, pose)?.standing && !poseOf(c, pose).faces.length;
 const madePoses = () => (current()?.poses ?? []).filter((p) => p.standing).map((p) => p.id);
 
+// The situations that are the pointer over something come together, under one heading
+const POINTING = /^Pointing at /;
+
 function showSituations() {
   const poses = madePoses();
   theme.situations ??= {};
-  $('sits').innerHTML = state.situations.map((s) => {
+  $('sits').innerHTML = state.situations.map((s, i) => {
     const mine = theme.situations[s.id] ?? {};
-    const usual = s.face ? `As usual (${FACE_NAMES[s.face].toLowerCase()})` : 'No change';
+    const usual = s.face ? `Usual (${FACE_NAMES[s.face].toLowerCase()})` : 'No change';
+    const pointing = POINTING.test(s.label);
+    const head = pointing && !POINTING.test(state.situations[i - 1]?.label ?? '') ? '<div class="group sit-group">Pointing at…</div>' : '';
     // A pose with no faces shows the drawing's in every moment
     const fixed = ownFace(current(), mine.pose && poses.includes(mine.pose) ? mine.pose : 'main');
     const faceSel = `<select data-sit="${s.id}" data-k="face" class="${mine.face ? 'set' : ''}" title="${fixed ? 'This pose has the drawing’s face' : 'Face'}"${fixed ? ' disabled' : ''}><option value="">${fixed ? 'Drawing’s face' : usual}</option>${
       EXPR.map((e) => `<option value="${e}"${mine.face === e ? ' selected' : ''}>${FACE_NAMES[e]}</option>`).join('')}</select>`;
     const poseSel = `<select data-sit="${s.id}" data-k="pose" class="${mine.pose ? 'set' : ''}" title="Pose"${poses.length ? '' : ' disabled'}><option value="">Reference</option>${
-      poses.map((p) => `<option value="${p}"${mine.pose === p ? ' selected' : ''}>${esc(p)} · ${inTheme(poseBytes(poseOf(current(), p)))}</option>`).join('')}</select>`;
-    return `<div class="sit"><span>${esc(s.label)}</span>${faceSel}${poseSel}<button data-see="${s.id}" title="See it">▶</button></div>`;
+      poses.map((p) => `<option value="${p}"${mine.pose === p ? ' selected' : ''}>${esc(p)} · ${Math.round(poseBytes(poseOf(current(), p)) * 4 / 3 / 1024)} KB</option>`).join('')}</select>`;
+    const name = pointing ? s.label.replace(POINTING, '') : s.label;
+    return `${head}<div class="sit"><span title="${esc(s.label)}">${esc(name.charAt(0).toUpperCase() + name.slice(1))}</span>${faceSel}${poseSel}<button data-see="${s.id}" title="See it">▶</button></div>`;
   }).join('');
 }
 
@@ -1788,16 +1832,23 @@ $('reopen').onclick = () => doc()?.getElementById('reopen')?.click();
 $('save').onclick = async () => {
   $('save').disabled = true;
   try {
-    const out = await post('/api/theme', { ...theme, name: $('theme-name').value });
+    const out = await post('/api/theme', { ...theme, name: $('theme-name').value, id: themeId });
     await load();
     setHash(`#/theme/${out.id}`);
     showTheme(out.id);
-    $('saved').innerHTML = `<div class="saved">Saved (${out.kb.toFixed(0)} KB). In Sluka: Settings → Appearance → Load a CSS file…<br><code>${esc(out.file)}</code></div>`;
+    $('saved').innerHTML = `<div class="saved">${out.renamed ? 'Renamed and saved' : 'Saved'} (${out.kb.toFixed(0)} KB). In Sluka: Settings → Appearance → Load a CSS file…<br><code>${esc(out.file)}</code></div>`;
   } catch (e) {
     $('saved').innerHTML = `<p class="note warn">${esc(e.message)}</p>`;
   } finally {
     $('save').disabled = false;
   }
+};
+// A copy of it as it is now, unsaved changes included: the one saved stays as it was
+$('t-duplicate').onclick = () => {
+  const name = $('theme-name').value.trim() || theme.name;
+  const copy = { ...structuredClone(theme), name: uniqueName(`${name} copy`), from: state.themes.find((x) => x.id === shownId)?.name ?? name };
+  setHash('#/theme/new');
+  showTheme('new', '', copy);
 };
 $('t-remove').onclick = async () => {
   if (await removeIt('theme', shownId, state.themes.find((x) => x.id === shownId)?.name ?? theme.name)) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = '#/'; }

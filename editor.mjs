@@ -545,11 +545,19 @@ async function api(req, res, path) {
     return res.end(css);
   }
   if (path === '/api/theme' && req.method === 'POST') {
-    const t = themeFrom(await body(req));
+    const b = await body(req);
+    const t = themeFrom(b);
     const id = slug(t.name);
     if (!id) return json(res, { error: 'Give the theme a name.' }, 400);
+    // The theme this was opened as, if the editor saved it: under another
+    // name it is renamed, not copied
+    const was = /^[a-z0-9-]+$/.test(b.id ?? '') && existsSync(join(THEMES, `${b.id}.json`)) ? b.id : '';
     if (existsSync(join(THEMES, `${id}.mjs`))) {
       return json(res, { error: `“${t.name}” is a hand-written theme: save it under another name.` }, 400);
+    }
+    // Never over another theme
+    if (id !== was && existsSync(join(THEMES, `${id}.json`))) {
+      return json(res, { error: `There is already a theme called “${t.name}”: choose another name.` }, 400);
     }
     const saved = {
       name: t.name, file: `novel-${id}.css`, character: t.character, palette: t.palette, layout: t.layout, situations: t.situations,
@@ -558,7 +566,15 @@ async function api(req, res, path) {
     const { css } = await buildCss(saved);
     const out = join(OUT, saved.file);
     writeFileSync(out, css);
-    return json(res, { id, file: out, kb: Buffer.byteLength(css) / 1024 });
+    // Renamed: its old file and CSS go, the new ones have all of it
+    let renamed = false;
+    if (was && was !== id) {
+      const old = JSON.parse(readFileSync(join(THEMES, `${was}.json`), 'utf8'));
+      rmSync(join(THEMES, `${was}.json`));
+      if (/^[\w.-]+\.css$/.test(old.file ?? '') && old.file !== saved.file) rmSync(join(OUT, old.file), { force: true });
+      renamed = true;
+    }
+    return json(res, { id, file: out, kb: Buffer.byteLength(css) / 1024, renamed });
   }
   if (path === '/api/character' && req.method === 'POST') {
     return json(res, { id: saveCharacter(await body(req)) });

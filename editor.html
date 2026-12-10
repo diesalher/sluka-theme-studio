@@ -136,7 +136,7 @@
   .char .count .none, .char .count .todo { color: #b9bfcc; }
   .char .count .todo { font-style: italic; }
   /* A head in a theme's little window, wide enough for a head drawn lower down */
-  .mini .hd .fig.head:not(.drawn) img { width: 200%; left: -50%; top: 0; }
+  .hd .fig.head:not(.drawn) img { width: 200%; left: -50%; top: 0; }
   #h-lost .tiles { margin-top: 4px; }
   /* Her themes, at the top of her page */
   .band { display: grid; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
@@ -346,6 +346,75 @@
   .back .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--ink-3); }
   .back .row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .back .row span b { color: var(--ink-2); font-weight: 600; }
+
+  /* ---- A character: who she is on one line, then her themes, poses or moments */
+  .sheet { overflow-y: auto; grid-template-columns: minmax(0, 1fr); }
+  .sheet-in { max-width: 1240px; width: 100%; padding: 16px 28px 50px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+  .char-head { display: flex; gap: 12px; align-items: center; }
+  .char-head .hd { flex: none; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
+  .char-head .hd .fig.head, .pose-item .hd .fig.head { background: none; }
+  .char-head .hd .noart { height: 100%; font-size: 24px; color: #7d8494; }
+  .who-line { flex: 1; min-width: 0; }
+  #s-title { font-size: 18px; }
+  #s-looks { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #s-who { margin: 0; }
+  #s-who .in { padding-top: 12px; }
+  .who-grid { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end; margin-bottom: 10px; }
+  .who-grid .f { display: grid; gap: 4px; }
+  .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+  .tabs button { background: none; border: 0; border-radius: 0; padding: 8px 0; margin-bottom: -1px; color: var(--ink-3); font-weight: 600;
+    border-bottom: 2px solid transparent; }
+  .tabs button span:not([id$=word]) { font-weight: 400; margin-left: 2px; }
+  .tabs button:hover { color: var(--ink-2); }
+  .tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); }
+  .tab { display: none; }
+  .tab.on { display: grid; gap: 12px; align-content: start; }
+  /* Poses: the list on the left, the one chosen on the right */
+  .poses { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pose-list { display: grid; gap: 3px; position: sticky; top: 0; }
+  .pose-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 8px; border-radius: 10px;
+    border: 1px solid transparent; cursor: pointer; }
+  .pose-item:hover { background: var(--card); }
+  .pose-item:focus-visible { outline: 2px solid var(--accent); }
+  .pose-item[aria-pressed=true] { background: var(--card); border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+  .pose-item .hd { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
+  .pose-item .hd .noart { height: 100%; font-size: 18px; color: #7d8494; }
+  .pose-item b { display: block; font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pose-item small { display: block; color: var(--ink-3); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pose-item.add { color: var(--ink-3); }
+  .pose-item.add .hd { display: grid; place-items: center; background: none; border: 1px dashed var(--ink-3); font-size: 20px; color: var(--accent); }
+  .pose-list .newpose { display: grid; gap: 6px; padding: 6px 8px; }
+  .pose-list .newpose input { max-width: none; }
+  .pose-panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 16px; display: grid; gap: 12px; min-width: 0; }
+  .pose-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pose-top h2 { font-size: 17px; }
+  .pose-top .note { flex: 1; }
+  .pose-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: start; }
+  .pose-body > .now, .moments > .now { display: grid; gap: 8px; justify-items: center; position: sticky; top: 0; }
+  .pose-body > .now .fig.whole { height: min(560px, calc(100vh - 250px)); min-height: 300px; }
+  .pose-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .part { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .part:first-child { border-top: 0; padding-top: 0; }
+  .part h3 { display: flex; gap: 8px; align-items: baseline; color: var(--ink); }
+  .part h3 small { font-weight: 400; }
+  .vers > summary { list-style: none; cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+  .vers > summary::-webkit-details-marker { display: none; }
+  .vers > summary::before { content: "›"; color: var(--ink-3); display: inline-block; width: 10px; transition: transform .15s; }
+  .vers[open] > summary::before { transform: rotate(90deg); }
+  .vers > summary .cutoff { color: #e3a08f; }
+  .vers-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .vers-acts select { width: auto; }
+  #s-versions { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .version .cut { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+    background: #f6d9cf; color: #a2452f; font-size: 11px; font-weight: 800; }
+  .zoom .said .warn-line { color: #e3a08f; }
+  /* Moments: her, as she is at the moment chosen, beside the list */
+  .moments { display: grid; grid-template-columns: auto minmax(0, 620px); gap: 26px; align-items: start; }
+  .moments > .now .fig.whole { height: min(520px, calc(100vh - 230px)); min-height: 280px; }
+  .moments > .now .cap { font-size: 12.5px; color: var(--ink-2); text-align: center; max-width: 220px; }
+  .sits-wide { display: grid; gap: 5px; margin-top: 10px; }
+  .sits-wide .sit { grid-template-columns: 1fr 150px 170px 30px; font-size: 13px; }
+  .sits-wide .sit.on > span { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -435,69 +504,106 @@
   <main class="pics" id="w-main"></main>
 </section>
 
-<!-- ======================= A character's sheet ======================= -->
-<section class="view split" id="v-char">
-  <aside>
-    <div id="s-form">
-      <div class="box">
-        <div class="box-head">Who <small class="saved-mark" id="s-saved">Saves on its own</small></div>
-        <div class="in">
+<!-- ======================= A character: who she is, then her themes, poses or moments ======================= -->
+<section class="view sheet" id="v-char">
+  <div class="sheet-in">
+    <!-- Who she is: one line, opened to change it -->
+    <header class="char-head">
+      <span class="hd" id="s-av"></span>
+      <div class="who-line">
+        <div><b id="s-title"></b> <span class="note" id="s-kind"></span></div>
+        <div class="note" id="s-looks"></div>
+      </div>
+      <span class="saved-mark" id="s-saved"></span>
+      <button class="none" id="s-edit" aria-expanded="false">Edit</button>
+    </header>
+    <div class="box" id="s-who" hidden><div class="in">
+      <div id="s-form">
+        <div class="who-grid">
           <label class="f">Name<input type="text" id="s-name"></label>
-          <div class="row"><span class="note none">Is a</span><span></span>
-            <div class="seg none" id="s-gender"><button data-sgender="girl">Girl</button><button data-sgender="boy">Boy</button></div></div>
-          <label class="f">Looks <em>Danbooru tags or sentences. No expression or pose. Used for all its poses.</em>
-            <textarea id="s-desc" rows="4"></textarea></label>
+          <div class="f"><span class="note">Is a</span>
+            <div class="seg" id="s-gender"><button data-sgender="girl">Girl</button><button data-sgender="boy">Boy</button></div></div>
         </div>
+        <label class="f">Looks <em>Danbooru tags or sentences. No expression or pose. Used for all its poses. Saves on its own.</em>
+          <textarea id="s-desc" rows="3"></textarea></label>
       </div>
+      <p class="note" id="s-drawn" hidden>Drawn by hand (SVG): it can be used in a theme, but isn’t generated from here. Its faces are in its .mjs file.</p>
+      <div class="row"><span></span><button class="danger none" id="s-remove">Remove this character</button></div>
+    </div></div>
 
-      <div class="box">
-        <div class="box-head"><span id="s-pose-title">Pose</span> <small>its words</small></div>
-        <div class="in">
-          <label class="f">Pose <em>empty = standing. The head has to stay at the top, in the middle.</em>
-            <input type="text" id="s-pose" placeholder="standing"></label>
-          <label class="f">Expression <em id="s-look-hint">the face in this pose.</em>
-            <input type="text" id="s-look" placeholder="closed mouth, calm"></label>
-          <div class="back" id="s-back"></div>
-          <p class="note">The words are used the next time you make versions: the existing ones don’t change. Each version keeps its own: enlarge it to see them.</p>
-        </div>
-      </div>
+    <!-- Her three sides: only one shown; the numbers say what the others have -->
+    <nav class="tabs" id="s-tabs" role="tablist">
+      <button role="tab" data-tab="themes">Themes <span id="s-n-themes"></span></button>
+      <button role="tab" data-tab="poses"><span id="s-poses-word">Poses</span> <span id="s-n-poses"></span></button>
+      <button role="tab" data-tab="moments" id="s-tab-moments">Moments <span id="s-n-moments"></span></button>
+    </nav>
 
-      <div class="box">
-        <div class="box-head">Versions <small>they add up, none is replaced</small></div>
-        <div class="in">
-          <button class="main" id="s-draw" data-gen>Draw 4 more versions</button>
-          <label class="f">Model
-            <select id="s-model" title="Turbo: Anima Turbo, bright and even. Aesthetic: Anima Aesthetic, which keeps closer to an invented description. Base: Anima Base, softer shading and a finer line; its faces are made with Base too, so the style doesn’t change, and take about 4 minutes instead of 1.">
-              <option value="turbo">Turbo (about 8 s)</option>
-              <option value="aesthetic">Aesthetic: closer to the words (about 45 s)</option>
-              <option value="base">Base: softer finish (1 min; its faces, 4)</option>
-            </select></label>
-          <label class="tick" id="s-like-row" title="Each version is drawn again beside the reference, so it takes its details: hair, accessories, clothes. About 6 s more per version.">
-            <input type="checkbox" id="s-like" checked> Make it look like the reference</label>
-          <button class="none" id="s-prune" hidden>Delete the spare ones</button>
-        </div>
-      </div>
-
-      <div class="box" id="s-layers-box">
-        <div class="box-head">Animation <small id="s-layers-of">of the version in use</small></div>
-        <div class="in" id="s-layers"></div>
-      </div>
-      <p class="note" id="s-note"></p>
-      <details class="more"><summary>Details</summary><pre class="log" id="s-log"></pre></details>
-    </div>
-    <div class="box" id="s-drawn" hidden><div class="in"><p class="note">Drawn by hand (SVG): it can be used in a theme, but isn’t generated from here.</p></div></div>
-
-    <button class="danger" id="s-remove">Remove this character</button>
-  </aside>
-  <main class="pics">
-    <section class="band" id="s-band">
-      <div class="pics-head"><h2 id="s-band-title">Its themes</h2>
-        <span class="note">Each one is a CSS file to load in Sluka, shown here in its colours. Open one to edit it.</span></div>
+    <!-- Themes -->
+    <section class="tab" id="s-band" data-pane="themes">
+      <p class="note">Each one is a CSS file to load in Sluka, shown here in its colours. Open one to edit it.</p>
       <div class="tiles" id="s-themes"></div>
     </section>
-    <h2 class="band-next" id="s-pics-title">Its pictures</h2>
-    <div id="s-main" style="display:contents"></div>
-  </main>
+
+    <!-- Poses: the list, and the one chosen with all of its own -->
+    <section class="tab" id="s-main" data-pane="poses">
+      <div class="drawn-faces" id="s-drawn-faces" hidden></div>
+      <div class="poses" id="s-poses">
+        <div class="pose-list" id="s-pose-list"></div>
+        <div class="pose-panel">
+          <div class="pose-top" id="s-pose-top"></div>
+          <div class="pose-body">
+            <div class="now" id="s-stage"></div>
+            <div class="pose-side">
+              <div class="part">
+                <h3 id="s-pose-title">Its words</h3>
+                <label class="f">Pose <em>empty = standing. The head has to stay at the top, in the middle.</em>
+                  <input type="text" id="s-pose" placeholder="standing"></label>
+                <label class="f">Expression <em id="s-look-hint">the face in this pose.</em>
+                  <input type="text" id="s-look" placeholder="closed mouth, calm"></label>
+                <div class="back" id="s-back"></div>
+                <p class="note">Used the next time you draw versions: the existing ones don’t change.</p>
+              </div>
+              <div class="part">
+                <h3>Animation <small class="note" id="s-layers-of"></small></h3>
+                <div id="s-layers"></div>
+              </div>
+              <details class="part vers" id="s-vers">
+                <summary><h3>Versions</h3><span class="note" id="s-vers-sum"></span></summary>
+                <div class="vers-acts">
+                  <button class="main" id="s-draw" data-gen>Draw 4 more</button>
+                  <select id="s-model" title="Turbo: Anima Turbo, bright and even. Aesthetic: Anima Aesthetic, which keeps closer to an invented description. Base: Anima Base, softer shading and a finer line; its faces are made with Base too, so the style doesn’t change, and take about 4 minutes instead of 1.">
+                    <option value="turbo">Turbo (about 8 s)</option>
+                    <option value="aesthetic">Aesthetic: closer to the words (about 45 s)</option>
+                    <option value="base">Base: softer finish (1 min; its faces, 4)</option>
+                  </select>
+                  <label class="tick" id="s-like-row" title="Each version is drawn again beside the reference, so it takes its details: hair, accessories, clothes. About 6 s more per version.">
+                    <input type="checkbox" id="s-like" checked> Like the reference</label>
+                  <button class="none" id="s-prune" hidden>Delete the spare ones</button>
+                </div>
+                <p class="note">They add up, none is replaced. Press one to see it big; “Use” puts it in the themes.</p>
+                <div class="versions" id="s-versions"></div>
+              </details>
+              <p class="note" id="s-note"></p>
+              <details class="more"><summary>Details</summary><pre class="log" id="s-log"></pre></details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Moments: her face and pose at each moment of the popup -->
+    <section class="tab" id="s-moments" data-pane="moments">
+      <div class="moments">
+        <div class="now" id="s-m-stage"></div>
+        <div>
+          <p class="note" id="s-m-note"></p>
+          <div class="row"><span class="note" id="s-m-saved"></span>
+            <button class="none" id="s-m-suggest" title="Moments still without a pose get the pose named for their face: happy, surprised, worried, thinking; explaining for reading and the AI">Fill from her poses</button></div>
+          <div class="sits-wide" id="s-sits"></div>
+        </div>
+      </div>
+    </section>
+  </div>
 </section>
 
 <!-- ======================= A theme ======================= -->
@@ -736,7 +842,7 @@ function setHash(hash) {
 function route() {
   const [what, id, extra] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (what === 'new') return showWizard(id);
-  if (what === 'character' && character(id)) return showSheet(id);
+  if (what === 'character' && character(id)) return showSheet(id, extra);
   if (what === 'theme' && (id === 'new' || state.themes.some((t) => t.id === id))) return showTheme(id, extra);
   showHome();
 }
@@ -1117,29 +1223,141 @@ function livePose(c, pose) {
     lid ? `<img class="lid" src="${picUrl(c, pose, lid)}" alt="">` : ''}${mouth ? `<img class="mouth" src="${picUrl(c, pose, mouth)}" alt="">` : ''}</div>`;
 }
 
-function showSheet(id) {
+// A character's page: who she is on one line, then one of her three sides
+// (themes, poses, moments), with how many each has on its tab
+const SHEET_TABS = ['themes', 'poses', 'moments'];
+
+function showSheet(id, tab) {
   const c = character(id);
-  if (sheet.id !== id) Object.assign(sheet, { id, pose: 'main', face: 'neutral', adding: false });
-  if (!poseOf(c, sheet.pose)) sheet.pose = 'main';
+  if (sheet.id !== id) Object.assign(sheet, { id, pose: 'main', face: 'neutral', adding: false, moment: '', versKey: '' });
+  if (!c.drawn && !poseOf(c, sheet.pose)) sheet.pose = 'main';
+  sheet.tab = SHEET_TABS.includes(tab) && !(c.drawn && tab === 'moments') ? tab : 'themes';
   setView('char', [['Characters', '#/'], [label(c)]]);
+  // Who she is
+  $('s-av').innerHTML = figure(c, 'main', 'neutral', 'head');
+  fitHeads(document.querySelector('.char-head'));
+  sheetWho(c);
   $('s-form').hidden = !!c.drawn;
   $('s-drawn').hidden = !c.drawn;
-  $('s-remove').hidden = false;
   if (!c.drawn) {
     $('s-name').value = c.name;
     $('s-desc').value = c.description;
-    $('s-saved').textContent = 'Saves on its own';
-    $('s-saved').classList.remove('now');
+    document.querySelectorAll('[data-sgender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sgender === c.gender)));
   }
-  // Her themes first: what she is for
-  const used = state.themes.filter((t) => t.character === id);
-  $('s-band-title').textContent = `${c.name}’s themes`;
+  $('s-saved').textContent = '';
+  sheet.wordsKey = '';
+  showSheetThemes(c);
+  showSheetTab();
+}
+
+/** Her name, what she is and how she looks, on the page's first line. */
+function sheetWho(c) {
+  $('s-title').textContent = label(c);
+  $('s-kind').textContent = c.drawn ? 'Drawn by hand' : ({ girl: 'Girl', boy: 'Boy' }[c.gender] ?? '');
+  $('s-looks').textContent = c.drawn ? '' : c.description.replace(/\s+/g, ' ').trim() || 'No description yet: press Edit.';
+}
+
+/** How many themes, poses and moments she has, on the tabs. */
+function sheetCounts(c) {
+  $('s-n-themes').textContent = state.themes.filter((t) => t.character === c.id).length;
+  $('s-poses-word').textContent = c.drawn ? 'Faces' : 'Poses';
+  $('s-n-poses').textContent = c.drawn ? EXPR.length : 1 + c.poses.length;
+  $('s-tab-moments').hidden = !!c.drawn;
+  $('s-n-moments').textContent = Object.keys(c.moments ?? {}).length;
+}
+
+function showSheetThemes(c) {
+  const used = state.themes.filter((t) => t.character === c.id);
   $('s-themes').innerHTML = used.map(themeTile).join('')
     + (c.standing || c.drawn ? `<div class="tile add" tabindex="0" role="link" data-go="#/theme/new/${c.id}" title="A new theme with ${esc(c.name)}"><div class="mini"><span><b>+</b>New theme</span></div></div>` : '');
   fitHeads($('s-themes'));
-  $('s-pics-title').hidden = !!c.drawn;
-  sheet.wordsKey = '';
-  showSheetPose();
+  sheetCounts(c);
+}
+
+function showSheetTab() {
+  document.querySelectorAll('#s-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === sheet.tab)));
+  document.querySelectorAll('#v-char [data-pane]').forEach((p) => p.classList.toggle('on', p.dataset.pane === sheet.tab));
+  if (sheet.tab === 'poses') showSheetPose();
+  if (sheet.tab === 'moments') showSheetMoments();
+}
+
+/** What a pose has, in a few words, under its name in the list. */
+function poseLine(p) {
+  return p.standing ? `${poseTraits(p)} · ${inTheme(poseBytes(p))}` : poseTraits(p);
+}
+
+function showSheetPose() {
+  const c = character(sheet.id);
+  if (!c) return;
+  sheetCounts(c);
+  $('s-drawn-faces').hidden = !c.drawn;
+  $('s-poses').hidden = !!c.drawn;
+  if (c.drawn) {
+    $('s-drawn-faces').innerHTML = FACES.filter(([k]) => k).map(([k, name]) => `<figure><img src="${drawnUrl(c, k)}" alt=""><figcaption>${esc(name)}</figcaption></figure>`).join('');
+    return;
+  }
+  const p = poseOf(c, sheet.pose);
+  const main = sheet.pose === 'main';
+  // Its words, when another pose (or her) is shown: not while being written
+  const key = `${c.id}/${sheet.pose}`;
+  if (sheet.wordsKey !== key) {
+    sheet.wordsKey = key;
+    $('s-pose').value = p.pose;
+    $('s-look').value = main ? c.look : p.expression;
+    $('s-model').value = p.model || 'turbo';
+  }
+  showBack();
+  $('s-look').placeholder = main ? 'closed mouth, calm' : (c.look || 'closed mouth, calm');
+  $('s-look-hint').textContent = main ? 'the face in the reference; the other faces are made apart.'
+    : 'the face in this pose; empty, the reference’s.';
+  $('s-like-row').hidden = main;
+  const reserve = p.versions.filter((v) => v.n !== p.inUse).length;
+  $('s-prune').hidden = !reserve;
+  $('s-prune').textContent = `Delete the spare ones (${reserve})`;
+  $('s-layers').innerHTML = layersHtml(p);
+  $('s-layers-of').textContent = p.inUse ? `of version ${p.inUse}` : '';
+
+  // The list: her reference, then each pose, and one more
+  const all = [['main', c], ...c.poses.map((q) => [q.id, q])];
+  $('s-pose-list').innerHTML = all.map(([id, q]) => `<div class="pose-item" role="button" tabindex="0" data-pose="${id}" aria-pressed="${id === sheet.pose}">
+      <span class="hd">${q.body ? figure(c, id, 'neutral', 'head') : `<div class="noart">${q.versions.length ? '?' : '+'}</div>`}</span>
+      <span style="min-width:0"><b>${esc(poseName(id))}</b><small>${esc(poseLine(q))}</small></span></div>`).join('')
+    + (sheet.adding
+      ? `<div class="newpose" id="s-pose-new"><input type="text" id="s-pose-name" placeholder="Name: angry, waving…"><div class="row"><button class="none" id="s-pose-create">Create</button><button class="none" id="s-pose-cancel">Cancel</button></div></div>`
+      : '<div class="pose-item add" role="button" tabindex="0" data-pose="+" title="Another pose, with its own words"><span class="hd">+</span><span>Another pose</span></div>');
+  fitHeads($('s-pose-list'));
+
+  // The pose chosen: its name, her in it (alive), its words, animation and versions
+  const busy = running && running.includes(c.name);
+  $('s-pose-top').innerHTML = `<h2>${esc(poseName(sheet.pose))}</h2>
+    <span class="note">${busy ? `<b class="spin">${esc(running)}</b>` : main ? 'Her reference: the other poses are drawn to look like it.' : ''}</span>
+    ${main ? '' : '<button class="danger none" data-busy id="s-pose-remove">Remove this pose</button>'}`;
+  const play = p.standing ? `<div class="play">${p.faces.map((k) => `<button data-face-show="${k}" aria-pressed="${shownFace(p) === k}">${FACE_NAMES[k]}</button>`).join('')}
+      <button data-toggle="blink" aria-pressed="${sheet.blink && p.blink}"${p.blink ? '' : ' disabled title="No blink"'}>Blinks</button>
+      <button data-toggle="talk" aria-pressed="${sheet.talk && !!p.talk}"${p.talk ? '' : ' disabled title="No mouth"'}>Talks</button></div>` : '';
+  $('s-stage').innerHTML = p.standing ? `${livePose(c, sheet.pose)}${play}`
+    : `<div class="fig whole"></div><span class="note">${p.versions.length ? 'Open Versions and press “Use” on one' : 'Write its words and draw its versions'}</span>`;
+
+  // Its versions, folded: what matters is the one in use
+  const cut = p.versions.filter((v) => v.edge).length;
+  $('s-vers-sum').innerHTML = p.versions.length
+    ? `${p.versions.length} · ${p.inUse ? `using no. ${p.inUse}` : 'none in use'}${cut ? ` · <span class="cutoff" title="Their hair or feet touch the edge: open one to fix it">${cut} cut off</span>` : ''}`
+    : 'none yet';
+  if (sheet.versKey !== key) {
+    sheet.versKey = key;
+    $('s-vers').open = !p.standing;
+  }
+  $('s-versions').innerHTML = p.versions.map((v) => {
+    const on = v.n === p.inUse;
+    const marks = [v.model !== 'turbo' ? `<i>${MODEL_NAMES[v.model] ?? v.model}</i>` : '',
+      v.edge ? '<span class="cut" title="Its hair or feet touch the edge: it is probably cut off there. Open it to fix it.">!</span>' : '',
+      !on && v.animated ? '<i title="It keeps its faces, blink or mouth: use it again and they come back at once">animated</i>' : ''].join('');
+    return `<div class="version${on ? ' on' : ''}"><img src="${picUrl(c, sheet.pose, `versions/${v.n}/drawing.png`)}" alt="" data-zoom data-v="${v.n}">
+      <span class="n">${v.n}</span><span class="marks">${marks}</span>
+      <div class="acts">${on ? '<span class="using">In use</span>'
+        : `<button data-gen data-use="${v.n}">Use</button><button class="none" data-busy data-drop="${v.n}" title="Delete it for good">Delete</button>`}</div></div>`;
+  }).join('');
+  showStatus(state.status);
 }
 
 /** The layers of the version in use, each to make, make again or take off. */
@@ -1162,64 +1380,80 @@ function layersHtml(p) {
     + `<p class="note">${p.model === 'base' ? 'Drawn with Base: its faces are made with Base too (about 4 minutes for all).' : 'All the faces, with the blink and the mouths: a little over a minute.'}</p>`;
 }
 
-function showSheetPose() {
-  const c = character(sheet.id);
-  if (c.drawn) {
-    $('s-main').innerHTML = `<div class="pics-head"><h2>${esc(c.name)}</h2><span class="note">Drawn by hand: its faces are in data\\characters\\${esc(c.id)}.mjs.</span></div>
-      <div class="drawn-faces">${FACES.filter(([k]) => k).map(([k, label]) => `<figure><img src="${drawnUrl(c, k)}" alt=""><figcaption>${esc(label)}</figcaption></figure>`).join('')}</div>`;
-    return;
-  }
-  const p = poseOf(c, sheet.pose);
-  const main = sheet.pose === 'main';
-  document.querySelectorAll('[data-sgender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sgender === c.gender)));
-  // Its words, when another pose (or her) is shown: not while being written
-  const key = `${c.id}/${sheet.pose}`;
-  if (sheet.wordsKey !== key) {
-    sheet.wordsKey = key;
-    $('s-pose').value = p.pose;
-    $('s-look').value = main ? c.look : p.expression;
-    $('s-model').value = p.model || 'turbo';
-  }
-  showBack();
-  $('s-pose-title').textContent = main ? 'Reference' : `Pose “${sheet.pose}”`;
-  $('s-look').placeholder = main ? 'closed mouth, calm' : (c.look || 'closed mouth, calm');
-  $('s-look-hint').textContent = main ? 'the face in the reference; the other faces are made separately.'
-    : 'the face in this pose; empty, the reference’s.';
-  $('s-like-row').hidden = main;
-  const reserve = p.versions.filter((v) => v.n !== p.inUse).length;
-  $('s-prune').hidden = !reserve;
-  $('s-prune').textContent = `Delete the spare ones (${reserve})`;
-  $('s-layers').innerHTML = layersHtml(p);
-  $('s-layers-of').textContent = p.inUse ? `of version ${p.inUse}` : '';
+// ---- Her moments: the face and pose she puts on at each moment, in all her themes that use them
 
-  const busy = running && running.includes(c.name);
-  const versions = p.versions.map((v) => {
-    const on = v.n === p.inUse;
-    const marks = [v.model !== 'turbo' ? `<i>${MODEL_NAMES[v.model] ?? v.model}</i>` : '',
-      v.edge ? `<button class="edge" data-gen data-widen="${v.n}" title="Its hair or feet touch the edge: it is probably cut off there. Press to make a new version with room: the canvas is widened and only what was missing is drawn (about 4 s; with Base, about 25).">Cut off: fix</button>` : '',
-      v.widened ? '<i title="It touched the edge: the canvas was widened and what was missing was drawn. The one before is in unwidened.png">with room</i>' : '',
-      !on && v.animated ? '<i title="It keeps its faces, blink or mouth: use it again and they come back at once">animated</i>' : ''].join('');
-    return `<div class="version${on ? ' on' : ''}"><img src="${picUrl(c, sheet.pose, `versions/${v.n}/drawing.png`)}" alt="" data-zoom data-v="${v.n}">
-      <span class="n">${v.n}</span><span class="marks">${marks}</span>
-      <div class="acts">${on ? '<span class="using">In use</span>'
-        : `<button data-gen data-use="${v.n}">Use</button><button class="none" data-busy data-drop="${v.n}" title="Delete it for good">Delete</button>`}</div></div>`;
+/** The rows to choose a face and a pose for each moment, from her poses. */
+function sitRows(c, all, on = '') {
+  const poses = (c?.poses ?? []).filter((p) => p.standing).map((p) => p.id);
+  return state.situations.map((s, i) => {
+    const mine = all[s.id] ?? {};
+    const usual = s.face ? `Usual (${FACE_NAMES[s.face].toLowerCase()})` : 'No change';
+    const pointing = POINTING.test(s.label);
+    const head = pointing && !POINTING.test(state.situations[i - 1]?.label ?? '') ? '<div class="group sit-group">Pointing at…</div>' : '';
+    // A pose with no faces shows the drawing's in every moment
+    const fixed = ownFace(c, mine.pose && poses.includes(mine.pose) ? mine.pose : 'main');
+    const faceSel = `<select data-sit="${s.id}" data-k="face" class="${mine.face ? 'set' : ''}" title="${fixed ? 'This pose has the drawing’s face' : 'Face'}"${fixed ? ' disabled' : ''}><option value="">${fixed ? 'Drawing’s face' : usual}</option>${
+      EXPR.map((e) => `<option value="${e}"${mine.face === e ? ' selected' : ''}>${FACE_NAMES[e]}</option>`).join('')}</select>`;
+    const poseSel = `<select data-sit="${s.id}" data-k="pose" class="${mine.pose ? 'set' : ''}" title="Pose"${poses.length ? '' : ' disabled'}><option value="">Reference</option>${
+      poses.map((p) => `<option value="${p}"${mine.pose === p ? ' selected' : ''}>${esc(p)} · ${Math.round(poseBytes(poseOf(c, p)) * 4 / 3 / 1024)} KB</option>`).join('')}</select>`;
+    const name = pointing ? s.label.replace(POINTING, '') : s.label;
+    return `${head}<div class="sit${s.id === on ? ' on' : ''}" data-row="${s.id}"><span title="${esc(s.label)}">${esc(name.charAt(0).toUpperCase() + name.slice(1))}</span>${faceSel}${poseSel}<button data-see="${s.id}" title="See it">▶</button></div>`;
   }).join('');
-  const play = p.standing ? `<div class="play">${p.faces.map((k) => `<button data-face-show="${k}" aria-pressed="${shownFace(p) === k}">${FACE_NAMES[k]}</button>`).join('')}
-      <button data-toggle="blink" aria-pressed="${sheet.blink && p.blink}"${p.blink ? '' : ' disabled title="No blink"'}>Blinks</button>
-      <button data-toggle="talk" aria-pressed="${sheet.talk && !!p.talk}"${p.talk ? '' : ' disabled title="No mouth"'}>Talks</button></div>` : '';
-  const now = p.standing ? `<div class="now">${livePose(c, sheet.pose)}${play}</div>`
-    : `<div class="now"><div class="fig whole"></div></div>`;
-  $('s-main').innerHTML = `${galleryHtml(c, sheet.pose)}
-    <div class="newpose" id="s-pose-new"${sheet.adding ? '' : ' hidden'}><input type="text" id="s-pose-name" placeholder="Pose name (angry, waving…)"><button class="none" id="s-pose-create">Create</button><button class="none" id="s-pose-cancel">Cancel</button></div>
-    <div class="stage">${now}
-      <div class="side">
-        <div class="pics-head"><h2>${esc(c.name)} · ${esc(poseName(sheet.pose))}</h2>
-          <span class="note">${busy ? `<b class="spin">${esc(running)}</b>` : main ? 'The other poses are drawn to look like this one.' : ''}</span>
-          ${main ? '' : '<button class="danger" data-busy id="s-pose-remove">Remove this pose</button>'}</div>
-        ${p.versions.length ? `<div class="versions">${versions}</div>`
-          : `<div class="empty" style="margin:6vh 0 0"><b>No versions</b><span>Write its pose and expression on the left, and press “Draw 4 more versions”.</span></div>`}
-      </div></div>`;
-  showStatus(state.status);
+}
+
+/** A moment's choice, changed in `all` from its select. */
+function setMoment(all, sit, k, value) {
+  const s = { ...all[sit], [k]: value || undefined };
+  if (!s.face) delete s.face;
+  if (!s.pose) delete s.pose;
+  if (Object.keys(s).length) all[sit] = s;
+  else delete all[sit];
+}
+
+const themeNames = (list) => list.map((t) => `“${esc(t.name)}”`).join(', ');
+
+function showSheetMoments() {
+  const c = character(sheet.id);
+  if (!c || c.drawn) return;
+  const all = (c.moments ??= {});
+  const hersToo = state.themes.filter((t) => t.character === c.id);
+  const uses = hersToo.filter((t) => t.moments !== 'own');
+  const own = hersToo.filter((t) => t.moments === 'own');
+  $('s-m-note').innerHTML = `${uses.length ? `Used by ${themeNames(uses)}: a change is saved at once and rebuilds them.` : 'No theme of hers uses them yet.'}${
+    own.length ? ` ${themeNames(own)} ${own.length === 1 ? 'has its' : 'have their'} own, changed in the theme.` : ''} “Usual” is the face she makes there unless you choose another.`;
+  $('s-sits').innerHTML = sitRows(c, all, sheet.moment);
+  showMomentFig();
+}
+
+/** Her, as she is at the moment chosen. */
+function showMomentFig() {
+  const c = character(sheet.id);
+  const line = state.situations.find((s) => s.id === sheet.moment);
+  const mine = (line && c.moments?.[line.id]) ?? {};
+  const pose = mine.pose && poseOf(c, mine.pose)?.standing ? mine.pose : 'main';
+  const face = mine.face || line?.face || 'neutral';
+  const cap = line ? `${line.label.charAt(0).toUpperCase()}${line.label.slice(1)}: ${poseName(pose)}${ownFace(c, pose) ? '' : `, ${FACE_NAMES[face].toLowerCase()}`}` : 'Press ▶ on a moment to see her in it.';
+  $('s-m-stage').innerHTML = `${figure(c, pose, face, 'whole')}<span class="cap">${esc(cap)}</span>`;
+}
+
+let sheetMomentsTimer = 0;
+/** Her moments, saved a moment after the last change: her themes that use them are rebuilt. */
+function saveSheetMomentsSoon() {
+  clearTimeout(sheetMomentsTimer);
+  $('s-m-saved').textContent = 'Saving…';
+  sheetMomentsTimer = setTimeout(async () => {
+    const c = character(sheet.id);
+    try {
+      const out = await post('/api/moments', { character: c.id, moments: c.moments });
+      const over = out.themes.filter((t) => t.kb > state.limit);
+      $('s-m-saved').innerHTML = `Saved${out.themes.length ? `, rebuilt: ${out.themes.map((t) => `“${esc(t.name)}” (${t.kb.toFixed(0)} KB)`).join(', ')}` : ''}.${
+        over.length ? ` <span class="warn">Over ${state.limit} KB: ${themeNames(over)} won’t load in Sluka.</span>` : ''}`;
+      await load();
+      if (view === 'char' && sheet.id === c.id) showSheetThemes(character(c.id));
+    } catch (e) {
+      $('s-m-saved').innerHTML = `<span class="warn">${esc(e.message)}</span>`;
+    }
+  }, 400);
 }
 
 // Her words are saved as they are written; her pictures don't change until generated again
@@ -1249,6 +1483,7 @@ async function saveSheet(force = false) {
     const p = poseOf(c, sheet.pose);
     p.pose = $('s-pose').value;
     if (main) c.look = $('s-look').value; else p.expression = $('s-look').value;
+    sheetWho(c);
     $('s-saved').textContent = 'Saved';
     $('s-saved').classList.add('now');
     setTimeout(() => $('s-saved').classList.remove('now'), 1200);
@@ -1407,12 +1642,16 @@ $('s-main').onclick = async (e) => {
     if (v) {
       z.classList.add('worded');
       const same = v.words && sameWords(v.words, fieldWords());
-      z.insertAdjacentHTML('beforeend', `<div class="said"><b>Version ${v.n}</b>${v.words
+      const room = v.edge ? `<p class="warn-line">Its hair or feet touch the edge: it is probably cut off there.</p>
+          <button data-fix title="The canvas is widened and only what was missing is drawn (about 4 s; with Base, about 25). Version ${v.n} stays as it is.">Make a version with room</button>`
+        : v.widened ? '<p>It touched the edge: it was given room, and what was missing was drawn.</p>' : '';
+      z.insertAdjacentHTML('beforeend', `<div class="said"><b>Version ${v.n}</b>${room}${v.words
         ? `<p>Drawn with these words:</p><p>Pose: <b>${esc(v.words.pose || 'standing')}</b></p><p>Expression: <b>${esc(v.words.expression)}</b></p>
           ${same ? '<p>They are the ones you have now.</p>' : '<button data-words-back>Go back to these words</button>'}`
         : '<p>It didn’t keep the words it was drawn with.</p>'}</div>`);
     }
     z.onclick = (ev) => {
+      if (ev.target.closest('[data-fix]')) { z.remove(); return widenVersion(v.n); }
       if (ev.target.closest('[data-words-back]')) backTo(v.n);
       else if (ev.target.closest('.said')) return;
       z.remove();
@@ -1459,16 +1698,17 @@ $('s-main').onclick = async (e) => {
     return sheetGenerate(`Putting version ${to.n} in use`, { step: 'use', n: to.n },
       `Version ${to.n} in use${to.animated ? ', with the animation it had' : ': no faces, blink or mouth yet'}.${before ? ` Version ${before} keeps its own: going back to it is instant.` : ''}`);
   }
-  const widen = e.target.closest('[data-widen]');
-  if (widen && !running) {
-    return sheetGenerate(`Giving version ${widen.dataset.widen} room`, { step: 'widen', n: widen.dataset.widen },
-      `A new version is made, at the end: ${widen.dataset.widen} with room above and below. Version ${widen.dataset.widen} stays as it was; press “Use” on the new one if you like it (its animation is made again).`);
-  }
   const drop = e.target.closest('[data-drop]');
   if (drop && !running && confirm(`Delete version ${drop.dataset.drop} of “${poseName(sheet.pose)}” for good?\n\nThis can’t be undone.`)) {
     sheetChange('/api/version', { id: sheetId(), n: drop.dataset.drop }, `Version ${drop.dataset.drop} deleted.`);
   }
 };
+/** A new version of a cut-off one, with room: the canvas widened, only what was missing drawn. */
+function widenVersion(n) {
+  if (running) return;
+  sheetGenerate(`Giving version ${n} room`, { step: 'widen', n },
+    `A new version is made, at the end: ${n} with room above and below. Version ${n} stays as it was; press “Use” on the new one if you like it (its animation is made again).`);
+}
 $('s-main').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 's-pose-name') $('s-pose-create').click();
   else if (e.key === 'Enter' && e.target.dataset?.pose) e.target.click();
@@ -1480,6 +1720,48 @@ $('s-band').addEventListener('click', (e) => {
 $('s-band').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.dataset?.go) location.hash = e.target.dataset.go;
 });
+$('s-tabs').onclick = async (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (!b || b.dataset.tab === sheet.tab) return;
+  await saveSheet();
+  sheet.tab = b.dataset.tab;
+  setHash(`#/character/${sheet.id}${sheet.tab === 'themes' ? '' : `/${sheet.tab}`}`);
+  $('v-char').scrollTop = 0;
+  showSheetTab();
+};
+$('s-edit').onclick = () => {
+  const open = $('s-who').hidden;
+  $('s-who').hidden = !open;
+  $('s-edit').setAttribute('aria-expanded', String(open));
+  $('s-edit').textContent = open ? 'Done' : 'Edit';
+};
+$('s-sits').onchange = (e) => {
+  const { sit, k } = e.target.dataset;
+  if (!sit) return;
+  const c = character(sheet.id);
+  setMoment((c.moments ??= {}), sit, k, e.target.value);
+  sheet.moment = sit;
+  // Another pose: its face may be the drawing's
+  if (k === 'pose') showSheetMoments();
+  else { e.target.classList.toggle('set', !!e.target.value); showMomentFig(); }
+  sheetCounts(c);
+  saveSheetMomentsSoon();
+};
+$('s-sits').onclick = (e) => {
+  const b = e.target.closest('[data-see]');
+  if (!b) return;
+  sheet.moment = b.dataset.see;
+  document.querySelectorAll('#s-sits .sit').forEach((r) => r.classList.toggle('on', r.dataset.row === sheet.moment));
+  showMomentFig();
+};
+$('s-m-suggest').onclick = () => {
+  const c = character(sheet.id);
+  const n = suggestMoments(c, (c.moments ??= {}));
+  if (!n) return void ($('s-m-saved').textContent = 'Nothing to fill: every moment has a pose already, or none of her poses is named for a face.');
+  showSheetMoments();
+  sheetCounts(c);
+  saveSheetMomentsSoon();
+};
 $('s-remove').onclick = async () => {
   const c = character(sheet.id);
   if (await removeIt('character', c.id, c.name)) location.hash = '#/';
@@ -1927,33 +2209,12 @@ function showMomentsMode() {
 
 function showSituations() {
   showMomentsMode();
-  const poses = madePoses();
-  const all = moments();
-  $('sits').innerHTML = state.situations.map((s, i) => {
-    const mine = all[s.id] ?? {};
-    const usual = s.face ? `Usual (${FACE_NAMES[s.face].toLowerCase()})` : 'No change';
-    const pointing = POINTING.test(s.label);
-    const head = pointing && !POINTING.test(state.situations[i - 1]?.label ?? '') ? '<div class="group sit-group">Pointing at…</div>' : '';
-    // A pose with no faces shows the drawing's in every moment
-    const fixed = ownFace(current(), mine.pose && poses.includes(mine.pose) ? mine.pose : 'main');
-    const faceSel = `<select data-sit="${s.id}" data-k="face" class="${mine.face ? 'set' : ''}" title="${fixed ? 'This pose has the drawing’s face' : 'Face'}"${fixed ? ' disabled' : ''}><option value="">${fixed ? 'Drawing’s face' : usual}</option>${
-      EXPR.map((e) => `<option value="${e}"${mine.face === e ? ' selected' : ''}>${FACE_NAMES[e]}</option>`).join('')}</select>`;
-    const poseSel = `<select data-sit="${s.id}" data-k="pose" class="${mine.pose ? 'set' : ''}" title="Pose"${poses.length ? '' : ' disabled'}><option value="">Reference</option>${
-      poses.map((p) => `<option value="${p}"${mine.pose === p ? ' selected' : ''}>${esc(p)} · ${Math.round(poseBytes(poseOf(current(), p)) * 4 / 3 / 1024)} KB</option>`).join('')}</select>`;
-    const name = pointing ? s.label.replace(POINTING, '') : s.label;
-    return `${head}<div class="sit"><span title="${esc(s.label)}">${esc(name.charAt(0).toUpperCase() + name.slice(1))}</span>${faceSel}${poseSel}<button data-see="${s.id}" title="See it">▶</button></div>`;
-  }).join('');
+  $('sits').innerHTML = sitRows(current(), moments());
 }
-
 $('sits').onchange = (e) => {
   const { sit, k } = e.target.dataset;
   if (!sit) return;
-  const all = moments();
-  const s = { ...all[sit], [k]: e.target.value || undefined };
-  if (!s.face) delete s.face;
-  if (!s.pose) delete s.pose;
-  if (Object.keys(s).length) all[sit] = s;
-  else delete all[sit];
+  setMoment(moments(), sit, k, e.target.value);
   e.target.classList.toggle('set', !!e.target.value);
   // Another pose: its face may be the drawing's
   if (k === 'pose') showSituations();

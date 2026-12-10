@@ -132,6 +132,10 @@ character, who can have several. A theme uses her moments, so a change to
 them reaches all her themes, or has its own (Moments → This theme's own).
 A drawn character has no moments of its own: its themes keep theirs.
 
+In the editor, Home shows the characters; each one's page has three tabs:
+her themes, her poses (each with its words, animation and versions) and
+her moments.
+
 ## Using a theme in Sluka
 
 Save it in the editor (or run `node build-novel.mjs`), then in Sluka:

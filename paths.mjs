@@ -4,7 +4,8 @@
 //   data/themes/       your themes: <id>.json (saved by the editor) or <id>.mjs (by hand)
 //   data/trash/        what you took away, to bring back or delete for good
 //   out/               the themes built for Sluka, one CSS file each
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+//   examples/          what data/ starts with (in git)
+import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +16,10 @@ export const THEMES = join(DATA, 'themes');
 export const TRASH = join(DATA, 'trash');
 export const OUT = join(HERE, 'out');
 
+// The first time, data/ starts with the examples (examples/): a character
+// drawn by hand and a theme with her, so there is something to try before
+// ComfyUI draws anyone. They are yours from then on, to change or remove.
+if (!existsSync(DATA)) cpSync(join(HERE, 'examples'), DATA, { recursive: true });
 for (const dir of [CHARACTERS, THEMES, OUT]) mkdirSync(dir, { recursive: true });
 
 // This computer's own settings, with your data (data/config.json):

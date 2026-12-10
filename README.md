@@ -63,10 +63,12 @@ makes `data/` (your characters, themes and trash) and `out/` (the built
 themes, one CSS file each, to load in Sluka) the first time. Neither goes to
 git.
 
-Without characters there is nothing to put in a theme. A character can also
-be drawn by hand as an SVG, without ComfyUI: `data/characters/<id>.mjs`
-exporting `name` and `faces` (one SVG string per expression: neutral, happy,
-surprised, worried, thinking); see `character.mjs`.
+The first time, `data/` starts with a copy of `examples/`: Tomo, a character
+drawn by hand as SVG, and Library, a theme with her. They let you try the
+editor before ComfyUI draws anyone, and they are yours to change or remove.
+A drawn character is a module exporting `name` and `faces` (one SVG document
+per expression: neutral, happy, surprised, worried, thinking): copy
+`examples/characters/tomo.mjs` to make another without ComfyUI.
 
 ### 4. Tag suggestions (danbooru.csv), optional
 
@@ -139,6 +141,7 @@ Settings → Appearance → Load a CSS file…, and pick it from `out/`.
 | `tags.mjs` | Danbooru tag suggestions |
 | `*.py` | picture steps run with the Python above (AVIF encoding, margins, eyes, mouth) |
 | `paths.mjs` | where data and output live |
+| `examples/` | what `data/` starts with: a drawn character and a theme |
 
 ### From the command line
 

@@ -1,20 +1,22 @@
 // Where things live. The code is the repository; what you make with it is
 // not, and stays out of git (see .gitignore):
-//   data/characters/   your characters: a folder each, or a drawn one (<id>.mjs)
+//   data/characters/   your characters: a folder each, or a drawn one (<id>.mjs);
+//                      a folder's moments.json is her face and pose at each moment
 //   data/themes/       your themes: <id>.json (saved by the editor) or <id>.mjs (by hand)
 //   data/trash/        what you took away, to bring back or delete for good
 //   out/               the themes built for Sluka, one CSS file each
 //   examples/          what data/ starts with (in git)
+// STUDIO_DATA and STUDIO_OUT put them elsewhere: a copy to try changes on.
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
-export const DATA = join(HERE, 'data');
+export const DATA = process.env.STUDIO_DATA ? resolve(process.env.STUDIO_DATA) : join(HERE, 'data');
 export const CHARACTERS = join(DATA, 'characters');
 export const THEMES = join(DATA, 'themes');
 export const TRASH = join(DATA, 'trash');
-export const OUT = join(HERE, 'out');
+export const OUT = process.env.STUDIO_OUT ? resolve(process.env.STUDIO_OUT) : join(HERE, 'out');
 
 // The first time, data/ starts with the examples (examples/): a character
 // drawn by hand and a theme with her, so there is something to try before

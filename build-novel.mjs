@@ -8,12 +8,14 @@
 //
 // A theme is data/themes/<id>.mjs (written by hand) or <id>.json (saved by the
 // theme editor, editor.mjs): name, file, character, palette and, for a
-// standing character, layout (see layoutCss) and situations (another face or
-// pose for a situation of lines.mjs, see lineRules).
+// standing character, layout (see layoutCss). Her face and pose at each
+// moment (a situation of lines.mjs, see lineRules) are her own moments
+// (character.mjs's momentsOf), or, with moments: 'own', the theme's
+// situations.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { EXPRESSIONS, loadCharacter } from './character.mjs';
+import { EXPRESSIONS, loadCharacter, momentsOf } from './character.mjs';
 import { lineRules } from './lines.mjs';
 import { OUT, THEMES } from './paths.mjs';
 
@@ -34,12 +36,29 @@ export function listThemes() {
     .map((f) => ({ id: f.replace(/\.(mjs|json)$/, ''), saved: f.endsWith('.json') }));
 }
 
+/**
+ * Whose moments a theme uses: 'own' (its situations) or 'character' (hers).
+ * One from before moments were hers says nothing: with situations of its own,
+ * they are its own, so it stays as it was.
+ */
+const momentsMode = (t) => (['own', 'character'].includes(t.moments) ? t.moments
+  : Object.keys(t.situations ?? {}).length ? 'own' : 'character');
+
 export async function loadTheme(id) {
   const json = join(themesDir, `${id}.json`);
-  if (existsSync(json)) return { id, saved: true, ...JSON.parse(readFileSync(json, 'utf8')) };
+  if (existsSync(json)) {
+    const t = JSON.parse(readFileSync(json, 'utf8'));
+    return { id, saved: true, ...t, moments: momentsMode(t) };
+  }
   const m = await import(pathToFileURL(join(themesDir, `${id}.mjs`)).href);
-  return { id, saved: false, name: m.name, file: m.file, character: m.character, palette: m.palette, portrait: m.portrait, layout: m.layout, situations: m.situations };
+  return {
+    id, saved: false, name: m.name, file: m.file, character: m.character, palette: m.palette, portrait: m.portrait, layout: m.layout,
+    situations: m.situations, moments: momentsMode(m),
+  };
 }
+
+/** Her face and pose at each moment in a theme: its own, or those of its character (or of `who`). */
+export const situationsOf = (theme, who) => (momentsMode(theme) === 'own' ? theme.situations ?? {} : momentsOf(who || theme.character));
 
 /**
  * Where she stands, as CSS after body.src.css: her room's width, her size,
@@ -131,8 +150,9 @@ const ownPoses = (character) => [...(blinks(character) ? ['main'] : []),
  * poses no situation uses yet, for the editor's preview.
  */
 export async function buildCss(theme, who, alsoPoses = []) {
+  const situations = situationsOf(theme, who);
   // Only the poses some situation uses: each one weighs
-  const wanted = [...new Set([...Object.values(theme.situations ?? {}).map((s) => s.pose), ...alsoPoses].filter(Boolean))];
+  const wanted = [...new Set([...Object.values(situations).map((s) => s.pose), ...alsoPoses].filter((p) => p && p !== 'main'))];
   const character = await loadCharacter(who || theme.character, wanted);
   const palette = `.theme[data-theme],\n.panel {\n${Object.entries(theme.palette)
     .map(([k, v]) => `  --n-${k}: ${v};`).join('\n')}\n  /* Portrait size: change these two to make her bigger or smaller */\n`
@@ -145,7 +165,7 @@ export async function buildCss(theme, who, alsoPoses = []) {
     .replace('{{palette}}', palette)
     .replace('{{facevars}}', faceVars)
     .replace('{{layout}}', layout)
-    .replace('{{lines}}', lineRules('n', theme.situations, Object.keys(character.poses ?? {}), ownPoses(character)));
+    .replace('{{lines}}', lineRules('n', situations, Object.keys(character.poses ?? {}), ownPoses(character)));
   return { css, character };
 }
 

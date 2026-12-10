@@ -138,6 +138,13 @@
     text-align: center; font-weight: 600; }
   .card.add b { display: block; font-size: 34px; font-weight: 300; line-height: 1; margin-bottom: 6px; color: var(--accent); }
   .card.add small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; margin-top: 4px; max-width: 140px; }
+  /* A row each: the character, then its themes */
+  .crows { display: grid; gap: 18px; }
+  .crow { display: grid; grid-template-columns: 172px 1fr; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .crow:last-child { border-bottom: 0; }
+  .crow .cards { grid-template-columns: repeat(auto-fill, 172px); }
+  .crow .card.add { min-height: 0; }
+  .crow .card.lead { border-color: color-mix(in srgb, var(--ink-3) 60%, transparent); }
   /* The bin: what was taken away, a row each */
   .shelf-head .push { margin-left: auto; }
   /* The bin, folded: its name, how many and what they take */
@@ -327,13 +334,9 @@
 <section class="view home" id="v-home">
   <div>
     <div class="shelf-head"><h2>Characters</h2>
-      <p class="note">Their figure, faces and poses. Saved on their own as they are made; click one to open its sheet.</p></div>
-    <div class="cards" id="h-chars"></div>
-  </div>
-  <div>
-    <div class="shelf-head"><h2>Themes</h2>
-      <p class="note">A character with its colours and its place in the window: each one is a CSS file for Sluka. Saved with “Save theme”.</p></div>
-    <div class="cards" id="h-themes"></div>
+      <p class="note">Each one with its themes beside it. A character is its figure, faces, poses and moments, saved as they are made; a theme is how it looks in Sluka (its colours and place in the window), one CSS file each.</p>
+      <button class="main push" data-go="#/new">+ New character</button></div>
+    <div class="crows" id="h-rows"></div>
   </div>
   <details id="h-bin-wrap" class="bin" hidden>
     <summary class="shelf-head"><h2>Trash</h2><span class="note" id="h-bin-sum"></span></summary>
@@ -483,7 +486,6 @@
       <div class="box-head">Character</div>
       <div class="in">
         <div class="who" id="t-who"></div>
-        <select id="char-pick"></select>
       </div>
     </div>
 
@@ -514,9 +516,13 @@
     </details>
 
     <details class="sec" id="sit-sec">
-      <summary>Situations <small>its face and pose at each moment</small></summary>
+      <summary>Moments <small>her face and pose at each moment</small></summary>
       <div class="in">
-        <p class="note">“Usual” is the face she makes there unless you choose another. Press ▶ to see a moment. Each pose you use adds its weight (beside its name) to the theme: the size at the top right says how many fit.</p>
+        <div class="seg wide" id="m-mode"><button data-mmode="character"></button><button data-mmode="own">This theme’s own</button></div>
+        <p class="note" id="m-note"></p>
+        <div class="row" id="m-acts"><button class="none" id="m-suggest" title="Moments still without a pose get the pose named for their face: happy, surprised, worried, thinking; explaining for reading and the AI">Fill from her poses</button>
+          <button class="none" id="m-adopt" title="The character’s moments become this theme’s, in all her themes that use hers">Make these hers</button></div>
+        <p class="note">“Usual” is the face she makes there unless you choose another. Press ▶ to see a moment. Each pose used adds its weight (beside its name) to the theme: the size at the top right says how many fit.</p>
         <div id="sits"></div>
       </div>
     </details>
@@ -710,19 +716,7 @@ async function showHome() {
   // What there is now, also what was made or taken away outside the editor
   await load();
   setView('home', []);
-  const chars = state.characters.map((c) => {
-    const p = progress(c);
-    const go = c.drawn || c.standing ? `#/character/${c.id}` : `#/new/${c.id}`;
-    return `<article class="card" tabindex="0" data-go="${go}" title="${p.done ? 'Open its sheet' : 'Go on making it'}">
-      <div class="pic">${figure(c, 'main', 'neutral', 'card')}</div>
-      <div class="info"><span class="name">${esc(label(c))}</span>
-        <span class="meta">${p.badges.join('')}${p.text ? `<span>${esc(p.text)}</span>` : ''}</span></div>
-      <button class="x" data-remove="character" data-id="${c.id}" data-name="${esc(c.name)}" title="Remove">Remove</button>
-    </article>`;
-  });
-  $('h-chars').innerHTML = `<article class="card add" tabindex="0" data-go="#/new"><div><b>+</b>New character<small>a known one by name, or an invented one</small></div></article>`
-    + chars.join('');
-  const themes = state.themes.map((t) => {
+  const themeCard = (t) => {
     const c = character(t.character);
     const pal = t.palette ?? {};
     const style = { sticker: 'Sticker', header: 'Header' }[t.layout?.style] ?? 'Classic';
@@ -731,14 +725,34 @@ async function showHome() {
         ${c ? figure(c, 'main', 'neutral', 'card') : ''}
         <div class="swatch"><i style="background:${esc(pal.accent ?? '')}"></i><i style="background:${esc(pal.second ?? '')}"></i><i style="background:${esc(pal.bubble ?? '')}"></i></div></div>
       <div class="info"><span class="name">${esc(t.name)}</span>
-        <span class="meta"><span>${esc(c ? label(c) : t.character)}</span><span class="badge">${style}</span>
+        <span class="meta"><span class="badge">${style}</span>
           ${t.kb != null ? `<span class="badge${t.kb > state.limit ? ' todo' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="badge todo">no CSS</span>'}
+          ${t.moments === 'own' && c && !c.drawn ? '<span class="badge" title="It has its own moments, not the character’s">own moments</span>' : ''}
           ${t.saved ? '' : '<span class="badge">by hand</span>'}${t.broken ? `<span class="badge todo" title="${esc(t.broken)}">won’t load</span>` : ''}</span></div>
       <button class="x" data-remove="theme" data-id="${t.id}" data-name="${esc(t.name)}" title="Remove">Remove</button>
     </article>`;
+  };
+  // Each character, then its themes and one more
+  const rows = state.characters.map((c) => {
+    const p = progress(c);
+    const go = c.drawn || c.standing ? `#/character/${c.id}` : `#/new/${c.id}`;
+    const card = `<article class="card lead" tabindex="0" data-go="${go}" title="${p.done ? 'Open its sheet' : 'Go on making it'}">
+      <div class="pic">${figure(c, 'main', 'neutral', 'card')}</div>
+      <div class="info"><span class="name">${esc(label(c))}</span>
+        <span class="meta">${p.badges.join('')}${p.text ? `<span>${esc(p.text)}</span>` : ''}</span></div>
+      <button class="x" data-remove="character" data-id="${c.id}" data-name="${esc(c.name)}" title="Remove">Remove</button>
+    </article>`;
+    const add = c.drawn || c.standing
+      ? `<article class="card add" tabindex="0" data-go="#/theme/new/${c.id}"><div><b>+</b>New theme<small>with ${esc(c.name)}</small></div></article>` : '';
+    return `<div class="crow">${card}<div class="cards">${state.themes.filter((t) => t.character === c.id).map(themeCard).join('')}${add}</div></div>`;
   });
-  $('h-themes').innerHTML = `<article class="card add" tabindex="0" data-go="#/theme/new"><div><b>+</b>New theme<small>with one of your characters</small></div></article>`
-    + themes.join('');
+  // Themes whose character is gone (in the trash, say)
+  const lost = state.themes.filter((t) => !character(t.character));
+  if (lost.length) {
+    rows.push(`<div class="crow"><article class="card add"><div><b>?</b>No character<small>its character is gone: restore it from the trash</small></div></article>
+      <div class="cards">${lost.map(themeCard).join('')}</div></div>`);
+  }
+  $('h-rows').innerHTML = rows.join('') || '<p class="note">No characters yet: make one with “+ New character”.</p>';
   showBin();
 }
 
@@ -969,6 +983,9 @@ $('w-main').onclick = async (e) => {
       const v = poseOf(character(wiz.id), pose)?.versions.at(-1);
       if (v) await step(`${label}: cutting it out`, { id: `${wiz.id}/${pose}`, step: 'use', n: v.n });
     }
+    // Her moments: each pose where its face is (happy at a level 4…), for every theme of hers
+    const acting = {};
+    if (suggestMoments(character(wiz.id), acting)) await post('/api/moments', { character: wiz.id, moments: acting });
     wiz.step = 4;
     if (view === 'new') showWizardStep();
   } catch (err) {
@@ -1434,20 +1451,24 @@ function showTheme(id, forChar, copy) {
     themeId = t.saved ? t.id : '';
     theme = {
       name: fromHand ? `${t.name} (mine)` : t.name, character: t.character, palette: { ...t.palette }, layout: { ...t.layout },
-      situations: structuredClone(t.situations ?? {}),
+      moments: t.moments, situations: t.moments === 'own' ? structuredClone(t.situations ?? {}) : {},
     };
   } else if (copy) {
     fromHand = false;
     themeId = '';
     theme = copy;
   } else {
-    // A new one: her in the classic place, in colours taken from her picture (below)
+    // A new one: her in the classic place, in colours taken from her picture (below), with her moments
     who = character(forChar) ?? state.characters.find((c) => c.standing);
     fromHand = false;
     themeId = '';
-    theme = { name: uniqueName(who ? who.name : 'New theme'), character: who?.id ?? '', palette: { ...NEW_PALETTE }, layout: { ...CLASSIC }, situations: {} };
+    theme = {
+      name: uniqueName(who ? who.name : 'New theme'), character: who?.id ?? '', palette: { ...NEW_PALETTE }, layout: { ...CLASSIC },
+      moments: who?.drawn ? 'own' : 'character', situations: {},
+    };
   }
-  setView('theme', [['Themes', '#/'], [t ? t.name : 'New theme']]);
+  const c = current();
+  setView('theme', [['Characters', '#/'], ...(c ? [[label(c), `#/character/${c.id}`]] : []), [t ? t.name : 'New theme']]);
   $('theme-name').value = theme.name;
   $('t-kind').textContent = fromHand ? 'hand-written' : themeId ? 'saved' : 'not saved yet';
   $('theme-note').textContent = fromHand
@@ -1460,9 +1481,6 @@ function showTheme(id, forChar, copy) {
   $('t-acts').hidden = !shownId;
   $('t-duplicate').hidden = fromHand;
   $('saved').innerHTML = '';
-  $('char-pick').innerHTML = state.characters.filter((c) => c.standing || c.drawn)
-    .map((c) => `<option value="${c.id}">${esc(label(c))}${c.drawn ? ' (drawing)' : ''}</option>`).join('');
-  $('char-pick').value = theme.character;
   showWho();
   showColors();
   showLayout();
@@ -1489,13 +1507,12 @@ function showWho() {
   $('t-who').innerHTML = c
     ? `${figure(c, 'main', 'neutral', 'head')}
       <div><b>${esc(c.name)}</b><br><a href="#/character/${c.id}">Open its sheet</a> <span class="note">· its faces and poses</span></div>`
-    : '<p class="note">Choose a character.</p>';
+    : `<p class="note warn">Its character, “${esc(theme.character)}”, is gone: restore it from the trash to edit this theme.</p>`;
   $('layout-kind').textContent = c?.standing ? '' : 'only for full-figure characters';
   $('layout-sec').toggleAttribute('data-off', !c?.standing);
   $('from-art').disabled = !c?.standing;
 }
 
-$('char-pick').onchange = () => { theme.character = $('char-pick').value; showWho(); showSituations(); refresh(); };
 $('theme-name').oninput = () => { theme.name = $('theme-name').value; showDirty(); };
 
 // ---- Colours
@@ -1784,11 +1801,60 @@ const madePoses = () => (current()?.poses ?? []).filter((p) => p.standing).map((
 // The situations that are the pointer over something come together, under one heading
 const POINTING = /^Pointing at /;
 
+// ---- Moments: hers (in all her themes that use them, saved at once) or this theme's own (saved with it)
+
+/** Whether the moments shown are hers: a drawn character has none, so its themes have their own. */
+const hers = () => theme.moments !== 'own' && !!current() && !current().drawn;
+/** The moments being edited: hers, or this theme's. */
+function moments() {
+  if (!hers()) return (theme.situations ??= {});
+  return (current().moments ??= {});
+}
+/** Her other themes that use her moments too. */
+const alsoHers = () => state.themes.filter((t) => t.character === theme.character && t.id !== shownId && t.moments !== 'own');
+
+let momentsTimer = 0;
+/** Her moments, saved a moment after the last change; the preview, after. */
+function saveMomentsSoon() {
+  clearTimeout(momentsTimer);
+  $('m-note').textContent = 'Saving…';
+  momentsTimer = setTimeout(async () => {
+    momentsTimer = 0;
+    const c = current();
+    try {
+      const out = await post('/api/moments', { character: c.id, moments: c.moments });
+      $('m-note').textContent = `Saved in ${c.name}’s moments${out.themes.length ? `, and her themes that use them rebuilt: ${out.themes.map((t) => `“${t.name}”`).join(', ')}` : ''}.`;
+    } catch (e) {
+      $('m-note').innerHTML = `<span class="warn">${esc(e.message)}</span>`;
+    }
+    refresh();
+  }, 400);
+}
+
+function showMomentsMode() {
+  const c = current();
+  const can = !!c && !c.drawn;
+  $('m-mode').hidden = !can;
+  $('m-acts').hidden = !can;
+  if (!can) {
+    $('m-note').textContent = c?.drawn ? 'A drawn character has no moments of its own: these are this theme’s.' : '';
+    return;
+  }
+  document.querySelector('[data-mmode=character]').textContent = `${c.name}’s`;
+  document.querySelectorAll('[data-mmode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mmode === (hers() ? 'character' : 'own'))));
+  $('m-adopt').hidden = hers();
+  const others = alsoHers();
+  $('m-note').textContent = hers()
+    ? `${c.name}’s moments: a change is saved at once, here and in ${others.length ? `her other themes that use them (${others.map((t) => `“${t.name}”`).join(', ')})` : 'any theme of hers that uses them'}.`
+    : 'Only this theme’s: saved with “Save theme”. Her other themes don’t change.';
+}
+
 function showSituations() {
+  showMomentsMode();
   const poses = madePoses();
-  theme.situations ??= {};
+  const all = moments();
   $('sits').innerHTML = state.situations.map((s, i) => {
-    const mine = theme.situations[s.id] ?? {};
+    const mine = all[s.id] ?? {};
     const usual = s.face ? `Usual (${FACE_NAMES[s.face].toLowerCase()})` : 'No change';
     const pointing = POINTING.test(s.label);
     const head = pointing && !POINTING.test(state.situations[i - 1]?.label ?? '') ? '<div class="group sit-group">Pointing at…</div>' : '';
@@ -1806,23 +1872,98 @@ function showSituations() {
 $('sits').onchange = (e) => {
   const { sit, k } = e.target.dataset;
   if (!sit) return;
-  const s = { ...theme.situations[sit], [k]: e.target.value || undefined };
+  const all = moments();
+  const s = { ...all[sit], [k]: e.target.value || undefined };
   if (!s.face) delete s.face;
   if (!s.pose) delete s.pose;
-  if (Object.keys(s).length) theme.situations[sit] = s;
-  else delete theme.situations[sit];
+  if (Object.keys(s).length) all[sit] = s;
+  else delete all[sit];
   e.target.classList.toggle('set', !!e.target.value);
   // Another pose: its face may be the drawing's
   if (k === 'pose') showSituations();
-  refresh();
+  if (hers()) saveMomentsSoon(); else refresh();
 };
 $('sits').onclick = (e) => {
   const b = e.target.closest('[data-see]');
   if (!b) return;
   const line = state.situations.find((s) => s.id === b.dataset.see);
-  const mine = theme.situations[line.id] ?? {};
+  const mine = moments()[line.id] ?? {};
   setFace(mine.face || line.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : '');
 };
+
+// Hers, or this theme's own: its own start as a copy of hers
+document.querySelectorAll('[data-mmode]').forEach((b) => b.onclick = () => {
+  const want = b.dataset.mmode;
+  if (want === (hers() ? 'character' : 'own')) return;
+  const c = current();
+  if (want === 'own') {
+    theme.moments = 'own';
+    theme.situations = structuredClone(c.moments ?? {});
+  } else {
+    const same = JSON.stringify(theme.situations ?? {}) === JSON.stringify(c.moments ?? {});
+    if (!same && Object.keys(theme.situations ?? {}).length
+      && !confirm(`Use ${c.name}’s moments in this theme?\n\nIts own are dropped when you save it. To keep them as hers instead, use “Make these hers”.`)) return;
+    theme.moments = 'character';
+    theme.situations = {};
+  }
+  showSituations();
+  refresh();
+});
+
+// This theme's moments become hers, in all her themes that use hers; the theme then uses hers
+$('m-adopt').onclick = async () => {
+  const c = current();
+  const others = alsoHers();
+  if (!confirm(`Make these ${c.name}’s moments?\n\nThey replace hers${others.length ? `, also in ${others.map((t) => `“${t.name}”`).join(', ')}` : ''}. This theme then uses hers: save it to keep that.`)) return;
+  try {
+    const all = structuredClone(theme.situations ?? {});
+    const out = await post('/api/moments', { character: c.id, moments: all });
+    c.moments = all;
+    theme.moments = 'character';
+    theme.situations = {};
+    showSituations();
+    $('m-note').textContent = `They are ${c.name}’s now${out.themes.length ? ` (rebuilt: ${out.themes.map((t) => `“${t.name}”`).join(', ')})` : ''}. Save this theme so it uses them.`;
+    refresh();
+  } catch (e) { $('m-note').innerHTML = `<span class="warn">${esc(e.message)}</span>`; }
+};
+
+$('m-suggest').onclick = () => {
+  const n = suggestMoments(current(), moments());
+  if (!n) return void ($('m-note').textContent = 'Nothing to fill: every moment has a pose already, or none of her poses is named for a face.');
+  showSituations();
+  if (hers()) saveMomentsSoon(); else refresh();
+  $('m-note').textContent = `${n} ${n === 1 ? 'moment' : 'moments'} filled from her poses. Watch the size at the top right: each pose adds its weight, and more than ${state.limit ?? 200} KB won’t load in Sluka.`;
+};
+
+// The words a pose's name can be for each face: the wizard's, and the
+// Spanish ones the first characters were made with
+const POSE_WORDS = {
+  happy: ['happy', 'contenta', 'contento', 'feliz', 'alegre'],
+  surprised: ['surprised', 'sorprendida', 'sorprendido'],
+  worried: ['worried', 'preocupada', 'preocupado'],
+  thinking: ['thinking', 'pensando', 'pensativa', 'pensativo'],
+  explaining: ['explaining', 'explicando'],
+};
+// Reading the meanings and asking the AI are explaining; the rest, their line's face
+const EXPLAINING = ['reading', 'ai'];
+
+/**
+ * Gives each moment still without a pose the pose of hers named for it (see
+ * POSE_WORDS), in `all`; returns how many it filled.
+ */
+function suggestMoments(c, all) {
+  const made = (c?.poses ?? []).filter((p) => p.standing).map((p) => p.id);
+  const poseFor = (kind) => made.find((p) => POSE_WORDS[kind]?.includes(p));
+  let n = 0;
+  for (const s of state.situations) {
+    if (all[s.id]?.pose) continue;
+    const pose = poseFor(EXPLAINING.includes(s.id) ? 'explaining' : s.face);
+    if (!pose) continue;
+    all[s.id] = { ...all[s.id], pose };
+    n++;
+  }
+  return n;
+}
 // Auto lets the theme choose again, pose included
 $('faces').onclick = (e) => { const b = e.target.closest('[data-face]'); if (b) setFace(b.dataset.face, b.dataset.face ? shownPose : ''); };
 $('reopen').onclick = () => doc()?.getElementById('reopen')?.click();

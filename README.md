@@ -61,7 +61,8 @@ node editor.mjs --no-open    # only starts it
 On Windows, `start.bat` does the same. `PORT` changes the port. The editor
 makes `data/` (your characters, themes and trash) and `out/` (the built
 themes, one CSS file each, to load in Sluka) the first time. Neither goes to
-git.
+git. `STUDIO_DATA` and `STUDIO_OUT` point it at another `data/` and `out/`,
+such as a copy to try changes on.
 
 The first time, `data/` starts with a copy of `examples/`: Tomo, a character
 drawn by hand as SVG, and Library, a theme with her. They let you try the
@@ -120,6 +121,16 @@ This computer's settings, read by the generator:
 `python` is a Python with Pillow 11.2 or later (for AVIF): ComfyUI's
 embedded one has it. `comfy` is ComfyUI's address. The environment
 variables `PYTHON` and `COMFY_URL` win over the file.
+
+## Characters, themes and moments
+
+A character is her pictures and her **moments**: the face and pose she puts
+on at each moment of the popup (a word opened, its level, the pointer over a
+button…), kept in `data/characters/<id>/moments.json`. A theme is how she
+looks in Sluka (its colours and her place in the window) and belongs to one
+character, who can have several. A theme uses her moments, so a change to
+them reaches all her themes, or has its own (Moments → This theme's own).
+A drawn character has no moments of its own: its themes keep theirs.
 
 ## Using a theme in Sluka
 

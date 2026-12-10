@@ -54,6 +54,22 @@ function standing(folder) {
   return { faces, body: fileUri(join(folder, pick('body'))), blink, talk, own };
 }
 
+/**
+ * Her moments: another face or pose for a situation of lines.mjs, as
+ * { <situation>: { face?, pose? } } (pose "main" is her reference). They are
+ * hers, in data/characters/<id>/moments.json, and every theme of hers that
+ * doesn't have its own uses them. A drawn character has none.
+ */
+export function momentsOf(id) {
+  const file = join(CHARACTERS, id, 'moments.json');
+  if (!/^[a-z0-9-]+$/i.test(id ?? '') || !existsSync(file)) return {};
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 /** The other poses a standing character has (characters/<id>/poses/<pose>/ with a figure). */
 export function listPoses(id) {
   const dir = join(CHARACTERS, id, 'poses');

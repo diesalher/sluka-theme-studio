@@ -1,7 +1,7 @@
 // Where things live. The code is the repository; what you make with it is
 // not, and stays out of git (see .gitignore):
 //   data/characters/   your characters: a folder each, or a drawn one (<id>.mjs);
-//                      a folder's moments.json is her face and pose at each moment
+//                      a folder's moments.json: how a new theme with her starts
 //   data/themes/       your themes: <id>.json (saved by the editor) or <id>.mjs (by hand)
 //   data/trash/        what you took away, to bring back or delete for good
 //   out/               the themes built for Sluka, one CSS file each

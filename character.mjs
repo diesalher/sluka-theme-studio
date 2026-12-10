@@ -57,8 +57,8 @@ function standing(folder) {
 /**
  * Her moments: another face or pose for a situation of lines.mjs, as
  * { <situation>: { face?, pose? } } (pose "main" is her reference). They are
- * hers, in data/characters/<id>/moments.json, and every theme of hers that
- * doesn't have its own uses them. A drawn character has none.
+ * hers, in data/characters/<id>/moments.json: a new theme with her starts
+ * with a copy, and keeps its own from then on. A drawn character has none.
  */
 export function momentsOf(id) {
   const file = join(CHARACTERS, id, 'moments.json');

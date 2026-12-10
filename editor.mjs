@@ -127,7 +127,7 @@ function characters() {
       description: read(join(path, 'description.txt')),
       look: read(join(path, 'expression.txt')),
       gender: read(join(path, 'gender.txt')) === 'boy' ? 'boy' : 'girl',
-      // Her face and pose at each moment, for the themes that use hers
+      // Her face and pose at each moment: how a new theme with her starts
       moments: momentsOf(f),
       ...describe(path),
       // Her other poses, each with its own pictures
@@ -165,11 +165,11 @@ async function themes() {
  * Builds again the themes that use a character, so they show her as she is
  * now; returns what each weighs.
  */
-async function rebuildFor(character, which = () => true) {
+async function rebuildFor(character) {
   const out = [];
   for (const { id } of listThemes()) {
     const t = await loadOrBroken(id);
-    if (t.character !== character || !t.file || t.broken || !which(t)) continue;
+    if (t.character !== character || !t.file || t.broken) continue;
     const { css } = await buildCss(t);
     writeFileSync(join(OUT, t.file), css);
     out.push({ name: t.name, kb: Buffer.byteLength(css) / 1024 });
@@ -177,12 +177,10 @@ async function rebuildFor(character, which = () => true) {
   return out;
 }
 
-/** What shows a pose of a character's at some moment: her own moments, and themes with their own. */
+/** The themes that show a pose of a character's at some moment. */
 async function usersOf(character, pose) {
   const uses = (situations) => Object.values(situations ?? {}).some((s) => s.pose === pose);
-  const out = uses(momentsOf(character)) ? ['her moments'] : [];
-  return out.concat((await themes()).filter((t) => t.character === character && t.moments === 'own' && uses(t.situations))
-    .map((t) => `“${t.name}”`));
+  return (await themes()).filter((t) => t.character === character && uses(t.situations)).map((t) => `“${t.name}”`);
 }
 
 /** Situations as the page sends them, made safe: only lines.mjs's, a face of the five, a pose by its id. */
@@ -197,16 +195,6 @@ function cleanSituations(raw) {
     if (Object.keys(s).length) out[k] = s;
   }
   return out;
-}
-
-/** Saves her moments (none: the file goes); the themes that use them are built again. */
-async function saveMoments({ character, moments }) {
-  if (!/^[a-z0-9-]+$/.test(character ?? '') || !existsSync(join(people, character, 'name.txt'))) throw new Error('Only a generated character has moments of her own.');
-  const clean = cleanSituations(moments);
-  const file = join(people, character, 'moments.json');
-  if (Object.keys(clean).length) writeFileSync(file, `${JSON.stringify(clean, null, 2)}\n`);
-  else rmSync(file, { force: true });
-  return rebuildFor(character, (t) => t.moments !== 'own');
 }
 
 /** A pose's folder from "character" or "character/pose", or an error. */
@@ -535,9 +523,10 @@ function themeFrom(t) {
   if (layout.style === 'header') layout.x = n(l.x, 18, -80, 260);
   const character = String(t.character ?? '');
   if (!/^[a-z0-9-]+$/i.test(character)) throw new Error('Choose a character.');
-  // Her moments, or its own: another face or pose by situation, only what differs from lines.mjs
-  const moments = t.moments === 'own' ? 'own' : 'character';
-  return { name: String(t.name ?? '').trim(), character, palette, layout, moments, situations: moments === 'own' ? cleanSituations(t.situations) : {} };
+  // Its moments: another face or pose by situation, only what differs from lines.mjs. A page
+  // opened before themes kept their own may still send "use hers": hers are copied in
+  const situations = cleanSituations(t.moments === 'character' ? momentsOf(character) : t.situations);
+  return { name: String(t.name ?? '').trim(), character, palette, layout, situations };
 }
 
 async function api(req, res, path) {
@@ -581,8 +570,7 @@ async function api(req, res, path) {
       return json(res, { error: `There is already a theme called “${t.name}”: choose another name.` }, 400);
     }
     const saved = {
-      name: t.name, file: `novel-${id}.css`, character: t.character, palette: t.palette, layout: t.layout, moments: t.moments,
-      ...(t.moments === 'own' ? { situations: t.situations } : {}),
+      name: t.name, file: `novel-${id}.css`, character: t.character, palette: t.palette, layout: t.layout, situations: t.situations,
     };
     writeFileSync(join(THEMES, `${id}.json`), `${JSON.stringify(saved, null, 2)}\n`);
     const { css } = await buildCss(saved);
@@ -600,9 +588,6 @@ async function api(req, res, path) {
   }
   if (path === '/api/character' && req.method === 'POST') {
     return json(res, { id: saveCharacter(await body(req)) });
-  }
-  if (path === '/api/moments' && req.method === 'POST') {
-    return json(res, { themes: await saveMoments(await body(req)) });
   }
   if (path === '/api/remove' && req.method === 'POST') {
     await remove(await body(req));

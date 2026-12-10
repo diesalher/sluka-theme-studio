@@ -8,10 +8,11 @@
 //
 // A theme is data/themes/<id>.mjs (written by hand) or <id>.json (saved by the
 // theme editor, editor.mjs): name, file, character, palette and, for a
-// standing character, layout (see layoutCss). Her face and pose at each
-// moment (a situation of lines.mjs, see lineRules) are her own moments
-// (character.mjs's momentsOf), or, with moments: 'own', the theme's
-// situations.
+// standing character, layout (see layoutCss), and situations: her face and
+// pose at each moment (a situation of lines.mjs, see lineRules), the
+// theme's own. A theme saved while themes could use their character's
+// moments says moments: 'character', and takes hers (character.mjs's
+// momentsOf) until it is saved again.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,29 +37,23 @@ export function listThemes() {
     .map((f) => ({ id: f.replace(/\.(mjs|json)$/, ''), saved: f.endsWith('.json') }));
 }
 
-/**
- * Whose moments a theme uses: 'own' (its situations) or 'character' (hers).
- * One from before moments were hers says nothing: with situations of its own,
- * they are its own, so it stays as it was.
- */
-const momentsMode = (t) => (['own', 'character'].includes(t.moments) ? t.moments
-  : Object.keys(t.situations ?? {}).length ? 'own' : 'character');
+/** A theme's moments: its own, or (saved when themes could use hers) its character's. */
+const situationsIn = (t) => (t.moments === 'character' ? momentsOf(t.character) : t.situations ?? {});
 
 export async function loadTheme(id) {
   const json = join(themesDir, `${id}.json`);
   if (existsSync(json)) {
     const t = JSON.parse(readFileSync(json, 'utf8'));
-    return { id, saved: true, ...t, moments: momentsMode(t) };
+    const { moments, ...rest } = t;
+    return { id, saved: true, ...rest, situations: situationsIn(t) };
   }
   const m = await import(pathToFileURL(join(themesDir, `${id}.mjs`)).href);
   return {
     id, saved: false, name: m.name, file: m.file, character: m.character, palette: m.palette, portrait: m.portrait, layout: m.layout,
-    situations: m.situations, moments: momentsMode(m),
+    situations: situationsIn(m),
   };
 }
 
-/** Her face and pose at each moment in a theme: its own, or those of its character (or of `who`). */
-export const situationsOf = (theme, who) => (momentsMode(theme) === 'own' ? theme.situations ?? {} : momentsOf(who || theme.character));
 
 /**
  * Where she stands, as CSS after body.src.css: her room's width, her size,
@@ -150,7 +145,7 @@ const ownPoses = (character) => [...(blinks(character) ? ['main'] : []),
  * poses no situation uses yet, for the editor's preview.
  */
 export async function buildCss(theme, who, alsoPoses = []) {
-  const situations = situationsOf(theme, who);
+  const situations = theme.situations ?? {};
   // Only the poses some situation uses: each one weighs
   const wanted = [...new Set([...Object.values(situations).map((s) => s.pose), ...alsoPoses].filter((p) => p && p !== 'main'))];
   const character = await loadCharacter(who || theme.character, wanted);

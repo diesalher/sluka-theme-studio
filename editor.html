@@ -390,7 +390,7 @@
   .pose-top h2 { font-size: 17px; }
   .pose-top .note { flex: 1; }
   .pose-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: start; }
-  .pose-body > .now, .moments > .now { display: grid; gap: 8px; justify-items: center; position: sticky; top: 0; }
+  .pose-body > .now { display: grid; gap: 8px; justify-items: center; position: sticky; top: 0; }
   .pose-body > .now .fig.whole { height: min(560px, calc(100vh - 250px)); min-height: 300px; }
   .pose-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
   .part { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -408,13 +408,6 @@
   .version .cut { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
     background: #f6d9cf; color: #a2452f; font-size: 11px; font-weight: 800; }
   .zoom .said .warn-line { color: #e3a08f; }
-  /* Moments: her, as she is at the moment chosen, beside the list */
-  .moments { display: grid; grid-template-columns: auto minmax(0, 620px); gap: 26px; align-items: start; }
-  .moments > .now .fig.whole { height: min(520px, calc(100vh - 230px)); min-height: 280px; }
-  .moments > .now .cap { font-size: 12.5px; color: var(--ink-2); text-align: center; max-width: 220px; }
-  .sits-wide { display: grid; gap: 5px; margin-top: 10px; }
-  .sits-wide .sit { grid-template-columns: 1fr 150px 170px 30px; font-size: 13px; }
-  .sits-wide .sit.on > span { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -535,7 +528,6 @@
     <nav class="tabs" id="s-tabs" role="tablist">
       <button role="tab" data-tab="themes">Themes <span id="s-n-themes"></span></button>
       <button role="tab" data-tab="poses"><span id="s-poses-word">Poses</span> <span id="s-n-poses"></span></button>
-      <button role="tab" data-tab="moments" id="s-tab-moments">Moments <span id="s-n-moments"></span></button>
     </nav>
 
     <!-- Themes -->
@@ -591,18 +583,6 @@
       </div>
     </section>
 
-    <!-- Moments: her face and pose at each moment of the popup -->
-    <section class="tab" id="s-moments" data-pane="moments">
-      <div class="moments">
-        <div class="now" id="s-m-stage"></div>
-        <div>
-          <p class="note" id="s-m-note"></p>
-          <div class="row"><span class="note" id="s-m-saved"></span>
-            <button class="none" id="s-m-suggest" title="Moments still without a pose get the pose named for their face: happy, surprised, worried, thinking; explaining for reading and the AI">Fill from her poses</button></div>
-          <div class="sits-wide" id="s-sits"></div>
-        </div>
-      </div>
-    </section>
   </div>
 </section>
 
@@ -655,10 +635,8 @@
     <details class="sec" id="sit-sec">
       <summary>Moments <small>her face and pose at each moment</small></summary>
       <div class="in">
-        <div class="seg wide" id="m-mode"><button data-mmode="character"></button><button data-mmode="own">This theme’s own</button></div>
         <p class="note" id="m-note"></p>
-        <div class="row" id="m-acts"><button class="none" id="m-suggest" title="Moments still without a pose get the pose named for their face: happy, surprised, worried, thinking; explaining for reading and the AI">Fill from her poses</button>
-          <button class="none" id="m-adopt" title="The character’s moments become this theme’s, in all her themes that use hers">Make these hers</button></div>
+        <div class="row" id="m-acts"><span></span><button class="none" id="m-suggest" title="Moments still without a pose get the pose named for their face: happy, surprised, worried, thinking; explaining for reading and the AI">Fill from her poses</button></div>
         <p class="note">“Usual” is the face she makes there unless you choose another. Press ▶ to see a moment. Each pose used adds its weight (beside its name) to the theme: the size at the top right says how many fit.</p>
         <div id="sits"></div>
       </div>
@@ -866,7 +844,6 @@ function themeTile(t) {
     <span class="name">${esc(t.name)}</span>
     <span class="meta">${[style,
       t.kb != null ? `<span class="${t.kb > state.limit ? 'bad' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="bad">no CSS</span>',
-      t.moments === 'own' && c && !c.drawn ? '<span title="It has its own moments, not the character’s">own moments</span>' : '',
       t.saved ? '' : '<span title="Written by hand">by hand</span>',
       t.broken ? `<span class="bad" title="${esc(t.broken)}">won’t load</span>` : ''].filter(Boolean).join(' · ')}</span></div>`;
 }
@@ -1155,9 +1132,6 @@ $('w-main').onclick = async (e) => {
       const v = poseOf(character(wiz.id), pose)?.versions.at(-1);
       if (v) await step(`${label}: cutting it out`, { id: `${wiz.id}/${pose}`, step: 'use', n: v.n });
     }
-    // Her moments: each pose where its face is (happy at a level 4…), for every theme of hers
-    const acting = {};
-    if (suggestMoments(character(wiz.id), acting)) await post('/api/moments', { character: wiz.id, moments: acting });
     wiz.step = 4;
     if (view === 'new') showWizardStep();
   } catch (err) {
@@ -1223,15 +1197,15 @@ function livePose(c, pose) {
     lid ? `<img class="lid" src="${picUrl(c, pose, lid)}" alt="">` : ''}${mouth ? `<img class="mouth" src="${picUrl(c, pose, mouth)}" alt="">` : ''}</div>`;
 }
 
-// A character's page: who she is on one line, then one of her three sides
-// (themes, poses, moments), with how many each has on its tab
-const SHEET_TABS = ['themes', 'poses', 'moments'];
+// A character's page: who she is on one line, then her themes or her poses,
+// with how many each has on its tab
+const SHEET_TABS = ['themes', 'poses'];
 
 function showSheet(id, tab) {
   const c = character(id);
-  if (sheet.id !== id) Object.assign(sheet, { id, pose: 'main', face: 'neutral', adding: false, moment: '', versKey: '' });
+  if (sheet.id !== id) Object.assign(sheet, { id, pose: 'main', face: 'neutral', adding: false, versKey: '' });
   if (!c.drawn && !poseOf(c, sheet.pose)) sheet.pose = 'main';
-  sheet.tab = SHEET_TABS.includes(tab) && !(c.drawn && tab === 'moments') ? tab : 'themes';
+  sheet.tab = SHEET_TABS.includes(tab) ? tab : 'themes';
   setView('char', [['Characters', '#/'], [label(c)]]);
   // Who she is
   $('s-av').innerHTML = figure(c, 'main', 'neutral', 'head');
@@ -1257,13 +1231,11 @@ function sheetWho(c) {
   $('s-looks').textContent = c.drawn ? '' : c.description.replace(/\s+/g, ' ').trim() || 'No description yet: press Edit.';
 }
 
-/** How many themes, poses and moments she has, on the tabs. */
+/** How many themes and poses she has, on the tabs. */
 function sheetCounts(c) {
   $('s-n-themes').textContent = state.themes.filter((t) => t.character === c.id).length;
   $('s-poses-word').textContent = c.drawn ? 'Faces' : 'Poses';
   $('s-n-poses').textContent = c.drawn ? EXPR.length : 1 + c.poses.length;
-  $('s-tab-moments').hidden = !!c.drawn;
-  $('s-n-moments').textContent = Object.keys(c.moments ?? {}).length;
 }
 
 function showSheetThemes(c) {
@@ -1278,7 +1250,6 @@ function showSheetTab() {
   document.querySelectorAll('#s-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === sheet.tab)));
   document.querySelectorAll('#v-char [data-pane]').forEach((p) => p.classList.toggle('on', p.dataset.pane === sheet.tab));
   if (sheet.tab === 'poses') showSheetPose();
-  if (sheet.tab === 'moments') showSheetMoments();
 }
 
 /** What a pose has, in a few words, under its name in the list. */
@@ -1380,7 +1351,7 @@ function layersHtml(p) {
     + `<p class="note">${p.model === 'base' ? 'Drawn with Base: its faces are made with Base too (about 4 minutes for all).' : 'All the faces, with the blink and the mouths: a little over a minute.'}</p>`;
 }
 
-// ---- Her moments: the face and pose she puts on at each moment, in all her themes that use them
+// ---- A theme's moments: the face and pose she puts on at each moment
 
 /** The rows to choose a face and a pose for each moment, from her poses. */
 function sitRows(c, all, on = '') {
@@ -1408,52 +1379,6 @@ function setMoment(all, sit, k, value) {
   if (!s.pose) delete s.pose;
   if (Object.keys(s).length) all[sit] = s;
   else delete all[sit];
-}
-
-const themeNames = (list) => list.map((t) => `“${esc(t.name)}”`).join(', ');
-
-function showSheetMoments() {
-  const c = character(sheet.id);
-  if (!c || c.drawn) return;
-  const all = (c.moments ??= {});
-  const hersToo = state.themes.filter((t) => t.character === c.id);
-  const uses = hersToo.filter((t) => t.moments !== 'own');
-  const own = hersToo.filter((t) => t.moments === 'own');
-  $('s-m-note').innerHTML = `${uses.length ? `Used by ${themeNames(uses)}: a change is saved at once and rebuilds them.` : 'No theme of hers uses them yet.'}${
-    own.length ? ` ${themeNames(own)} ${own.length === 1 ? 'has its' : 'have their'} own, changed in the theme.` : ''} “Usual” is the face she makes there unless you choose another.`;
-  $('s-sits').innerHTML = sitRows(c, all, sheet.moment);
-  showMomentFig();
-}
-
-/** Her, as she is at the moment chosen. */
-function showMomentFig() {
-  const c = character(sheet.id);
-  const line = state.situations.find((s) => s.id === sheet.moment);
-  const mine = (line && c.moments?.[line.id]) ?? {};
-  const pose = mine.pose && poseOf(c, mine.pose)?.standing ? mine.pose : 'main';
-  const face = mine.face || line?.face || 'neutral';
-  const cap = line ? `${line.label.charAt(0).toUpperCase()}${line.label.slice(1)}: ${poseName(pose)}${ownFace(c, pose) ? '' : `, ${FACE_NAMES[face].toLowerCase()}`}` : 'Press ▶ on a moment to see her in it.';
-  $('s-m-stage').innerHTML = `${figure(c, pose, face, 'whole')}<span class="cap">${esc(cap)}</span>`;
-}
-
-let sheetMomentsTimer = 0;
-/** Her moments, saved a moment after the last change: her themes that use them are rebuilt. */
-function saveSheetMomentsSoon() {
-  clearTimeout(sheetMomentsTimer);
-  $('s-m-saved').textContent = 'Saving…';
-  sheetMomentsTimer = setTimeout(async () => {
-    const c = character(sheet.id);
-    try {
-      const out = await post('/api/moments', { character: c.id, moments: c.moments });
-      const over = out.themes.filter((t) => t.kb > state.limit);
-      $('s-m-saved').innerHTML = `Saved${out.themes.length ? `, rebuilt: ${out.themes.map((t) => `“${esc(t.name)}” (${t.kb.toFixed(0)} KB)`).join(', ')}` : ''}.${
-        over.length ? ` <span class="warn">Over ${state.limit} KB: ${themeNames(over)} won’t load in Sluka.</span>` : ''}`;
-      await load();
-      if (view === 'char' && sheet.id === c.id) showSheetThemes(character(c.id));
-    } catch (e) {
-      $('s-m-saved').innerHTML = `<span class="warn">${esc(e.message)}</span>`;
-    }
-  }, 400);
 }
 
 // Her words are saved as they are written; her pictures don't change until generated again
@@ -1735,33 +1660,6 @@ $('s-edit').onclick = () => {
   $('s-edit').setAttribute('aria-expanded', String(open));
   $('s-edit').textContent = open ? 'Done' : 'Edit';
 };
-$('s-sits').onchange = (e) => {
-  const { sit, k } = e.target.dataset;
-  if (!sit) return;
-  const c = character(sheet.id);
-  setMoment((c.moments ??= {}), sit, k, e.target.value);
-  sheet.moment = sit;
-  // Another pose: its face may be the drawing's
-  if (k === 'pose') showSheetMoments();
-  else { e.target.classList.toggle('set', !!e.target.value); showMomentFig(); }
-  sheetCounts(c);
-  saveSheetMomentsSoon();
-};
-$('s-sits').onclick = (e) => {
-  const b = e.target.closest('[data-see]');
-  if (!b) return;
-  sheet.moment = b.dataset.see;
-  document.querySelectorAll('#s-sits .sit').forEach((r) => r.classList.toggle('on', r.dataset.row === sheet.moment));
-  showMomentFig();
-};
-$('s-m-suggest').onclick = () => {
-  const c = character(sheet.id);
-  const n = suggestMoments(c, (c.moments ??= {}));
-  if (!n) return void ($('s-m-saved').textContent = 'Nothing to fill: every moment has a pose already, or none of her poses is named for a face.');
-  showSheetMoments();
-  sheetCounts(c);
-  saveSheetMomentsSoon();
-};
 $('s-remove').onclick = async () => {
   const c = character(sheet.id);
   if (await removeIt('character', c.id, c.name)) location.hash = '#/';
@@ -1809,21 +1707,23 @@ function showTheme(id, forChar, copy) {
     themeId = t.saved ? t.id : '';
     theme = {
       name: fromHand ? `${t.name} (mine)` : t.name, character: t.character, palette: { ...t.palette }, layout: { ...t.layout },
-      moments: t.moments, situations: t.moments === 'own' ? structuredClone(t.situations ?? {}) : {},
+      situations: structuredClone(t.situations ?? {}),
     };
   } else if (copy) {
     fromHand = false;
     themeId = '';
     theme = copy;
   } else {
-    // A new one: her in the classic place, in colours taken from her picture (below), with her moments
+    // A new one: her in the classic place, in colours taken from her picture (below), with her
+    // moments as she starts a theme, or each of her poses where its face is (happy at level 4…)
     who = character(forChar) ?? state.characters.find((c) => c.standing);
     fromHand = false;
     themeId = '';
     theme = {
       name: uniqueName(who ? who.name : 'New theme'), character: who?.id ?? '', palette: { ...NEW_PALETTE }, layout: { ...CLASSIC },
-      moments: who?.drawn ? 'own' : 'character', situations: {},
+      situations: structuredClone(who?.moments ?? {}),
     };
+    if (who && !who.drawn && !Object.keys(theme.situations).length) suggestMoments(who, theme.situations);
   }
   const c = current();
   setView('theme', [['Characters', '#/'], ...(c ? [[label(c), `#/character/${c.id}`]] : []), [t ? t.name : 'New theme']]);
@@ -2159,52 +2059,15 @@ const madePoses = () => (current()?.poses ?? []).filter((p) => p.standing).map((
 // The situations that are the pointer over something come together, under one heading
 const POINTING = /^Pointing at /;
 
-// ---- Moments: hers (in all her themes that use them, saved at once) or this theme's own (saved with it)
+// ---- Moments: the theme's own, saved with it
 
-/** Whether the moments shown are hers: a drawn character has none, so its themes have their own. */
-const hers = () => theme.moments !== 'own' && !!current() && !current().drawn;
-/** The moments being edited: hers, or this theme's. */
-function moments() {
-  if (!hers()) return (theme.situations ??= {});
-  return (current().moments ??= {});
-}
-/** Her other themes that use her moments too. */
-const alsoHers = () => state.themes.filter((t) => t.character === theme.character && t.id !== shownId && t.moments !== 'own');
-
-let momentsTimer = 0;
-/** Her moments, saved a moment after the last change; the preview, after. */
-function saveMomentsSoon() {
-  clearTimeout(momentsTimer);
-  $('m-note').textContent = 'Saving…';
-  momentsTimer = setTimeout(async () => {
-    momentsTimer = 0;
-    const c = current();
-    try {
-      const out = await post('/api/moments', { character: c.id, moments: c.moments });
-      $('m-note').textContent = `Saved in ${c.name}’s moments${out.themes.length ? `, and her themes that use them rebuilt: ${out.themes.map((t) => `“${t.name}”`).join(', ')}` : ''}.`;
-    } catch (e) {
-      $('m-note').innerHTML = `<span class="warn">${esc(e.message)}</span>`;
-    }
-    refresh();
-  }, 400);
-}
+/** The theme's moments being edited. */
+const moments = () => (theme.situations ??= {});
 
 function showMomentsMode() {
   const c = current();
-  const can = !!c && !c.drawn;
-  $('m-mode').hidden = !can;
-  $('m-acts').hidden = !can;
-  if (!can) {
-    $('m-note').textContent = c?.drawn ? 'A drawn character has no moments of its own: these are this theme’s.' : '';
-    return;
-  }
-  document.querySelector('[data-mmode=character]').textContent = `${c.name}’s`;
-  document.querySelectorAll('[data-mmode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mmode === (hers() ? 'character' : 'own'))));
-  $('m-adopt').hidden = hers();
-  const others = alsoHers();
-  $('m-note').textContent = hers()
-    ? `${c.name}’s moments: a change is saved at once, here and in ${others.length ? `her other themes that use them (${others.map((t) => `“${t.name}”`).join(', ')})` : 'any theme of hers that uses them'}.`
-    : 'Only this theme’s: saved with “Save theme”. Her other themes don’t change.';
+  $('m-acts').hidden = !c || c.drawn;
+  $('m-note').textContent = '';
 }
 
 function showSituations() {
@@ -2218,7 +2081,7 @@ $('sits').onchange = (e) => {
   e.target.classList.toggle('set', !!e.target.value);
   // Another pose: its face may be the drawing's
   if (k === 'pose') showSituations();
-  if (hers()) saveMomentsSoon(); else refresh();
+  refresh();
 };
 $('sits').onclick = (e) => {
   const b = e.target.closest('[data-see]');
@@ -2228,47 +2091,11 @@ $('sits').onclick = (e) => {
   setFace(mine.face || line.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : '');
 };
 
-// Hers, or this theme's own: its own start as a copy of hers
-document.querySelectorAll('[data-mmode]').forEach((b) => b.onclick = () => {
-  const want = b.dataset.mmode;
-  if (want === (hers() ? 'character' : 'own')) return;
-  const c = current();
-  if (want === 'own') {
-    theme.moments = 'own';
-    theme.situations = structuredClone(c.moments ?? {});
-  } else {
-    const same = JSON.stringify(theme.situations ?? {}) === JSON.stringify(c.moments ?? {});
-    if (!same && Object.keys(theme.situations ?? {}).length
-      && !confirm(`Use ${c.name}’s moments in this theme?\n\nIts own are dropped when you save it. To keep them as hers instead, use “Make these hers”.`)) return;
-    theme.moments = 'character';
-    theme.situations = {};
-  }
-  showSituations();
-  refresh();
-});
-
-// This theme's moments become hers, in all her themes that use hers; the theme then uses hers
-$('m-adopt').onclick = async () => {
-  const c = current();
-  const others = alsoHers();
-  if (!confirm(`Make these ${c.name}’s moments?\n\nThey replace hers${others.length ? `, also in ${others.map((t) => `“${t.name}”`).join(', ')}` : ''}. This theme then uses hers: save it to keep that.`)) return;
-  try {
-    const all = structuredClone(theme.situations ?? {});
-    const out = await post('/api/moments', { character: c.id, moments: all });
-    c.moments = all;
-    theme.moments = 'character';
-    theme.situations = {};
-    showSituations();
-    $('m-note').textContent = `They are ${c.name}’s now${out.themes.length ? ` (rebuilt: ${out.themes.map((t) => `“${t.name}”`).join(', ')})` : ''}. Save this theme so it uses them.`;
-    refresh();
-  } catch (e) { $('m-note').innerHTML = `<span class="warn">${esc(e.message)}</span>`; }
-};
-
 $('m-suggest').onclick = () => {
   const n = suggestMoments(current(), moments());
   if (!n) return void ($('m-note').textContent = 'Nothing to fill: every moment has a pose already, or none of her poses is named for a face.');
   showSituations();
-  if (hers()) saveMomentsSoon(); else refresh();
+  refresh();
   $('m-note').textContent = `${n} ${n === 1 ? 'moment' : 'moments'} filled from her poses. Watch the size at the top right: each pose adds its weight, and more than ${state.limit ?? 200} KB won’t load in Sluka.`;
 };
 

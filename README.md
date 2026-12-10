@@ -124,17 +124,20 @@ variables `PYTHON` and `COMFY_URL` win over the file.
 
 ## Characters, themes and moments
 
-A character is her pictures and her **moments**: the face and pose she puts
-on at each moment of the popup (a word opened, its level, the pointer over a
-button…), kept in `data/characters/<id>/moments.json`. A theme is how she
-looks in Sluka (its colours and her place in the window) and belongs to one
-character, who can have several. A theme uses her moments, so a change to
-them reaches all her themes, or has its own (Moments → This theme's own).
-A drawn character has no moments of its own: its themes keep theirs.
+A character is a wardrobe of drawings: her poses, each with its faces,
+blink and mouth. A theme is a recipe that uses them: its character, its
+colours, her place in the window, and its **moments**, the face and pose
+she puts on at each moment of the popup (a word opened, its level, the
+pointer over a button…). The drawings are shared: fix one and every theme
+that uses it gets it. The decisions are not: what you change in a theme
+changes only that theme.
 
-In the editor, Home shows the characters; each one's page has three tabs:
-her themes, her poses (each with its words, animation and versions) and
-her moments.
+A new theme starts with the character's `data/characters/<id>/moments.json`
+if she has one, or else with each of her poses where its face is (a pose
+called happy when she is happy…).
+
+In the editor, Home shows the characters; each one's page has two tabs, her
+themes and her poses (each with its words, animation and versions).
 
 ## Using a theme in Sluka
 

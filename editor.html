@@ -101,12 +101,10 @@
   .fig img { position: absolute; left: 0; top: 0; width: 100%; display: block; }
   .fig.whole { aspect-ratio: 640 / 1536; background: #fff; border-radius: 14px; }
   .fig.whole img { height: 100%; }
-  .fig.card { position: absolute; inset: 0; }
   .fig.head { aspect-ratio: 1; background: #fff; }
   .fig.head img { width: 260%; left: -80%; top: -2%; }
   /* A drawn one is a bust (SVG): whole, in the middle */
   .fig.drawn img { position: static; width: 100%; height: 100%; object-fit: contain; }
-  .fig.drawn.card { display: grid; place-items: center; padding: 14% 10% 8%; }
   .fig.drawn.head { background: var(--bg); }
   .fig.drawn.head img { width: 100%; }
   .decor-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 2px 0 4px; }
@@ -121,30 +119,57 @@
   /* ---- Home: her characters and her themes */
   .home { overflow-y: auto; padding: 26px 32px 60px; align-content: start; gap: 34px; }
   .shelf-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px; }
-  .card { position: relative; display: grid; grid-template-rows: 214px auto; border-radius: 14px; overflow: hidden; background: var(--card);
-    border: 1px solid var(--line); cursor: pointer; transition: transform .12s, border-color .12s; }
-  .card:hover { transform: translateY(-2px); border-color: var(--ink-3); }
-  .card:focus-visible { outline: 2px solid var(--accent); }
-  .card .pic { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
-  .card .pic .noart { position: absolute; inset: 0; }
-  .card .info { padding: 10px 12px 12px; display: grid; gap: 5px; align-content: start; }
-  .card .name { font-weight: 650; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .card .meta { font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
-  .card .x { position: absolute; top: 8px; right: 8px; opacity: 0; padding: 3px 9px; font-size: 12px; background: rgb(17 19 23 / 75%);
-    border-color: transparent; color: var(--ink); transition: opacity .12s; }
-  .card:hover .x, .card:focus-within .x { opacity: 1; }
-  .card.add { grid-template-rows: 1fr; place-items: center; min-height: 290px; border-style: dashed; background: transparent; color: var(--ink-2);
-    text-align: center; font-weight: 600; }
-  .card.add b { display: block; font-size: 34px; font-weight: 300; line-height: 1; margin-bottom: 6px; color: var(--accent); }
-  .card.add small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; margin-top: 4px; max-width: 140px; }
-  /* A row each: the character, then its themes */
-  .crows { display: grid; gap: 18px; }
-  .crow { display: grid; grid-template-columns: 172px 1fr; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  /* A row each: the character (her portrait), then her themes (each a little window in its colours) */
+  .crows { display: grid; max-width: 1180px; }
+  .crows-head, .crow { display: grid; grid-template-columns: 250px 1fr; gap: 20px; padding: 12px; border-bottom: 1px solid var(--line); }
+  .crows-head { padding-top: 0; padding-bottom: 8px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); }
+  .crows-head span:last-child { text-transform: none; letter-spacing: 0; }
   .crow:last-child { border-bottom: 0; }
-  .crow .cards { grid-template-columns: repeat(auto-fill, 172px); }
-  .crow .card.add { min-height: 0; }
-  .crow .card.lead { border-color: color-mix(in srgb, var(--ink-3) 60%, transparent); }
+  .char { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; align-self: start; padding: 6px; border-radius: 12px;
+    border: 1px solid transparent; cursor: pointer; }
+  .char:hover, .char:focus-visible { background: var(--card); border-color: var(--line); outline: none; }
+  .char .av { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
+  .char .av .fig.head { background: none; }
+  /* Head and shoulders, wide enough for a head drawn lower down */
+  .char .av .fig.head:not(.drawn) img, .mini .hd .fig.head:not(.drawn) img { width: 200%; left: -50%; top: 0; }
+  .char .av .noart { height: 100%; font-size: 26px; color: #7d8494; }
+  .char .name { font-weight: 650; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .char .meta, .tile .meta { font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 4px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 14px; }
+  .tile { display: grid; gap: 6px; align-content: start; cursor: pointer; min-width: 0; }
+  .tile:focus-visible { outline: none; }
+  .tile .name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile .meta { margin-top: 0; }
+  .tile .meta .badge { font-size: 10.5px; }
+  .tile.add .mini { background: none; border-style: dashed; display: grid; place-items: center; color: var(--ink-3); font-size: 12.5px; }
+  .tile.add:hover .mini { color: var(--ink); }
+  .tile.add b { color: var(--accent); font-weight: 400; font-size: 18px; margin-right: 4px; }
+  /* A theme, small: the popup in its colours, with her head where its layout puts her */
+  .mini { position: relative; aspect-ratio: 15 / 9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line);
+    background: linear-gradient(165deg, var(--g1), var(--g2)); transition: transform .12s, border-color .12s; }
+  .tile:hover .mini, .tile:focus-visible .mini { border-color: var(--ink-3); transform: translateY(-2px); }
+  .mini .col { position: absolute; top: 0; bottom: 0; left: 0; width: 34%; background: color-mix(in srgb, var(--acc) 14%, transparent); }
+  .mini .hd { position: absolute; top: 14%; left: 2%; width: 30%; aspect-ratio: 1; }
+  .mini .hd .fig.head { background: none; border-radius: 0; }
+  .mini .w { position: absolute; inset: 14% 7% 10% 40%; display: grid; gap: 7%; align-content: start; }
+  .mini .w i { display: block; height: 7px; border-radius: 3px; background: color-mix(in srgb, var(--tink) 28%, transparent); }
+  .mini .w i:nth-child(3) { width: 70%; }
+  .mini .w .bub { height: 26px; background: var(--bub); border-radius: 5px; }
+  .mini .w .acc { width: 34%; background: var(--acc); }
+  .mini.right .col { left: auto; right: 0; }
+  .mini.right .hd { left: auto; right: 2%; }
+  .mini.right .w { left: 7%; right: 40%; }
+  /* Sticker: bigger, outlined, out of the window */
+  .mini.sticker .col { width: 26%; }
+  .mini.sticker .hd { top: -4%; left: -3%; width: 38%;
+    filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff); }
+  .mini.sticker.right .hd { left: auto; right: -3%; }
+  /* Header: a banner on top, her head in it; the rest below */
+  .mini.header .col { width: auto; right: 0; bottom: auto; height: 38%; background: color-mix(in srgb, var(--acc) 35%, var(--g2)); }
+  .mini.header .hd { top: 0; left: 6%; width: 24%; }
+  .mini.header.right .hd { left: auto; right: 6%; }
+  .mini.header .w { inset: 46% 7% 8% 7%; }
+  .mini.header .w .bub { height: 18px; }
   /* The bin: what was taken away, a row each */
   .shelf-head .push { margin-left: auto; }
   /* The bin, folded: its name, how many and what they take */
@@ -164,12 +189,6 @@
   .trash-row .what span { font-size: 12px; color: var(--ink-3); }
   .trash-row .acts { display: flex; gap: 6px; }
 
-  /* A theme: its colours behind her */
-  .card .pic.theme { background: var(--g1); }
-  .card .pic.theme::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 0 56%, var(--acc) 56% 59%, color-mix(in srgb, var(--acc) 22%, var(--g2)) 59%); }
-  .card .pic.theme .fig { left: 8%; right: 8%; }
-  .card .pic .swatch { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 4px; }
-  .card .pic .swatch i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgb(255 255 255 / 25%); }
 
   /* ---- Where the pictures are big */
   .pics { overflow: auto; padding: 18px 22px 26px; display: grid; align-content: start; gap: 16px; }
@@ -333,10 +352,12 @@
 <!-- ======================= Home ======================= -->
 <section class="view home" id="v-home">
   <div>
-    <div class="shelf-head"><h2>Characters</h2>
-      <p class="note">Each one with its themes beside it. A character is its figure, faces, poses and moments, saved as they are made; a theme is how it looks in Sluka (its colours and place in the window), one CSS file each.</p>
+    <div class="shelf-head"><h2>Characters and their themes</h2>
       <button class="main push" data-go="#/new">+ New character</button></div>
-    <div class="crows" id="h-rows"></div>
+    <div class="crows">
+      <div class="crows-head"><span>Character</span><span>Its themes · each one a CSS file to load in Sluka, shown in its colours</span></div>
+      <div id="h-rows" style="display:contents"></div>
+    </div>
   </div>
   <details id="h-bin-wrap" class="bin" hidden>
     <summary class="shelf-head"><h2>Trash</h2><span class="note" id="h-bin-sum"></span></summary>
@@ -716,44 +737,81 @@ async function showHome() {
   // What there is now, also what was made or taken away outside the editor
   await load();
   setView('home', []);
-  const themeCard = (t) => {
-    const c = character(t.character);
+  // A theme: a little window in its colours, her head where its layout puts her
+  const mini = (c, t) => {
     const pal = t.palette ?? {};
-    const style = { sticker: 'Sticker', header: 'Header' }[t.layout?.style] ?? 'Classic';
-    return `<article class="card" tabindex="0" data-go="#/theme/${t.id}" title="Edit it">
-      <div class="pic theme" style="--g1:${esc(pal['ground-2'] ?? pal.ground ?? '#222')};--g2:${esc(pal.ground ?? '#111')};--acc:${esc(pal.accent ?? '#f0c35a')}">
-        ${c ? figure(c, 'main', 'neutral', 'card') : ''}
-        <div class="swatch"><i style="background:${esc(pal.accent ?? '')}"></i><i style="background:${esc(pal.second ?? '')}"></i><i style="background:${esc(pal.bubble ?? '')}"></i></div></div>
-      <div class="info"><span class="name">${esc(t.name)}</span>
-        <span class="meta"><span class="badge">${style}</span>
-          ${t.kb != null ? `<span class="badge${t.kb > state.limit ? ' todo' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="badge todo">no CSS</span>'}
-          ${t.moments === 'own' && c && !c.drawn ? '<span class="badge" title="It has its own moments, not the character’s">own moments</span>' : ''}
-          ${t.saved ? '' : '<span class="badge">by hand</span>'}${t.broken ? `<span class="badge todo" title="${esc(t.broken)}">won’t load</span>` : ''}</span></div>
-      <button class="x" data-remove="theme" data-id="${t.id}" data-name="${esc(t.name)}" title="Remove">Remove</button>
-    </article>`;
+    const l = t.layout ?? {};
+    const vars = `--g1:${pal['ground-2'] ?? pal.ground ?? '#222'};--g2:${pal.ground ?? '#111'};--acc:${pal.accent ?? '#f0c35a'};--bub:${pal.bubble ?? '#f7f6f2'};--tink:${pal.ink ?? '#eee'}`;
+    return `<div class="mini ${l.style ?? 'classic'} ${l.side === 'right' ? 'right' : 'left'}" style="${esc(vars)}"><i class="col"></i>
+      ${c ? `<span class="hd">${figure(c, 'main', 'neutral', 'head')}</span>` : ''}<span class="w"><i class="bub"></i><i></i><i></i><i class="acc"></i></span></div>`;
   };
-  // Each character, then its themes and one more
+  const tile = (t) => {
+    const c = character(t.character);
+    const style = { sticker: 'Sticker', header: 'Header' }[t.layout?.style] ?? 'Classic';
+    return `<div class="tile" tabindex="0" role="link" data-go="#/theme/${t.id}" title="Edit the theme “${esc(t.name)}”">${mini(c, t)}
+      <span class="name">${esc(t.name)}</span>
+      <span class="meta"><span class="badge">${style}</span>
+        ${t.kb != null ? `<span class="badge${t.kb > state.limit ? ' todo' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="badge todo">no CSS</span>'}
+        ${t.moments === 'own' && c && !c.drawn ? '<span class="badge" title="It has its own moments, not the character’s">own moments</span>' : ''}
+        ${t.saved ? '' : '<span class="badge" title="Written by hand">by hand</span>'}${t.broken ? `<span class="badge todo" title="${esc(t.broken)}">won’t load</span>` : ''}</span></div>`;
+  };
+  // Each character (her portrait), then her themes and one more
   const rows = state.characters.map((c) => {
     const p = progress(c);
     const go = c.drawn || c.standing ? `#/character/${c.id}` : `#/new/${c.id}`;
-    const card = `<article class="card lead" tabindex="0" data-go="${go}" title="${p.done ? 'Open its sheet' : 'Go on making it'}">
-      <div class="pic">${figure(c, 'main', 'neutral', 'card')}</div>
-      <div class="info"><span class="name">${esc(label(c))}</span>
-        <span class="meta">${p.badges.join('')}${p.text ? `<span>${esc(p.text)}</span>` : ''}</span></div>
-      <button class="x" data-remove="character" data-id="${c.id}" data-name="${esc(c.name)}" title="Remove">Remove</button>
-    </article>`;
+    const who = `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? 'Open the character’s sheet' : 'Go on making it'}">
+      <div class="av">${figure(c, 'main', 'neutral', 'head')}</div>
+      <div style="min-width:0"><div class="name">${esc(label(c))}</div>
+        <div class="meta">${p.badges.join('')}${p.text ? `<span>${esc(p.text)}</span>` : ''}</div></div></div>`;
     const add = c.drawn || c.standing
-      ? `<article class="card add" tabindex="0" data-go="#/theme/new/${c.id}"><div><b>+</b>New theme<small>with ${esc(c.name)}</small></div></article>` : '';
-    return `<div class="crow">${card}<div class="cards">${state.themes.filter((t) => t.character === c.id).map(themeCard).join('')}${add}</div></div>`;
+      ? `<div class="tile add" tabindex="0" role="link" data-go="#/theme/new/${c.id}" title="A new theme with ${esc(c.name)}"><div class="mini"><span><b>+</b>New theme</span></div></div>` : '';
+    return `<div class="crow">${who}<div class="tiles">${state.themes.filter((t) => t.character === c.id).map(tile).join('')}${add}</div></div>`;
   });
   // Themes whose character is gone (in the trash, say)
   const lost = state.themes.filter((t) => !character(t.character));
   if (lost.length) {
-    rows.push(`<div class="crow"><article class="card add"><div><b>?</b>No character<small>its character is gone: restore it from the trash</small></div></article>
-      <div class="cards">${lost.map(themeCard).join('')}</div></div>`);
+    rows.push(`<div class="crow"><p class="note">No character: it is gone. Restore it from the trash to edit these.</p>
+      <div class="tiles">${lost.map(tile).join('')}</div></div>`);
   }
-  $('h-rows').innerHTML = rows.join('') || '<p class="note">No characters yet: make one with “+ New character”.</p>';
+  $('h-rows').innerHTML = rows.join('') || '<p class="note" style="padding:12px">No characters yet: make one with “+ New character”.</p>';
+  fitHeads($('h-rows'));
   showBin();
+}
+
+/**
+ * Her head at the top of each small portrait, wherever her picture has it:
+ * some figures start lower than others. Where the figure starts (its first
+ * row that isn't transparent) is found once per picture.
+ */
+const headTops = new Map();
+async function headTop(src) {
+  if (!headTops.has(src)) {
+    headTops.set(src, (async () => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const w = 48;
+      const h = Math.round((img.height / img.width) * w);
+      const cv = new OffscreenCanvas(w, h);
+      const g = cv.getContext('2d');
+      g.drawImage(img, 0, 0, w, h);
+      const px = g.getImageData(0, 0, w, h).data;
+      let row = 0;
+      while (row < h && ![...Array(w).keys()].some((x) => px[(row * w + x) * 4 + 3] > 40)) row++;
+      return { top: row / h, ratio: img.height / img.width };
+    })().catch(() => null));
+  }
+  return headTops.get(src);
+}
+function fitHeads(root) {
+  root.querySelectorAll('.av .fig.head:not(.drawn), .hd .fig.head:not(.drawn)').forEach(async (fig) => {
+    const imgs = fig.querySelectorAll('img');
+    const at = imgs[0] && await headTop(imgs[0].src);
+    if (!at) return;
+    // The pictures are twice the portrait's width: its height is 2 × ratio portraits; 4% of room above her
+    const top = `${(-at.top * 2 * at.ratio * 100 + 4).toFixed(1)}%`;
+    imgs.forEach((i) => { i.style.top = top; });
+  });
 }
 
 // ---- The bin, under the shelves: each thing with its date and size

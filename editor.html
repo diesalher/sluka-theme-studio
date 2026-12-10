@@ -119,29 +119,32 @@
   /* ---- Home: her characters and her themes */
   .home { overflow-y: auto; padding: 26px 32px 60px; align-content: start; gap: 34px; }
   .shelf-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
-  /* A row each: the character (her portrait), then her themes (each a little window in its colours) */
-  .crows { display: grid; max-width: 1180px; }
-  .crows-head, .crow { display: grid; grid-template-columns: 250px 1fr; gap: 20px; padding: 12px; border-bottom: 1px solid var(--line); }
-  .crows-head { padding-top: 0; padding-bottom: 8px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); }
-  .crows-head span:last-child { text-transform: none; letter-spacing: 0; }
-  .crow:last-child { border-bottom: 0; }
-  .char { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; align-self: start; padding: 6px; border-radius: 12px;
-    border: 1px solid transparent; cursor: pointer; }
-  .char:hover, .char:focus-visible { background: var(--card); border-color: var(--line); outline: none; }
-  .char .av { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
+  /* Each character: her portrait, her name, how many themes she has */
+  .chars { display: grid; grid-template-columns: repeat(auto-fill, 168px); gap: 16px; }
+  .char { display: grid; gap: 4px; padding: 10px 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line);
+    cursor: pointer; transition: transform .12s, border-color .12s; min-width: 0; }
+  .char:hover, .char:focus-visible { border-color: var(--ink-3); transform: translateY(-2px); outline: none; }
+  .char .av { aspect-ratio: 1; border-radius: 10px; overflow: hidden; margin-bottom: 6px; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
   .char .av .fig.head { background: none; }
   /* Head and shoulders, wide enough for a head drawn lower down */
   .char .av .fig.head:not(.drawn) img, .mini .hd .fig.head:not(.drawn) img { width: 200%; left: -50%; top: 0; }
-  .char .av .noart { height: 100%; font-size: 26px; color: #7d8494; }
+  .char .av .noart { height: 100%; font-size: 40px; color: #7d8494; }
   .char .name { font-weight: 650; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .char .meta, .tile .meta { font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 4px; }
+  .char .count { font-size: 13px; color: var(--accent); }
+  .char .count .none { color: var(--ink-3); }
+  .char .count .todo { color: var(--ink-3); font-style: italic; }
+  #h-lost .tiles { margin-top: 4px; }
+  /* Her themes, at the top of her page */
+  .band { display: grid; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .band-next { margin: 2px 0 -4px; font-size: 15px; color: var(--ink-2); }
+  .tile .meta { font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 5px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 14px; }
   .tile { display: grid; gap: 6px; align-content: start; cursor: pointer; min-width: 0; }
   .tile:focus-visible { outline: none; }
   .tile .name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tile .meta { margin-top: 0; }
   .tile .meta .badge { font-size: 10.5px; }
-  .tile.add .mini { background: none; border-style: dashed; display: grid; place-items: center; color: var(--ink-3); font-size: 12.5px; }
+  .tile.add .mini { background: none; border: 1px dashed var(--ink-3); display: grid; place-items: center; color: var(--ink-3); font-size: 12.5px; }
   .tile.add:hover .mini { color: var(--ink); }
   .tile.add b { color: var(--accent); font-weight: 400; font-size: 18px; margin-right: 4px; }
   /* A theme, small: the popup in its colours, with her head where its layout puts her */
@@ -352,12 +355,15 @@
 <!-- ======================= Home ======================= -->
 <section class="view home" id="v-home">
   <div>
-    <div class="shelf-head"><h2>Characters and their themes</h2>
+    <div class="shelf-head"><h2>Characters</h2>
+      <p class="note">Open one to see its themes.</p>
       <button class="main push" data-go="#/new">+ New character</button></div>
-    <div class="crows">
-      <div class="crows-head"><span>Character</span><span>Its themes · each one a CSS file to load in Sluka, shown in its colours</span></div>
-      <div id="h-rows" style="display:contents"></div>
-    </div>
+    <div class="chars" id="h-chars"></div>
+  </div>
+  <div id="h-lost" hidden>
+    <div class="shelf-head"><h2>Themes without a character</h2>
+      <p class="note">Their character is gone: restore it from the trash to edit them.</p></div>
+    <div class="tiles" id="h-lost-tiles"></div>
   </div>
   <details id="h-bin-wrap" class="bin" hidden>
     <summary class="shelf-head"><h2>Trash</h2><span class="note" id="h-bin-sum"></span></summary>
@@ -478,16 +484,17 @@
     </div>
     <div class="box" id="s-drawn" hidden><div class="in"><p class="note">Drawn by hand (SVG): it can be used in a theme, but isn’t generated from here.</p></div></div>
 
-    <div class="box">
-      <div class="box-head">Its themes</div>
-      <div class="in">
-        <div id="s-themes" class="chips"></div>
-        <button id="s-theme">Make a theme with it</button>
-      </div>
-    </div>
     <button class="danger" id="s-remove">Remove this character</button>
   </aside>
-  <main class="pics" id="s-main"></main>
+  <main class="pics">
+    <section class="band" id="s-band">
+      <div class="pics-head"><h2 id="s-band-title">Its themes</h2>
+        <span class="note">Each one is a CSS file to load in Sluka, shown here in its colours. Open one to edit it.</span></div>
+      <div class="tiles" id="s-themes"></div>
+    </section>
+    <h2 class="band-next" id="s-pics-title">Its pictures</h2>
+    <div id="s-main" style="display:contents"></div>
+  </main>
 </section>
 
 <!-- ======================= A theme ======================= -->
@@ -733,48 +740,46 @@ function route() {
 
 // ======================= Home =======================
 
+// A theme, small: the popup in its colours, her head where its layout puts her
+function miniTheme(c, t) {
+  const pal = t.palette ?? {};
+  const l = t.layout ?? {};
+  const vars = `--g1:${pal['ground-2'] ?? pal.ground ?? '#222'};--g2:${pal.ground ?? '#111'};--acc:${pal.accent ?? '#f0c35a'};--bub:${pal.bubble ?? '#f7f6f2'};--tink:${pal.ink ?? '#eee'}`;
+  return `<div class="mini ${l.style ?? 'classic'} ${l.side === 'right' ? 'right' : 'left'}" style="${esc(vars)}"><i class="col"></i>
+    ${c ? `<span class="hd">${figure(c, 'main', 'neutral', 'head')}</span>` : ''}<span class="w"><i class="bub"></i><i></i><i></i><i class="acc"></i></span></div>`;
+}
+
+/** A theme as a tile to open: its little window, name, layout and size. */
+function themeTile(t) {
+  const c = character(t.character);
+  const style = { sticker: 'Sticker', header: 'Header' }[t.layout?.style] ?? 'Classic';
+  return `<div class="tile" tabindex="0" role="link" data-go="#/theme/${t.id}" title="Edit the theme “${esc(t.name)}”">${miniTheme(c, t)}
+    <span class="name">${esc(t.name)}</span>
+    <span class="meta"><span class="badge">${style}</span>
+      ${t.kb != null ? `<span class="badge${t.kb > state.limit ? ' todo' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="badge todo">no CSS</span>'}
+      ${t.moments === 'own' && c && !c.drawn ? '<span class="badge" title="It has its own moments, not the character’s">own moments</span>' : ''}
+      ${t.saved ? '' : '<span class="badge" title="Written by hand">by hand</span>'}${t.broken ? `<span class="badge todo" title="${esc(t.broken)}">won’t load</span>` : ''}</span></div>`;
+}
+
 async function showHome() {
   // What there is now, also what was made or taken away outside the editor
   await load();
-  setView('home', []);
-  // A theme: a little window in its colours, her head where its layout puts her
-  const mini = (c, t) => {
-    const pal = t.palette ?? {};
-    const l = t.layout ?? {};
-    const vars = `--g1:${pal['ground-2'] ?? pal.ground ?? '#222'};--g2:${pal.ground ?? '#111'};--acc:${pal.accent ?? '#f0c35a'};--bub:${pal.bubble ?? '#f7f6f2'};--tink:${pal.ink ?? '#eee'}`;
-    return `<div class="mini ${l.style ?? 'classic'} ${l.side === 'right' ? 'right' : 'left'}" style="${esc(vars)}"><i class="col"></i>
-      ${c ? `<span class="hd">${figure(c, 'main', 'neutral', 'head')}</span>` : ''}<span class="w"><i class="bub"></i><i></i><i></i><i class="acc"></i></span></div>`;
-  };
-  const tile = (t) => {
-    const c = character(t.character);
-    const style = { sticker: 'Sticker', header: 'Header' }[t.layout?.style] ?? 'Classic';
-    return `<div class="tile" tabindex="0" role="link" data-go="#/theme/${t.id}" title="Edit the theme “${esc(t.name)}”">${mini(c, t)}
-      <span class="name">${esc(t.name)}</span>
-      <span class="meta"><span class="badge">${style}</span>
-        ${t.kb != null ? `<span class="badge${t.kb > state.limit ? ' todo' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="badge todo">no CSS</span>'}
-        ${t.moments === 'own' && c && !c.drawn ? '<span class="badge" title="It has its own moments, not the character’s">own moments</span>' : ''}
-        ${t.saved ? '' : '<span class="badge" title="Written by hand">by hand</span>'}${t.broken ? `<span class="badge todo" title="${esc(t.broken)}">won’t load</span>` : ''}</span></div>`;
-  };
-  // Each character (her portrait), then her themes and one more
-  const rows = state.characters.map((c) => {
+  setView('home', [['Characters']]);
+  // Each character: her portrait, her name and how many themes she has
+  $('h-chars').innerHTML = state.characters.map((c) => {
     const p = progress(c);
-    const go = c.drawn || c.standing ? `#/character/${c.id}` : `#/new/${c.id}`;
-    const who = `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? 'Open the character’s sheet' : 'Go on making it'}">
+    const go = p.done ? `#/character/${c.id}` : `#/new/${c.id}`;
+    const n = state.themes.filter((t) => t.character === c.id).length;
+    const what = !p.done ? '<span class="todo">Unfinished</span>' : n ? `${n} ${n === 1 ? 'theme' : 'themes'}` : '<span class="none">No themes yet</span>';
+    return `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? `Open ${esc(c.name)}: its themes and pictures` : 'Go on making it'}">
       <div class="av">${figure(c, 'main', 'neutral', 'head')}</div>
-      <div style="min-width:0"><div class="name">${esc(label(c))}</div>
-        <div class="meta">${p.badges.join('')}${p.text ? `<span>${esc(p.text)}</span>` : ''}</div></div></div>`;
-    const add = c.drawn || c.standing
-      ? `<div class="tile add" tabindex="0" role="link" data-go="#/theme/new/${c.id}" title="A new theme with ${esc(c.name)}"><div class="mini"><span><b>+</b>New theme</span></div></div>` : '';
-    return `<div class="crow">${who}<div class="tiles">${state.themes.filter((t) => t.character === c.id).map(tile).join('')}${add}</div></div>`;
-  });
+      <div class="name">${esc(label(c))}</div><div class="count">${what}</div></div>`;
+  }).join('') || '<p class="note">No characters yet: make one with “+ New character”.</p>';
+  fitHeads($('h-chars'));
   // Themes whose character is gone (in the trash, say)
   const lost = state.themes.filter((t) => !character(t.character));
-  if (lost.length) {
-    rows.push(`<div class="crow"><p class="note">No character: it is gone. Restore it from the trash to edit these.</p>
-      <div class="tiles">${lost.map(tile).join('')}</div></div>`);
-  }
-  $('h-rows').innerHTML = rows.join('') || '<p class="note" style="padding:12px">No characters yet: make one with “+ New character”.</p>';
-  fitHeads($('h-rows'));
+  $('h-lost').hidden = !lost.length;
+  $('h-lost-tiles').innerHTML = lost.map(themeTile).join('');
   showBin();
 }
 
@@ -1123,9 +1128,13 @@ function showSheet(id) {
     $('s-saved').textContent = 'Saves on its own';
     $('s-saved').classList.remove('now');
   }
+  // Her themes first: what she is for
   const used = state.themes.filter((t) => t.character === id);
-  $('s-themes').innerHTML = used.length ? used.map((t) => `<a class="badge" href="#/theme/${t.id}">${esc(t.name)}</a>`).join('') : '<span class="note">None yet.</span>';
-  $('s-theme').hidden = !(c.standing || c.drawn);
+  $('s-band-title').textContent = `${c.name}’s themes`;
+  $('s-themes').innerHTML = used.map(themeTile).join('')
+    + (c.standing || c.drawn ? `<div class="tile add" tabindex="0" role="link" data-go="#/theme/new/${c.id}" title="A new theme with ${esc(c.name)}"><div class="mini"><span><b>+</b>New theme</span></div></div>` : '');
+  fitHeads($('s-themes'));
+  $('s-pics-title').hidden = !!c.drawn;
   sheet.wordsKey = '';
   showSheetPose();
 }
@@ -1461,7 +1470,13 @@ $('s-main').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 's-pose-name') $('s-pose-create').click();
   else if (e.key === 'Enter' && e.target.dataset?.pose) e.target.click();
 });
-$('s-theme').onclick = () => themeFor(character(sheet.id));
+$('s-band').addEventListener('click', (e) => {
+  const tile = e.target.closest('[data-go]');
+  if (tile) location.hash = tile.dataset.go;
+});
+$('s-band').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.dataset?.go) location.hash = e.target.dataset.go;
+});
 $('s-remove').onclick = async () => {
   const c = character(sheet.id);
   if (await removeIt('character', c.id, c.name)) location.hash = '#/';
@@ -2050,7 +2065,7 @@ $('t-duplicate').onclick = () => {
   showTheme('new', '', copy);
 };
 $('t-remove').onclick = async () => {
-  if (await removeIt('theme', shownId, state.themes.find((x) => x.id === shownId)?.name ?? theme.name)) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = '#/'; }
+  if (await removeIt('theme', shownId, state.themes.find((x) => x.id === shownId)?.name ?? theme.name)) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = character(theme.character) ? `#/character/${theme.character}` : '#/'; }
 };
 
 // ---- Danbooru's tags while describing her: the word being typed (since the

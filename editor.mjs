@@ -603,8 +603,25 @@ function file(res, path) {
   res.end(readFileSync(target));
 }
 
+// Only this editor's own page may talk to it. A page from anywhere else, open
+// in the same browser, can still send requests to 127.0.0.1 (a form or a
+// fetch it never reads the answer of): without this it could remove things,
+// empty the trash or start drawing. Its address has to be this one (a site
+// that points its own name at 127.0.0.1 sends that name), and the browser
+// says where a request comes from: Origin, and Sec-Fetch-Site in browsers
+// that send it. A program on this computer sends neither, and may.
+const OWN = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
+function fromHere(req) {
+  if (!OWN.has(req.headers.host ?? '')) return false;
+  const origin = req.headers.origin;
+  if (origin && !OWN.has(origin.replace(/^http:\/\//, ''))) return false;
+  const site = req.headers['sec-fetch-site'];
+  return !site || site === 'same-origin' || site === 'none';
+}
+
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
+  if (!fromHere(req)) return json(res, { error: 'Only the editor’s own page can use it.' }, 403);
   try {
     if (pathname.startsWith('/api/')) await api(req, res, pathname);
     else file(res, pathname);

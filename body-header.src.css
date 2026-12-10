@@ -1,0 +1,89 @@
+
+/* ---- Header style: she is the window's header, from the chest up, big,
+   on one side of a band of her colours, with her name on a tag; the word
+   and its meanings below, with the window's whole width. Each situation's
+   pose changes the header. Added after body.src.css by build-novel.mjs
+   when the layout's style is "header", with --n-banner (the header's
+   height), --n-x (how far she is from her side) and --n-cut (the slant's
+   angle, mirrored for each side). */
+
+.panel:not([data-small]) {
+  padding-left: 0 !important;
+  padding-top: var(--n-banner) !important;
+  min-width: min(400px, calc(var(--llr-screen-w, 100vw) - 24px)) !important;
+  max-width: min(440px, calc(var(--llr-screen-w, 100vw) - 24px)) !important;
+  background:
+    /* A line of her colour under the header */
+    linear-gradient(var(--n-accent), var(--n-accent)) 0 calc(var(--n-banner) - 3px) / 100% 3px no-repeat,
+    /* A slanted cut: her side in her colour, the other plain */
+    linear-gradient(var(--n-cut),
+      transparent 0 50%,
+      color-mix(in srgb, var(--n-accent) 75%, var(--n-ground)) 50% 51.5%,
+      color-mix(in srgb, var(--n-accent) 26%, var(--n-ground-2)) 51.5%) 0 0 / 100% var(--n-banner) no-repeat,
+    /* Fine diagonal lines over the whole header */
+    repeating-linear-gradient(-60deg, color-mix(in srgb, var(--n-second) 9%, transparent) 0 2px, transparent 2px 10px)
+      0 0 / 100% var(--n-banner) no-repeat,
+    linear-gradient(160deg, var(--n-ground-2), color-mix(in srgb, var(--n-accent) 14%, var(--n-ground)))
+      0 0 / 100% var(--n-banner) no-repeat,
+    var(--n-decor),
+    linear-gradient(165deg, var(--n-ground-2), var(--n-ground)) !important;
+}
+
+/* She and her face: the header's box, the window's width; what is below
+   the header is not drawn, and her bottom edge fades into it */
+.panel:not([data-small])::before,
+.panel:not([data-small])::after {
+  top: 0;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: calc(var(--n-banner) - 3px);
+  background-position: var(--n-side) var(--n-x) top var(--n-body-y);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+}
+
+/* Only her: the header's colours are the window's own background */
+.panel:not([data-small])::before {
+  background-image: var(--n-body);
+  background-size: var(--n-body-w) auto;
+  background-position: var(--n-side) var(--n-x) top var(--n-body-y);
+}
+
+/* Her name on a tag at the header's bottom edge, on the other side from her */
+.panel:not([data-small]) .head::before {
+  content: var(--n-name);
+  position: absolute;
+  top: -34px;
+  left: var(--n-tag-left, 14px);
+  right: var(--n-tag-right, auto);
+  width: auto;
+  height: auto;
+  padding: 1px 14px 2px;
+  border-radius: 4px 12px;
+  background: var(--n-accent);
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 35%);
+  color: var(--n-accent-ink);
+  font: 800 13px/1.5 var(--n-font);
+  letter-spacing: 0.04em;
+  rotate: -2deg;
+}
+
+/* The word's bubble no longer points at her beside it */
+.panel:not([data-small]) .head .who::before {
+  content: none;
+}
+
+/* What she says: under her, over the header's edge (her name is on the
+   other side) */
+.panel:not([data-small]) .head::after {
+  left: var(--n-say-left, auto);
+  right: var(--n-say-right, 14px);
+  bottom: auto;
+  top: -38px;
+  max-width: 62%;
+  border-radius: 14px 14px 3px 14px;
+  rotate: -1.5deg;
+}

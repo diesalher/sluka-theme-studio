@@ -1,0 +1,33 @@
+
+/* She stands on the right: her room on that side, coming in from it, and
+   the bubble's tail pointing at her */
+.panel:not([data-small]) {
+  padding-left: 0 !important;
+  padding-right: var(--n-col) !important;
+}
+
+.panel:not([data-small])::before,
+.panel:not([data-small])::after {
+  left: auto;
+  right: 0;
+}
+
+.panel[data-show]:not([data-small])::before,
+.panel[data-show]:not([data-small])::after {
+  animation-name: n-stand-right, n-breathe, var(--n-move, none), var(--n-pose, none);
+}
+
+.panel[data-show]:not([data-small])::after {
+  animation-name: n-stand-right, n-breathe, var(--n-move, none), var(--n-pose, none), n-blink, var(--n-speak, none);
+}
+
+@keyframes n-stand-right {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.panel:not([data-small]) .head .who::before {
+  left: auto;
+  right: -11px;
+  clip-path: polygon(0 0, 100% 55%, 0 100%);
+}

@@ -1,0 +1,36 @@
+# Only the source goes in: no characters, themes, pictures or anything made from them.
+
+# Your characters, themes, trash and backups (see README)
+/data/
+
+# The themes built for Sluka
+/out/
+
+# Sluka's own popup stylesheet, copied from the installed extension: not ours to publish
+/vendor/
+
+# Danbooru's tag list, downloaded (see README)
+/danbooru.csv
+
+# Pictures, video, archives: never, wherever they are
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.avif
+*.gif
+*.mp4
+*.webm
+*.xpi
+*.zip
+
+# Generated CSS outside the sources (*.src.css are sources)
+*.css
+!*.src.css
+
+# Tooling
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

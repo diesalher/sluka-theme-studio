@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sluka popup mock</title>
+<!-- Sluka's own popup stylesheet, copied from the installed extension -->
+<link rel="stylesheet" href="vendor/sluka.css">
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font: 17px/1.8 "Yu Gothic UI", "Meiryo", sans-serif;
+    background: #f4f1ea;
+    color: #222;
+  }
+  .page { max-width: 620px; padding: 24px 32px; }
+  .page p { margin: 0 0 1em; }
+  .bar {
+    position: fixed; right: 12px; top: 12px; z-index: 1;
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 10px; border-radius: 8px;
+    background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 15%);
+    font: 13px system-ui, sans-serif;
+  }
+  .bar label { display: flex; gap: 6px; align-items: center; }
+  body[data-dark] { background: #1d1f24; color: #ddd; }
+</style>
+</head>
+<body>
+<div class="page" lang="ja">
+  <p>「ねえ、この店のケーキ、本当に<b>いい</b>よ。」と彼女は言った。</p>
+  <p>雨の日には、窓の外を眺めながら本を読むのがいちばん好きだ。駅前の古い喫茶店は、いつも静かで落ち着く。</p>
+  <p>明日は早く起きなければならないので、今夜はもう寝ることにした。</p>
+</div>
+
+<div class="bar">
+  <label>Word level
+    <select id="level">
+      <option value="">New (none)</option>
+      <option value="1">1</option><option value="2">2</option>
+      <option value="3">3</option><option value="4">4</option>
+      <option value="5">Known</option><option value="6">Ignore</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="preview"> Hover preview only</label>
+  <label><input type="checkbox" id="dark"> Dark page</label>
+  <button id="reopen">Reopen</button>
+</div>
+
+<div class="llr-host">
+<div class="theme" data-theme="dark">
+<div class="panel" style="left: 40px; top: 190px;" lang="en" data-ground="light" data-show="">
+  <div class="head" data-has-say="">
+    <div class="who">
+      <div class="word" lang="ja">いい</div>
+      <div class="reading"><span class="pitched">ii <span class="pitch" lang="ja"><span class="pm" data-hi="" data-rise="" data-drop="">い</span><span class="pm">い</span><span class="pitch-n">[1]</span></span></span></div>
+    </div>
+    <div class="keys">
+      <button class="head-key tr-key say-line-key" data-say-sentence="" aria-label="Hear the whole sentence"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 9v6h3.5L10 19V5L5.5 9H2z" fill="currentColor"></path><path d="M13.5 8h8M13.5 12h8M13.5 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+      <button class="head-key tr-key" data-translate="" aria-label="Translate"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.070 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.020L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"></path></svg></button>
+      <button class="head-key tr-key look-key" data-look="head" aria-label="Look up"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span class="caret" aria-hidden="true">▾</span></button>
+      <button class="head-key pen-key" data-mean-edit="" aria-label="Your meaning"><span class="glyph" aria-hidden="true">✎</span></button>
+      <button class="head-key anki-key" data-anki-pick="" data-state="add" aria-label="Add to Anki"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="13" height="14" rx="2"></rect><path d="M7.5 3.5h9.5a3 3 0 0 1 3 3V16"></path><path d="M10 10.5v6M7 13.5h6"></path></svg></button>
+      <button class="head-key ai-key" data-ask="" aria-label="Ask AI"><span class="glyph" aria-hidden="true">✦</span></button>
+      <button class="close" data-close="" aria-label="Close">✕</button>
+    </div>
+    <button class="say" data-say="いい" aria-label="Hear it"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+    <div class="standing"><div><span class="rank">28th most common</span></div></div>
+  </div>
+
+  <div class="body" style="--llr-body-floor: 70px;"><div class="defs"><div class="entry-pages"><div class="reading-group rg-dict" data-dict="od-demo" data-entry="0" data-entry-now=""><div class="py"><span class="rg-tag">wty-ja-en</span><span class="entry-nav" role="group"><button class="entry-step" data-entry-step="-1" aria-label="Previous entry" disabled=""><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button class="entry-count" data-entry-list="">1 / 24</button><button class="entry-step" data-entry-step="1" aria-label="Next entry"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></span></div><div class="od-entry"><div class="od-tags"><span class="od-tag" title="adjective">adj</span></div><div class="od-def"><div class="od-sc-box"><div class="od-sc"><ol class="gloss-sc-ol" data-sc-content="glosses" lang="en"><li class="gloss-sc-li"><div class="gloss-sc-div"><div class="gloss-sc-div" data-sc-content="tags"><span class="gloss-sc-span" data-sc-content="tag" data-sc-category="register" title="colloquial">col</span><span class="gloss-sc-span" data-sc-content="tag" data-sc-category="register" title="informal">inf</span></div>good</div></li><li class="gloss-sc-li"><div class="gloss-sc-div"><div class="gloss-sc-div" data-sc-content="tags"><span class="gloss-sc-span" data-sc-content="tag" data-sc-category="register" title="colloquial">col</span></div>enough, not wanted any more<details class="gloss-sc-details" data-sc-content="details-entry-examples"><summary class="gloss-sc-summary" data-sc-content="summary-entry">1 example</summary><div class="gloss-sc-div" data-sc-content="extra-info"><div class="gloss-sc-div" data-sc-content="example-sentence"><div class="gloss-sc-div" data-sc-content="example-sentence-a" lang="ja">酒はもう<span class="gloss-sc-span" data-sc-content="bold-text">いい</span></div><div class="gloss-sc-div" data-sc-content="example-sentence-b" lang="en">I have had <span class="gloss-sc-span" data-sc-content="bold-text">enough</span> sake.</div></div></div></details></div></li><li class="gloss-sc-li"><div class="gloss-sc-div">Indicates permission; can, may</div></li><li class="gloss-sc-li"><div class="gloss-sc-div">Indicates necessity or obligation; should do…, must do…</div></li></ol><div class="gloss-sc-div"><div class="gloss-sc-div" data-sc-content="preamble"><details class="gloss-sc-details" data-sc-content="details-entry-Etymology"><summary class="gloss-sc-summary" data-sc-content="summary-entry">Etymology</summary><div class="gloss-sc-div" data-sc-content="Etymology-content">Ultimately a shift from 良い (yoi), classical 良し (yoshi).</div></details></div></div><div class="gloss-sc-div" data-sc-content="backlink"><a class="gloss-sc-a" href="#">Wiktionary</a> | <a class="gloss-sc-a" href="#">Kaikki</a></div></div></div></div></div><div class="entry-also" role="group"><span class="entry-also-label">Also</span><button class="entry-also-go" data-entry-go="1"><span class="entry-row-head">wty-ja-en 飯</span><span class="entry-also-gloss">cooked grains, especially cooked rice</span></button></div></div></div><span class="entry-said" aria-live="polite"></span><div class="split-row" data-word-split="いい"><button class="split-key" data-word-split-open="">Split</button></div><div class="split-row pat-rows"><button class="split-key" data-pat-start="">Make a pattern</button></div></div></div>
+
+  <div class="levels">
+    <button class="" data-set="1" aria-label="Level 1"><span class="lbl">1</span></button><button class="" data-set="2" aria-label="Level 2"><span class="lbl">2</span></button><button class="" data-set="3" aria-label="Level 3"><span class="lbl">3</span></button><button class="" data-set="4" aria-label="Level 4"><span class="lbl">4</span></button>
+    <span class="spacer"></span>
+    <button class="known" data-set="5" aria-label="Known"><span class="lbl">Known</span></button>
+    <button class="ignore" data-set="6" aria-label="Ignore"><span class="lbl">Ignore</span></button>
+  </div>
+</div>
+</div>
+</div>
+
+<script>
+  // Mock controls: the word's level, hover-only preview, a dark page and reopening.
+  // The theme is put in by the editor.
+  const panel = document.querySelector('.panel');
+
+  const setLevel = (n) => {
+    panel.querySelectorAll('.levels button').forEach((b) => {
+      b.toggleAttribute('data-active', b.dataset.set === String(n));
+    });
+  };
+  document.getElementById('level').addEventListener('change', (e) => setLevel(e.target.value));
+  panel.querySelectorAll('.levels button').forEach((b) => b.addEventListener('click', () => {
+    setLevel(b.dataset.set);
+    document.getElementById('level').value = b.dataset.set;
+  }));
+
+  document.getElementById('preview').addEventListener('change', (e) => panel.toggleAttribute('data-preview', e.target.checked));
+  document.getElementById('dark').addEventListener('change', (e) => {
+    document.body.toggleAttribute('data-dark', e.target.checked);
+    panel.dataset.ground = e.target.checked ? 'dark' : 'light';
+  });
+  // Sluka hides the panel by taking data-show away and shows it by putting it back.
+  document.getElementById('reopen').addEventListener('click', () => {
+    panel.removeAttribute('data-show');
+    requestAnimationFrame(() => requestAnimationFrame(() => panel.setAttribute('data-show', '')));
+  });
+</script>
+</body>
+</html>

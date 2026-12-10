@@ -1,0 +1,1911 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sluka Theme Studio</title>
+<style>
+  :root {
+    --bg: #111317; --side: #171a20; --card: #1e222a; --card-2: #252a33; --line: #2e3440;
+    --ink: #eef0f4; --ink-2: #b4bac6; --ink-3: #7d8494;
+    --accent: #f0c35a; --good: #7cd3a5; --bad: #ef7a6a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  a { color: var(--accent); }
+  h2 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  h3 { font-size: 14px; margin: 0; color: var(--ink-2); font-weight: 600; }
+
+  /* ---- The bar on top: where you are, and whether ComfyUI is there */
+  .top { display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--side); min-height: 50px; }
+  .brand { font-weight: 700; color: var(--ink); text-decoration: none; font-size: 15px; white-space: nowrap; }
+  .brand span { color: var(--ink-3); font-weight: 400; margin-left: 5px; }
+  #crumbs { display: flex; gap: 7px; align-items: center; color: var(--ink-3); font-size: 13.5px; min-width: 0; }
+  #crumbs a { color: var(--ink-2); text-decoration: none; }
+  #crumbs a:hover { color: var(--ink); }
+  #crumbs b { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+  .chip.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+  .chip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+  .chip.busy { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+
+  .view { display: none; min-height: 0; }
+  .view.on { display: grid; }
+  .split { grid-template-columns: 400px 1fr; }
+  .split > aside { background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; padding: 18px 16px 40px; min-height: 0; }
+  .split > main { min-width: 0; min-height: 0; }
+
+  /* ---- Controls */
+  details.sec, .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+  details.sec > summary { cursor: pointer; list-style: none; padding: 11px 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary::before { content: "›"; color: var(--ink-3); transition: transform .15s; display: inline-block; width: 10px; }
+  details.sec[open] > summary::before { transform: rotate(90deg); }
+  details.sec > summary small, .box-head small { margin-left: auto; font-weight: 400; color: var(--ink-3); }
+  .box-head { padding: 11px 14px 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .in { padding: 2px 14px 14px; display: grid; gap: 10px; }
+  .box > .in { padding-top: 10px; }
+  label.f { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+  label.f em { font-style: normal; color: var(--ink-3); font-size: 11.5px; }
+  input[type=text], textarea, select { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 9px; font: inherit; }
+  textarea { resize: vertical; min-height: 64px; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: -1px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .row > .none { flex: none; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; padding: 7px 12px; border: 1px solid var(--line); background: var(--card-2); color: var(--ink); }
+  button:hover:not(:disabled) { border-color: var(--ink-3); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.main { background: var(--accent); color: #22190a; border-color: transparent; font-weight: 600; }
+  button.main:hover:not(:disabled) { filter: brightness(1.08); }
+  button.danger { background: none; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+  button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .note { font-size: 12px; color: var(--ink-3); margin: 0; }
+  .warn { color: var(--accent); }
+  .note.busy::after, .spin::after { content: ''; display: inline-block; width: 10px; height: 10px; margin-left: 8px; vertical-align: -1px;
+    border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .more summary { font-size: 12px; color: var(--ink-3); cursor: pointer; }
+  .more:not(:has(pre:not(:empty))) { display: none; }
+  pre.log { margin: 6px 0 0; max-height: 140px; overflow: auto; background: var(--bg); border-radius: 8px; padding: 8px; font-size: 11.5px; color: var(--ink-2); white-space: pre-wrap; }
+  pre.log:empty { display: none; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: transparent; padding: 6px 14px; }
+  .seg button[aria-pressed=true] { background: var(--card-2); color: var(--accent); }
+  .seg.wide { display: flex; }
+  .seg.wide button { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { padding: 4px 10px; font-size: 12.5px; border-radius: 999px; }
+  .chips button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  .chips button.add { border-style: dashed; color: var(--ink-3); }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--ink-2); }
+  .checks label { display: flex; gap: 5px; align-items: center; }
+  .tick { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+  .saved { background: color-mix(in srgb, var(--good) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+    border-radius: 8px; padding: 9px 10px; font-size: 12.5px; }
+  .saved code { user-select: all; color: var(--ink); word-break: break-all; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+  .badge.todo { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .badge.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+  .saved-mark { font-size: 12px; color: var(--ink-3); transition: color .3s; }
+  .saved-mark.now { color: var(--good); }
+  /* Hidden means hidden, whatever the element's own display */
+  [hidden] { display: none !important; }
+
+  /* ---- Her pictures: her figure with a face over it, as the theme puts them */
+  .fig { position: relative; overflow: hidden; }
+  .fig img { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+  .fig.whole { aspect-ratio: 640 / 1536; background: #fff; border-radius: 14px; }
+  .fig.whole img { height: 100%; }
+  .fig.card { position: absolute; inset: 0; }
+  .fig.head { aspect-ratio: 1; background: #fff; }
+  .fig.head img { width: 260%; left: -80%; top: -2%; }
+  /* A drawn one is a bust (SVG): whole, in the middle */
+  .fig.drawn img { position: static; width: 100%; height: 100%; object-fit: contain; }
+  .fig.drawn.card { display: grid; place-items: center; padding: 14% 10% 8%; }
+  .fig.drawn.head { background: var(--bg); }
+  .fig.drawn.head img { width: 100%; }
+  .decor-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 2px 0 4px; }
+  .decor-tile { display: grid; gap: 3px; padding: 4px; font-size: 11px; color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 8px; }
+  .decor-tile i { display: block; height: 40px; border-radius: 5px; }
+  .decor-tile[aria-pressed=true] { border-color: var(--accent); color: var(--ink); }
+  .drawn-faces { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
+  .drawn-faces figure { margin: 0; width: 150px; display: grid; gap: 6px; text-align: center; font-size: 12.5px; color: var(--ink-3); }
+  .drawn-faces img { width: 150px; aspect-ratio: 120 / 130; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .noart { display: grid; place-items: center; font-size: 46px; font-weight: 300; color: var(--ink-3); }
+
+  /* ---- Home: her characters and her themes */
+  .home { overflow-y: auto; padding: 26px 32px 60px; align-content: start; gap: 34px; }
+  .shelf-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px; }
+  .card { position: relative; display: grid; grid-template-rows: 214px auto; border-radius: 14px; overflow: hidden; background: var(--card);
+    border: 1px solid var(--line); cursor: pointer; transition: transform .12s, border-color .12s; }
+  .card:hover { transform: translateY(-2px); border-color: var(--ink-3); }
+  .card:focus-visible { outline: 2px solid var(--accent); }
+  .card .pic { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
+  .card .pic .noart { position: absolute; inset: 0; }
+  .card .info { padding: 10px 12px 12px; display: grid; gap: 5px; align-content: start; }
+  .card .name { font-weight: 650; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .meta { font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  .card .x { position: absolute; top: 8px; right: 8px; opacity: 0; padding: 3px 9px; font-size: 12px; background: rgb(17 19 23 / 75%);
+    border-color: transparent; color: var(--ink); transition: opacity .12s; }
+  .card:hover .x, .card:focus-within .x { opacity: 1; }
+  .card.add { grid-template-rows: 1fr; place-items: center; min-height: 290px; border-style: dashed; background: transparent; color: var(--ink-2);
+    text-align: center; font-weight: 600; }
+  .card.add b { display: block; font-size: 34px; font-weight: 300; line-height: 1; margin-bottom: 6px; color: var(--accent); }
+  .card.add small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; margin-top: 4px; max-width: 140px; }
+  /* The bin: what was taken away, a row each */
+  .shelf-head .push { margin-left: auto; }
+  .trash { display: grid; gap: 8px; max-width: 760px; }
+  .trash-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--line); }
+  .trash-row .thumb { width: 44px; height: 44px; border-radius: 9px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da);
+    display: grid; place-items: center; color: #7d8494; font-size: 20px; }
+  .trash-row .thumb img { width: 180%; margin-top: 30%; }
+  .trash-row .thumb.theme { background: var(--card-2); color: var(--ink-3); font-size: 13px; }
+  .trash-row .what { display: grid; gap: 2px; min-width: 0; }
+  .trash-row .what b { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trash-row .what span { font-size: 12px; color: var(--ink-3); }
+  .trash-row .acts { display: flex; gap: 6px; }
+
+  /* A theme: its colours behind her */
+  .card .pic.theme { background: var(--g1); }
+  .card .pic.theme::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 0 56%, var(--acc) 56% 59%, color-mix(in srgb, var(--acc) 22%, var(--g2)) 59%); }
+  .card .pic.theme .fig { left: 8%; right: 8%; }
+  .card .pic .swatch { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 4px; }
+  .card .pic .swatch i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgb(255 255 255 / 25%); }
+
+  /* ---- Where the pictures are big */
+  .pics { overflow: auto; padding: 18px 22px 26px; display: grid; align-content: start; gap: 16px; }
+  .pics .empty { margin: 18vh auto 0; color: var(--ink-3); text-align: center; max-width: 380px; display: grid; gap: 10px; }
+  .pics .empty b { color: var(--ink-2); font-size: 15px; }
+  .pics-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pics-head .note { flex: 1; }
+  .grid4 { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; height: calc(100vh - 150px); min-height: 360px; }
+  .grid4 button { position: relative; padding: 0; border: 3px solid transparent; border-radius: 12px; overflow: hidden; background: #fff;
+    min-height: 0; display: grid; place-items: center; transition: border-color .12s, transform .12s; }
+  .grid4 button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
+  .grid4 button.chosen { border-color: var(--accent); }
+  .grid4 button:disabled { opacity: 1; }
+  .grid4 img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .grid4 span { position: absolute; left: 9px; top: 6px; font-size: 15px; font-weight: 800; color: #333; }
+  .grid4 em { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px; font-style: normal; font-size: 12px; font-weight: 600;
+    background: var(--accent); color: #22190a; }
+  .working { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center; }
+  .working .fig.whole { height: calc(100vh - 160px); }
+  .working p { font-size: 15px; color: var(--ink-2); }
+  .her { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: start; }
+  .her > .fig.whole { height: calc(100vh - 150px); min-height: 360px; }
+  .her .side { display: grid; gap: 14px; align-content: start; }
+  .faces-big { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .facecard { border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--line); }
+  .facecard span { display: block; padding: 6px 10px; font-size: 12.5px; color: #333; background: #f1eee8; }
+  .facecard.missing { display: grid; place-items: center; aspect-ratio: 1 / 1.16; background: var(--card); color: var(--ink-3); font-size: 12.5px; border-style: dashed; }
+  .extras { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ---- The wizard's steps */
+  .steps { display: flex; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+  .steps li { flex: 1; font-size: 12px; color: var(--ink-3); border-top: 3px solid var(--line); padding-top: 6px; }
+  .steps li.done { color: var(--ink-2); border-color: color-mix(in srgb, var(--good) 70%, transparent); }
+  .steps li.now { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .known-card { background: var(--bg); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: var(--ink-2); }
+  .known-card b { color: var(--ink); }
+
+  /* ---- The theme editor */
+  .colors { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .color { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); min-width: 0; }
+  .color input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; flex: none; cursor: pointer; }
+  .color input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; }
+  .color input[type=color]::-webkit-color-swatch { border: 0; border-radius: 4px; }
+  .group { font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); margin-top: 4px; }
+  .slider { display: grid; grid-template-columns: 110px 1fr 44px; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+  .slider output { text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  input[type=range] { accent-color: var(--accent); }
+  details.sec[data-off] .in { opacity: .45; pointer-events: none; }
+  .sit { display: grid; grid-template-columns: 1fr 104px 96px 28px; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2);
+    padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+  .sit select { padding: 4px 5px; font-size: 12px; }
+  .sit select.set { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+  .sit button { padding: 3px 0; font-size: 11px; }
+  .who { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
+  .who .fig.head { border-radius: 10px; }
+  .who .noart { width: 64px; height: 64px; border-radius: 10px; background: var(--bg); font-size: 26px; }
+  .savebar { position: sticky; bottom: -40px; margin: 14px -16px -40px; padding: 12px 16px 16px; background: var(--side); border-top: 1px solid var(--line);
+    display: grid; gap: 8px; }
+  .savebar .row { justify-content: space-between; }
+  .dirty { font-size: 12.5px; color: var(--ink-3); }
+  .dirty.on { color: var(--accent); }
+  .theme-main { display: grid; grid-template-rows: auto 1fr; }
+  .tools { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tools .lbl { color: var(--ink-3); font-size: 12.5px; }
+  .faces button { padding: 5px 10px; font-size: 13px; }
+  .faces button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  .size { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+  .meter { width: 120px; height: 6px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--good); transition: width .3s, background .3s; }
+  iframe { width: 100%; height: 100%; border: 0; background: #f4f1ea; display: block; }
+
+  /* Danbooru's tags, under the field being typed in */
+  .tags { position: fixed; z-index: 20; background: var(--card-2); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 45%); padding: 4px; max-height: 300px; overflow: auto; font-size: 12.5px; }
+  .tags button { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; width: 100%;
+    text-align: left; background: none; border: 0; border-radius: 5px; padding: 5px 8px; color: var(--ink); cursor: pointer; font: inherit; }
+  .tags button[aria-selected="true"], .tags button:hover { background: var(--card); }
+  .tags .alias { color: var(--ink-3); }
+  .tags .kind { font-size: 11px; color: var(--ink-3); }
+  .tags .kind.character { color: var(--accent); }
+  .tags .kind.serie { color: var(--good); }
+  .tags .posts { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+  /* ---- A character's sheet: her poses, the one chosen, its versions */
+  .gallery { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+  .pose-card { flex: none; width: 108px; padding: 0; border-radius: 12px; background: var(--card); border: 2px solid var(--line);
+    display: flex; flex-direction: column; cursor: pointer; transition: border-color .12s, transform .12s; }
+  .pose-card:hover { transform: translateY(-2px); }
+  .pose-card[aria-pressed=true] { border-color: var(--accent); }
+  .pose-card .pic { flex: none; height: 132px; border-radius: 10px 10px 0 0; position: relative; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); overflow: hidden; }
+  .pose-card .pic .fig { position: absolute; inset: 0 12px; }
+  .pose-card .pic .fig img { height: auto; }
+  .pose-card .pic .noart { display: grid; place-items: center; height: 100%; color: #7d8494; font-size: 26px; }
+  .pose-card .txt { flex: none; padding: 6px 8px 7px; display: grid; gap: 3px; }
+  .pose-card .txt b { font-size: 12.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pose-card .txt span { font-size: 11px; color: var(--ink-3); }
+  .pose-card.add { display: grid; place-items: center; border-style: dashed; color: var(--ink-3); font-size: 12.5px; width: 74px; height: 132px; text-align: center; }
+  .pose-card.add b { display: block; font-size: 24px; font-weight: 400; }
+  .newpose { display: flex; gap: 8px; align-items: center; }
+  .newpose input { max-width: 260px; }
+  .stage { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
+  .stage > .now { display: grid; gap: 8px; justify-items: center; }
+  .stage > .now .fig.whole { height: calc(100vh - 330px); min-height: 320px; }
+  .stage .side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .play { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .play button { padding: 4px 10px; font-size: 12.5px; border-radius: 999px; }
+  .play button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  .play button:disabled { opacity: .4; }
+  /* The live preview: her blink now and then, her mouth while "talking" */
+  .fig img.lid { opacity: 0; }
+  .fig.blinking img.lid { animation: s-blink 4s steps(1) infinite; }
+  @keyframes s-blink { 0%, 46% { opacity: 0; } 47%, 49.5% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .fig img.mouth { opacity: 0; }
+  .fig.talking img.mouth { animation: s-talk .36s steps(1) infinite; }
+  @keyframes s-talk { 0% { opacity: 1; } 50% { opacity: 0; } }
+  .versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .version { position: relative; border-radius: 12px; overflow: hidden; background: #fff; border: 2px solid var(--line); display: grid; }
+  .version.on { border-color: var(--accent); }
+  .version img { width: 100%; aspect-ratio: 640 / 1536; object-fit: contain; display: block; cursor: zoom-in; }
+  .version .n { position: absolute; left: 8px; top: 5px; font-size: 14px; font-weight: 800; color: #333; }
+  .version .marks { position: absolute; right: 6px; top: 6px; left: 26px; display: grid; gap: 3px; justify-items: end; }
+  .version .marks > * { white-space: nowrap; }
+  .version .marks i { font-style: normal; font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: rgb(255 255 255 / 88%); color: #555; border: 1px solid #ddd; }
+  .version .marks button.edge { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: rgb(255 255 255 / 92%); color: #a2452f; border: 1px solid #e7b1a3; }
+  .version .marks button.edge:hover:not(:disabled) { background: #fff; border-color: #a2452f; }
+  .version .acts { display: flex; background: var(--card); }
+  .version .acts button { flex: 1; border: 0; border-radius: 0; padding: 6px 4px; font-size: 12px; background: transparent; }
+  .version .acts button + button { border-left: 1px solid var(--line); }
+  .version .acts .using { flex: 1; padding: 6px; font-size: 12px; font-weight: 600; text-align: center; background: var(--accent); color: #22190a; }
+  .layer { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+  .layer:first-child { border-top: 0; padding-top: 0; }
+  .layer .head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+  .layer .head b { font-weight: 600; }
+  .layer .head span { color: var(--ink-3); font-size: 12px; }
+  .layer .head .kb { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .layer .row { gap: 6px; }
+  .layer .row button { padding: 4px 10px; font-size: 12.5px; }
+  .checks label.made { color: var(--good); }
+  .zoom { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / 72%); display: grid; place-items: center; cursor: zoom-out; }
+  .zoom img { max-height: 94vh; max-width: 94vw; border-radius: 12px; background: #fff; }
+  .zoom.worded { grid-template-columns: auto minmax(220px, 320px); gap: 18px; align-items: center; justify-content: center; }
+  .zoom.worded img { max-width: 60vw; }
+  .zoom .said { background: var(--card); border: 1px solid var(--line); color: var(--ink); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; cursor: default; font-size: 13px; }
+  .zoom .said b { font-weight: 600; }
+  .zoom .said p { margin: 0; color: var(--ink-2); }
+  .back { display: grid; gap: 6px; }
+  .back .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--ink-3); }
+  .back .row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .back .row span b { color: var(--ink-2); font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">Theme Studio<span>Sluka</span></a>
+  <nav id="crumbs"></nav>
+  <div class="status" id="status"></div>
+</header>
+
+<!-- ======================= Home ======================= -->
+<section class="view home" id="v-home">
+  <div>
+    <div class="shelf-head"><h2>Characters</h2>
+      <p class="note">Their figure, faces and poses. Saved on their own as they are made; click one to open its sheet.</p></div>
+    <div class="cards" id="h-chars"></div>
+  </div>
+  <div>
+    <div class="shelf-head"><h2>Themes</h2>
+      <p class="note">A character with its colours and its place in the window: each one is a CSS file for Sluka. Saved with “Save theme”.</p></div>
+    <div class="cards" id="h-themes"></div>
+  </div>
+  <div id="h-bin-wrap" hidden>
+    <div class="shelf-head"><h2>Trash</h2>
+      <p class="note">What you have removed. It can be restored as it was, or deleted for good to free the space.</p>
+      <button class="danger push" id="h-empty">Empty trash</button></div>
+    <div class="trash" id="h-bin"></div>
+  </div>
+</section>
+
+<!-- ======================= New character, step by step ======================= -->
+<section class="view split" id="v-new">
+  <aside>
+    <ol class="steps" id="w-steps"><li>1 · Who</li><li>2 · Reference</li><li>3 · Faces and poses</li><li>4 · Ready</li></ol>
+
+    <div id="w1">
+      <div class="seg wide" style="margin-bottom:12px"><button data-mode="known">A known one</button><button data-mode="invented">An invented one</button></div>
+      <div class="box"><div class="in">
+        <div id="w-known" class="in" style="padding:0">
+          <label class="f">Search by name <em>the characters the model knows, with how many pictures it has of each</em>
+            <input type="text" id="w-search" placeholder="a name, or a series…"></label>
+          <div class="known-card" id="w-tag" hidden></div>
+        </div>
+        <label class="f">Name<input type="text" id="w-name"></label>
+        <div class="row"><span class="note none">Is a</span><span></span>
+          <div class="seg none"><button data-gender="girl">Girl</button><button data-gender="boy">Boy</button></div></div>
+        <label class="f" id="w-clothes-row">Clothes <em>optional: if the candidates don’t wear their own (school uniform…)</em>
+          <input type="text" id="w-clothes"></label>
+        <div id="w-invented" class="in" style="padding:0">
+          <label class="f">Looks <em>Danbooru tags or sentences. No expression or pose.</em>
+            <textarea id="w-desc" rows="4"></textarea></label>
+          <label class="f">Expression <em>the face in the reference; the others are made separately.</em>
+            <input type="text" id="w-look" placeholder="closed mouth, calm"></label>
+        </div>
+        <label class="f">Model
+            <select id="w-model" title="Turbo: Anima Turbo, bright and even. Aesthetic: Anima Aesthetic, which keeps closer to an invented description. Base: Anima Base, softer shading and a finer line; its faces are made with Base too, so the style doesn’t change, and take about 4 minutes instead of 1.">
+              <option value="turbo">Turbo (about 8 s)</option>
+              <option value="aesthetic">Aesthetic: closer to the words (about 45 s)</option>
+              <option value="base">Base: softer finish (1 min; its faces, 4)</option>
+            </select></label>
+        <button class="main" id="w-draw" data-gen>Draw candidates</button>
+      </div></div>
+    </div>
+
+    <div id="w2" class="box"><div class="in">
+      <p class="note">Pick the one you like best on the right: it becomes the reference. Its five faces, blink and mouth are made from it, and its other poses are drawn to look like it.</p>
+      <label class="tick" title="Happy, surprised, thinking, worried and explaining, each with its own words, which you can change later on the sheet. More versions of each are drawn from there."><input type="checkbox" id="w-poses" checked> And one version of each of its five poses</label>
+      <p class="note">A little over a minute, and a couple more with the poses; with Base, a good deal longer.</p>
+      <div class="row"><button id="w-again" data-gen>Another batch</button><button id="w-back">Change the description</button></div>
+    </div></div>
+
+    <div id="w3" class="box"><div class="in">
+      <p class="note busy" id="w-doing">Making the figure, its five faces, the blink and the mouth…</p>
+      <p class="note">You can go elsewhere in the editor meanwhile: it keeps going.</p>
+    </div></div>
+
+    <div id="w4" class="box"><div class="in">
+      <p style="margin:0;font-weight:600">Ready.</p>
+      <p class="note">Saved in Characters. To use it in Sluka it needs a theme: its colours and its place in the window.</p>
+      <button class="main" id="w-theme">Make a theme with it</button>
+      <div class="row"><button id="w-sheet">Open its sheet</button><button id="w-another">Another character</button></div>
+    </div></div>
+
+    <p class="note" id="w-note" style="margin-top:10px"></p>
+    <details class="more"><summary>Details</summary><pre class="log" id="w-log"></pre></details>
+  </aside>
+  <main class="pics" id="w-main"></main>
+</section>
+
+<!-- ======================= A character's sheet ======================= -->
+<section class="view split" id="v-char">
+  <aside>
+    <div id="s-form">
+      <div class="box">
+        <div class="box-head">Who <small class="saved-mark" id="s-saved">Saves on its own</small></div>
+        <div class="in">
+          <label class="f">Name<input type="text" id="s-name"></label>
+          <div class="row"><span class="note none">Is a</span><span></span>
+            <div class="seg none" id="s-gender"><button data-sgender="girl">Girl</button><button data-sgender="boy">Boy</button></div></div>
+          <label class="f">Looks <em>Danbooru tags or sentences. No expression or pose. Used for all its poses.</em>
+            <textarea id="s-desc" rows="4"></textarea></label>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head"><span id="s-pose-title">Pose</span> <small>its words</small></div>
+        <div class="in">
+          <label class="f">Pose <em>empty = standing. The head has to stay at the top, in the middle.</em>
+            <input type="text" id="s-pose" placeholder="standing"></label>
+          <label class="f">Expression <em id="s-look-hint">the face in this pose.</em>
+            <input type="text" id="s-look" placeholder="closed mouth, calm"></label>
+          <div class="back" id="s-back"></div>
+          <p class="note">The words are used the next time you make versions: the existing ones don’t change. Each version keeps its own: enlarge it to see them.</p>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">Versions <small>they add up, none is replaced</small></div>
+        <div class="in">
+          <button class="main" id="s-draw" data-gen>Draw 4 more versions</button>
+          <label class="f">Model
+            <select id="s-model" title="Turbo: Anima Turbo, bright and even. Aesthetic: Anima Aesthetic, which keeps closer to an invented description. Base: Anima Base, softer shading and a finer line; its faces are made with Base too, so the style doesn’t change, and take about 4 minutes instead of 1.">
+              <option value="turbo">Turbo (about 8 s)</option>
+              <option value="aesthetic">Aesthetic: closer to the words (about 45 s)</option>
+              <option value="base">Base: softer finish (1 min; its faces, 4)</option>
+            </select></label>
+          <label class="tick" id="s-like-row" title="Each version is drawn again beside the reference, so it takes its details: hair, accessories, clothes. About 6 s more per version.">
+            <input type="checkbox" id="s-like" checked> Make it look like the reference</label>
+          <button class="none" id="s-prune" hidden>Delete the spare ones</button>
+        </div>
+      </div>
+
+      <div class="box" id="s-layers-box">
+        <div class="box-head">Animation <small id="s-layers-of">of the version in use</small></div>
+        <div class="in" id="s-layers"></div>
+      </div>
+      <p class="note" id="s-note"></p>
+      <details class="more"><summary>Details</summary><pre class="log" id="s-log"></pre></details>
+    </div>
+    <div class="box" id="s-drawn" hidden><div class="in"><p class="note">Drawn by hand (SVG): it can be used in a theme, but isn’t generated from here.</p></div></div>
+
+    <div class="box">
+      <div class="box-head">Its themes</div>
+      <div class="in">
+        <div id="s-themes" class="chips"></div>
+        <button id="s-theme">Make a theme with it</button>
+      </div>
+    </div>
+    <button class="danger" id="s-remove">Remove this character</button>
+  </aside>
+  <main class="pics" id="s-main"></main>
+</section>
+
+<!-- ======================= A theme ======================= -->
+<section class="view split" id="v-theme">
+  <aside id="t-aside">
+    <div class="box">
+      <div class="box-head">Theme <small id="t-kind"></small></div>
+      <div class="in">
+        <label class="f">Name<input type="text" id="theme-name"></label>
+        <p class="note" id="theme-note"></p>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-head">Character</div>
+      <div class="in">
+        <div class="who" id="t-who"></div>
+        <select id="char-pick"></select>
+      </div>
+    </div>
+
+    <details class="sec">
+      <summary>Colours</summary>
+      <div class="in">
+        <button id="from-art">Take colours from the picture</button>
+        <div id="colors"></div>
+      </div>
+    </details>
+
+    <details class="sec" id="layout-sec">
+      <summary>Placement <small id="layout-kind"></small></summary>
+      <div class="in" id="layout">
+        <div class="row" style="justify-content:space-between"><span class="note none">Side</span>
+          <div class="seg none"><button data-side="left">Left</button><button data-side="right">Right</button></div></div>
+        <div class="row" style="justify-content:space-between"><span class="note none">Style</span>
+          <div class="seg none"><button data-style="">Classic</button><button data-style="sticker">Sticker</button><button data-style="header">Header</button></div></div>
+        <div class="row" style="justify-content:space-between" id="l-frame-row"><span class="note none">Framing</span>
+          <div class="seg none"><button data-frame="whole" title="Head to feet, as tall as the window">Whole</button><button data-frame="half" title="As far as the window goes: you choose the size">Half</button><button data-frame="bust" title="Face and shoulders, large">Bust</button></div></div>
+        <div class="slider" id="l-body-row">Size<input type="range" id="l-body" min="100" max="560" step="2"><output></output></div>
+        <div class="slider"><span id="l-col-label">Its space</span><input type="range" id="l-col" min="70" max="240" step="2"><output></output></div>
+        <div class="slider">Height<input type="range" id="l-top" min="-100" max="100" step="1"><output></output></div>
+        <div class="slider" id="l-x-row">Towards the middle<input type="range" id="l-x" min="-80" max="260" step="2"><output></output></div>
+        <label class="row" style="justify-content:flex-start; gap:8px; font-size:12.5px; color:var(--ink-2)">
+          <input type="checkbox" id="l-motion" class="none"> Breathes and reacts with the body</label>
+      </div>
+    </details>
+
+    <details class="sec" id="sit-sec">
+      <summary>Situations <small>its face and pose at each moment</small></summary>
+      <div class="in">
+        <p class="note">“As usual” is what lines.mjs says. Press ▶ to see it. Each pose you use goes into the theme with its weight, shown beside its name: the size below says how many fit.</p>
+        <div id="sits"></div>
+      </div>
+    </details>
+
+    <button class="danger" id="t-remove">Remove this theme</button>
+
+    <div class="savebar">
+      <div class="row"><span class="dirty" id="t-dirty"></span><button class="main none" id="save">Save theme</button></div>
+      <div id="saved"></div>
+    </div>
+  </aside>
+  <main class="theme-main">
+    <div class="tools">
+      <span class="lbl">Face</span>
+      <span class="faces" id="faces"></span>
+      <button id="reopen" title="As when Sluka opens the popup">Reopen</button>
+      <div class="size"><span id="kb"></span><div class="meter"><i id="meter"></i></div></div>
+    </div>
+    <iframe id="view" src="/preview.html"></iframe>
+  </main>
+</section>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const FACES = [['', 'Auto'], ['neutral', 'Calm'], ['happy', 'Happy'], ['surprised', 'Surprised'], ['worried', 'Worried'], ['thinking', 'Thinking']];
+const FACE_NAMES = Object.fromEntries(FACES);
+const EXPR = FACES.slice(1).map(([k]) => k);
+// The palette's entries, grouped and named as the popup shows them
+const COLORS = [
+  ['Window', [['ground', 'Background'], ['ground-2', 'Background, gradient'], ['ink', 'Text'], ['ink-2', 'Soft text'], ['ink-3', 'Faint text']]],
+  ['Accents', [['accent', 'Main'], ['accent-ink', 'Text on it'], ['second', 'Readings and links'], ['good', 'Known'], ['good-ink', 'Text on known']]],
+  ['Speech bubble', [['bubble', 'Paper'], ['bubble-ink', 'Word'], ['bubble-ink-2', 'Text'], ['bubble-ink-3', 'Faint text'], ['bubble-reading', 'Reading'], ['bubble-mark', 'Mark']]],
+  ['More', [['card', 'Cards'], ['line', 'Lines'], ['decor', 'Background drawing'], ['font', 'Font']]],
+];
+// Where a new theme puts her, as build-novel.mjs's LAYOUT
+const CLASSIC = { side: 'left', col: 124, body: 176, top: 12, motion: true };
+
+let state = { characters: [], themes: [], situations: [], status: {} };
+let ver = Date.now(); // pictures are asked for again after each change
+let view = '';
+
+const post = async (url, data) => {
+  const out = await (await fetch(url, { method: 'POST', body: JSON.stringify(data) })).json();
+  if (out.error) throw new Error(out.error);
+  return out;
+};
+
+async function load() {
+  state = await (await fetch('/api/state')).json();
+  ver = Date.now();
+  showStatus(state.status);
+}
+
+// ---- Her pictures
+
+const character = (id) => state.characters.find((c) => c.id === id);
+/** Her name, and her folder's when another has the same name (three of one). */
+function label(c) {
+  if (!c) return '';
+  const same = state.characters.filter((x) => x.name.toLowerCase() === c.name.toLowerCase()).length > 1;
+  return same ? `${c.name} (${c.id})` : c.name;
+}
+/** Her main pose is she herself; another, one of her poses. */
+const poseOf = (c, pose) => (pose === 'main' || !pose ? c : c?.poses.find((p) => p.id === pose));
+const picUrl = (c, pose, file) => `/data/characters/${c.id}${pose && pose !== 'main' ? `/poses/${pose}` : ''}/${file}?v=${ver}`;
+
+/** Her figure with a face over it: kind whole (all of her) or head. */
+const drawnUrl = (c, face = 'neutral') => `/api/drawn?id=${encodeURIComponent(c.id)}&face=${face}&v=${ver}`;
+function figure(c, pose = 'main', face = 'neutral', kind = 'whole') {
+  if (c?.drawn) return `<div class="fig drawn ${kind}"><img src="${drawnUrl(c, face)}" alt=""></div>`;
+  const p = poseOf(c, pose);
+  if (!c || !p?.body) return `<div class="noart">${esc((c?.name ?? '?').charAt(0))}</div>`;
+  const f = p.faceFiles?.[face] ?? p.faceFiles?.neutral;
+  return `<div class="fig ${kind}"><img src="${picUrl(c, pose, p.body)}" alt="">${f ? `<img src="${picUrl(c, pose, f)}" alt="">` : ''}</div>`;
+}
+
+/** Where a character is: drawn by hand, unfinished, or with her pictures. */
+function progress(c) {
+  if (c.drawn) return { done: true, text: 'Drawn by hand', badges: ['<span class="badge">SVG</span>'] };
+  if (!c.standing) {
+    return { done: false, text: c.versions.length ? 'Reference not chosen yet' : 'Not drawn yet', badges: ['<span class="badge todo">Unfinished</span>'] };
+  }
+  const poses = c.poses.filter((p) => p.standing).length;
+  const badges = [`<span class="badge">${poses + 1} ${poses ? 'poses' : 'pose'}</span>`];
+  if (c.faces.length) badges.push(`<span class="badge">${c.faces.length} faces</span>`);
+  if (c.blink) badges.push('<span class="badge">blinks</span>');
+  if (c.talk) badges.push('<span class="badge">talks</span>');
+  if (c.model === 'base') badges.push('<span class="badge">Base</span>');
+  return { done: true, text: '', badges };
+}
+
+// ---- Status: ComfyUI, the big model, and what is being generated
+
+let running = ''; // what is being generated now, if anything
+
+function showStatus(s) {
+  const chips = [];
+  if (running) chips.push(`<span class="chip busy spin">${esc(running)}</span>`);
+  chips.push(s.comfy ? `<span class="chip ok">ComfyUI open${s.vramFree != null ? ` · ${s.vramFree.toFixed(1)} GB of VRAM free` : ''}</span>`
+    : '<span class="chip bad">ComfyUI closed: open it to generate</span>');
+  if (s.llama) chips.push('<span class="chip bad">A large language model is loaded: close it before generating</span>');
+  $('status').innerHTML = chips.join('');
+  document.querySelectorAll('[data-gen]').forEach((b) => { b.disabled = !!running || !s.comfy; });
+  document.querySelectorAll('[data-busy]').forEach((b) => { b.disabled = !!running; });
+}
+setInterval(async () => { state.status = await (await fetch('/api/status')).json(); showStatus(state.status); }, 8000);
+/** Whether there is a ComfyUI to generate with; says so if not. */
+function canGenerate(note) {
+  if (state.status.comfy) return true;
+  note.innerHTML = '<span class="warn">ComfyUI is closed: open it to generate.</span>';
+  return false;
+}
+
+/** Runs a generation step, showing what it prints in a log; true if it went well. */
+async function generate(what, body, log) {
+  running = what;
+  showStatus(state.status);
+  log.textContent = '';
+  try {
+    const res = await fetch('/api/generate', { method: 'POST', body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).error);
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let all = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      all += value;
+      log.textContent = all.trim().replace(/\n(ok|error)$/, '');
+      log.scrollTop = 1e6;
+    }
+    if (!all.trim().endsWith('ok')) throw new Error('The generator failed: see the details.');
+  } finally {
+    running = '';
+    await load();
+  }
+}
+
+/** Takes a character or a theme to the bin, after asking. */
+async function removeIt(kind, id, name) {
+  const what = kind === 'theme' ? `the theme “${name}”` : kind === 'pose' ? `the pose “${name}”` : name;
+  if (!confirm(`Remove ${what}?\n\nIt goes to the trash, at the bottom of Home: from there it can be restored or deleted for good.`)) return false;
+  try {
+    await post('/api/remove', { kind, id });
+  } catch (e) {
+    alert(e.message);
+    return false;
+  }
+  await load();
+  return true;
+}
+
+// ---- Views, by the address after #
+
+function setView(name, crumbs) {
+  view = name;
+  for (const v of ['home', 'new', 'char', 'theme']) $(`v-${v}`).classList.toggle('on', v === name);
+  $('crumbs').innerHTML = crumbs.map(([text, href]) => (href ? `<span>›</span><a href="${href}">${esc(text)}</a>` : `<span>›</span><b>${esc(text)}</b>`)).join('');
+  closeTags();
+}
+
+let lastHash = location.hash;
+let ignoreHash = false;
+window.addEventListener('hashchange', () => {
+  if (ignoreHash) { ignoreHash = false; return; }
+  if (view === 'theme' && dirty() && !confirm(`The theme “${$('theme-name').value}” has unsaved changes. Leave without saving them?`)) {
+    ignoreHash = true;
+    location.hash = lastHash;
+    return;
+  }
+  lastHash = location.hash;
+  route();
+});
+window.addEventListener('beforeunload', (e) => { if (view === 'theme' && dirty()) e.preventDefault(); });
+
+/** Changes the address without going anywhere (the view already shows it). */
+function setHash(hash) {
+  history.replaceState(null, '', hash);
+  lastHash = location.hash;
+}
+
+function route() {
+  const [what, id, extra] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  if (what === 'new') return showWizard(id);
+  if (what === 'character' && character(id)) return showSheet(id);
+  if (what === 'theme' && (id === 'new' || state.themes.some((t) => t.id === id))) return showTheme(id, extra);
+  showHome();
+}
+
+// ======================= Home =======================
+
+async function showHome() {
+  // What there is now, also what was made or taken away outside the editor
+  await load();
+  setView('home', []);
+  const chars = state.characters.map((c) => {
+    const p = progress(c);
+    const go = c.drawn || c.standing ? `#/character/${c.id}` : `#/new/${c.id}`;
+    return `<article class="card" tabindex="0" data-go="${go}" title="${p.done ? 'Open its sheet' : 'Go on making it'}">
+      <div class="pic">${figure(c, 'main', 'neutral', 'card')}</div>
+      <div class="info"><span class="name">${esc(label(c))}</span>
+        <span class="meta">${p.badges.join('')}${p.text ? `<span>${esc(p.text)}</span>` : ''}</span></div>
+      <button class="x" data-remove="character" data-id="${c.id}" data-name="${esc(c.name)}" title="Remove">Remove</button>
+    </article>`;
+  });
+  $('h-chars').innerHTML = `<article class="card add" tabindex="0" data-go="#/new"><div><b>+</b>New character<small>a known one by name, or an invented one</small></div></article>`
+    + chars.join('');
+  const themes = state.themes.map((t) => {
+    const c = character(t.character);
+    const pal = t.palette ?? {};
+    const style = { sticker: 'Sticker', header: 'Header' }[t.layout?.style] ?? 'Classic';
+    return `<article class="card" tabindex="0" data-go="#/theme/${t.id}" title="Edit it">
+      <div class="pic theme" style="--g1:${esc(pal['ground-2'] ?? pal.ground ?? '#222')};--g2:${esc(pal.ground ?? '#111')};--acc:${esc(pal.accent ?? '#f0c35a')}">
+        ${c ? figure(c, 'main', 'neutral', 'card') : ''}
+        <div class="swatch"><i style="background:${esc(pal.accent ?? '')}"></i><i style="background:${esc(pal.second ?? '')}"></i><i style="background:${esc(pal.bubble ?? '')}"></i></div></div>
+      <div class="info"><span class="name">${esc(t.name)}</span>
+        <span class="meta"><span>${esc(c ? label(c) : t.character)}</span><span class="badge">${style}</span>
+          ${t.kb != null ? `<span class="badge${t.kb > state.limit ? ' todo' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="badge todo">no CSS</span>'}
+          ${t.saved ? '' : '<span class="badge">by hand</span>'}${t.broken ? `<span class="badge todo" title="${esc(t.broken)}">won’t load</span>` : ''}</span></div>
+      <button class="x" data-remove="theme" data-id="${t.id}" data-name="${esc(t.name)}" title="Remove">Remove</button>
+    </article>`;
+  });
+  $('h-themes').innerHTML = `<article class="card add" tabindex="0" data-go="#/theme/new"><div><b>+</b>New theme<small>with one of your characters</small></div></article>`
+    + themes.join('');
+  showBin();
+}
+
+// ---- The bin, under the shelves: each thing with its date and size
+
+const bytes = (n) => (n >= 2 ** 20 ? `${(n / 2 ** 20).toLocaleString('en-GB', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const whenText = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const binName = (t) => (t.kind === 'theme' ? `the theme “${t.name}”` : t.kind === 'pose' ? `the pose ${t.name}` : t.name);
+
+function showBin() {
+  const items = state.bin ?? [];
+  $('h-bin-wrap').hidden = !items.length;
+  $('h-empty').textContent = `Empty trash (${bytes(items.reduce((sum, t) => sum + t.bytes, 0))})`;
+  $('h-bin').innerHTML = items.map((t, i) => {
+    const thumb = t.kind === 'theme' ? '<div class="thumb theme">CSS</div>'
+      : t.body ? `<div class="thumb"><img src="/data/trash/${t.kind === 'pose' ? 'poses' : 'characters'}/${encodeURIComponent(t.entry)}/${encodeURIComponent(t.body)}?v=${ver}" alt=""></div>`
+      : `<div class="thumb">${esc(t.name.charAt(0))}</div>`;
+    return `<div class="trash-row">${thumb}
+      <div class="what"><b>${esc(t.name)}</b><span>${{ theme: 'Theme', pose: 'Pose', character: 'Character' }[t.kind]} · removed ${esc(whenText(t.when))} · ${bytes(t.bytes)}</span></div>
+      <div class="acts"><button data-bin="restore" data-i="${i}">Restore</button><button class="danger" data-bin="delete" data-i="${i}">Delete for good</button></div>
+    </div>`;
+  }).join('');
+}
+
+async function binDo(action, t) {
+  const items = state.bin ?? [];
+  if (action === 'delete' && !confirm(`Delete ${binName(t)} for good?\n\nIt takes ${bytes(t.bytes)}. This can’t be undone.`)) return;
+  if (action === 'empty' && !confirm(`Empty the trash?\n\n${items.length === 1 ? 'One item is' : `${items.length} items are`} deleted for good (${bytes(items.reduce((sum, x) => sum + x.bytes, 0))}). This can’t be undone.`)) return;
+  try {
+    await post('/api/bin', { action, kind: t?.kind, entry: t?.entry });
+  } catch (e) {
+    alert(e.message);
+  }
+  showHome();
+}
+
+$('h-empty').onclick = (e) => { e.stopPropagation(); binDo('empty'); };
+$('h-bin').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-bin]');
+  if (!b) return;
+  e.stopPropagation();
+  binDo(b.dataset.bin, state.bin[Number(b.dataset.i)]);
+});
+
+$('v-home').addEventListener('click', async (e) => {
+  const x = e.target.closest('[data-remove]');
+  if (x) {
+    e.stopPropagation();
+    if (await removeIt(x.dataset.remove, x.dataset.id, x.dataset.name)) showHome();
+    return;
+  }
+  const card = e.target.closest('[data-go]');
+  if (card) location.hash = card.dataset.go;
+});
+$('v-home').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.dataset?.go) location.hash = e.target.dataset.go;
+});
+
+// ======================= New character, step by step =======================
+// Who she is (one the model knows by her Danbooru tag, or one described in
+// words), then her four candidates big, then her faces, made from the one
+// chosen. An unfinished one goes on where it was left.
+
+const wiz = { id: '', mode: 'known', known: null, gender: '', step: 1, pick: '', doing: '' };
+
+// The poses a new character gets, one version each: what she does in the
+// situations of a theme. Generic words, changed in her sheet.
+const DEFAULT_POSES = [
+  ['happy', 'standing, hands clasped behind back, leaning forward', 'happy, smile, open mouth'],
+  ['surprised', 'standing, hands up', 'surprised, wide-eyed, open mouth'],
+  ['thinking', 'standing, hand on own chin, looking to the side', 'thinking, closed mouth'],
+  ['worried', 'standing, hands clasped in front of chest', 'worried, frown, furrowed brow'],
+  ['explaining', 'standing, index finger raised', 'smile, open mouth, looking at viewer'],
+];
+
+/** A name to call her: Danbooru writes family name first, so the last word (aoyama mika → Mika). */
+function nameOf(tag) {
+  const words = tag.replace(/\s*\(.*\)\s*/g, ' ').trim().split(/\s+/);
+  const last = words.at(-1) ?? tag;
+  return last.charAt(0).toUpperCase() + last.slice(1);
+}
+
+const posts = (n) => {
+  const round = (x) => x.toLocaleString('en-GB', { maximumFractionDigits: x < 10 ? 1 : 0 });
+  if (n >= 1e6) return `${round(n / 1e6)}M`;
+  return n >= 1000 ? `${round(n / 1000)}k` : String(n);
+};
+
+function showWizard(id) {
+  const c = id ? character(id) : null;
+  // Back to one being generated: as it was
+  if (!(running && wiz.id && wiz.id === (id ?? wiz.id))) {
+    Object.assign(wiz, { id: c?.id ?? '', mode: c ? 'invented' : 'known', known: null, gender: c ? c.gender : '', pick: '' });
+    wiz.step = !c ? 1 : c.standing ? 4 : c.versions.length ? 2 : 1;
+    $('w-name').value = c?.name ?? '';
+    $('w-desc').value = c?.description ?? '';
+    $('w-look').value = c?.look ?? '';
+    $('w-search').value = '';
+    $('w-clothes').value = '';
+    $('w-note').textContent = '';
+    $('w-log').textContent = '';
+  }
+  setView('new', [['Characters', '#/'], [c ? `${c.name} (unfinished)` : 'New character']]);
+  showWizardStep();
+}
+
+// How long four candidates take with each model
+const DRAW_TIME = { turbo: 'About 10 seconds.', aesthetic: 'About 45 seconds.', base: 'A little over a minute.' };
+
+function showWizardStep() {
+  const c = character(wiz.id);
+  [...$('w-steps').children].forEach((li, i) => {
+    li.className = i + 1 < wiz.step ? 'done' : i + 1 === wiz.step ? 'now' : '';
+  });
+  for (const n of [1, 2, 3, 4]) $(`w${n}`).hidden = n !== wiz.step;
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === wiz.mode)));
+  document.querySelectorAll('[data-gender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gender === wiz.gender)));
+  $('w-known').hidden = wiz.mode !== 'known';
+  $('w-clothes-row').hidden = wiz.mode !== 'known';
+  $('w-invented').hidden = wiz.mode !== 'invented';
+  if (wiz.known) {
+    $('w-tag').hidden = false;
+    $('w-tag').innerHTML = `<b>${esc(wiz.known.tag)}</b> · ${posts(wiz.known.posts)} pictures on Danbooru`;
+  } else $('w-tag').hidden = true;
+  $('w-draw').textContent = running && wiz.step === 1 ? 'Drawing…' : c?.versions.length ? 'Draw four more' : 'Draw candidates';
+  showStatus(state.status);
+
+  const main = $('w-main');
+  if (wiz.step === 1) {
+    main.innerHTML = running
+      ? `<div class="empty"><b class="spin">Drawing four candidates</b><span>${DRAW_TIME[$('w-model').value] || ''}</span></div>`
+      : `<div class="empty"><b>Tell me who</b><span>Search for one the model knows by name, or describe one yourself. Its four candidates show up here, large, to choose from.</span></div>`;
+  } else if (wiz.step === 2) {
+    // The last four drawn; the ones before stay as her versions, in her sheet
+    main.innerHTML = `<div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it. If none convinces you, “Another batch”: these aren’t lost.</span></div>
+      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div>`;
+  } else if (wiz.step === 3) {
+    main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
+      <div><p class="spin">${esc(wiz.doing || 'Making its faces')}</p><p class="note">Its figure without background, five faces, the blink and the talking mouth${$('w-poses').checked ? '; then, one version of each pose' : ''}.</p></div></div>`;
+  } else {
+    main.innerHTML = `<div class="pics-head"><h2>${esc(c.name)}</h2><span class="note">Its poses: on its sheet you can draw more versions of each and add or remove their animation.</span></div>${galleryHtml(c, '', false)}`;
+  }
+}
+
+document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { wiz.mode = b.dataset.mode; showWizardStep(); });
+document.querySelectorAll('[data-gender]').forEach((b) => b.onclick = () => { wiz.gender = b.dataset.gender; $('w-note').textContent = ''; showWizardStep(); });
+
+function chooseKnown(t) {
+  wiz.known = t;
+  $('w-search').value = t.tag;
+  if (!$('w-name').value.trim() || !wiz.id) $('w-name').value = nameOf(t.tag);
+  showWizardStep();
+}
+
+function wizardFail(e, step) {
+  wiz.step = step;
+  showWizardStep();
+  $('w-note').innerHTML = `<span class="warn">${esc(e.message)}</span>`;
+}
+
+/** Four candidates of her, with the words in step 1. */
+async function drawCandidates(seed) {
+  const fresh = !wiz.id;
+  let description;
+  let look = '';
+  if (wiz.mode === 'known') {
+    if (!wiz.known) return void ($('w-note').textContent = 'Search for the name and pick it from the list.');
+    const clothes = $('w-clothes').value.trim().replace(/,\s*$/, '');
+    description = wiz.known.tag.replace(/([()])/g, '\\$1') + (clothes ? `, ${clothes}` : '');
+  } else {
+    description = $('w-desc').value.trim();
+    look = $('w-look').value.trim();
+    if (!description) return void ($('w-note').textContent = 'Describe how it looks.');
+  }
+  // A wrong guess costs a minute of GPU: a boy without 1boy comes out as a girl
+  if (!wiz.gender) return void ($('w-note').textContent = 'Choose girl or boy.');
+  const name = $('w-name').value.trim() || (wiz.known ? nameOf(wiz.known.tag) : '');
+  if (!name) return void ($('w-note').textContent = 'Give it a name.');
+  $('w-note').textContent = '';
+  try {
+    const out = await post('/api/character', { id: wiz.id || undefined, name, description, look, pose: '', gender: wiz.gender, fresh });
+    wiz.id = out.id;
+    setHash(`#/new/${out.id}`);
+    const model = $('w-model').value;
+    const job = generate(`Drawing ${name}…`, { id: wiz.id, step: 'versions', count: 4, model, ...(seed ? { seed } : {}) }, $('w-log'));
+    showWizardStep();
+    await job;
+    wiz.step = 2;
+    if (view === 'new') showWizardStep();
+  } catch (e) { wizardFail(e, wiz.id && character(wiz.id)?.versions.length ? 2 : 1); }
+}
+
+$('w-draw').onclick = () => drawCandidates();
+$('w-again').onclick = () => drawCandidates(Math.floor(Math.random() * 2 ** 31));
+$('w-back').onclick = () => { wiz.step = 1; showWizardStep(); };
+$('w-main').onclick = async (e) => {
+  const b = e.target.closest('#w-cands button');
+  if (!b || running || !canGenerate($('w-note'))) return;
+  wiz.pick = b.dataset.n;
+  wiz.step = 3;
+  const name = character(wiz.id).name;
+  const poses = $('w-poses').checked ? DEFAULT_POSES : [];
+  // One step after another, each shown as it goes
+  const step = async (doing, body) => {
+    wiz.doing = doing;
+    const job = generate(`${doing} (${name})…`, body, $('w-log'));
+    if (view === 'new') showWizardStep();
+    await job;
+  };
+  try {
+    await step('Cutting out the figure', { id: wiz.id, step: 'use', n: wiz.pick });
+    await step('Making its faces, blink and mouth', { id: wiz.id, step: 'faces' });
+    for (const [i, [pose, words, look]] of poses.entries()) {
+      await post('/api/pose', { character: wiz.id, name: pose, pose: words, expression: look });
+      const label = `Pose ${i + 1} of ${poses.length}, ${pose}`;
+      await step(`${label}: drawing it`, { id: `${wiz.id}/${pose}`, step: 'versions', count: 1, model: $('w-model').value });
+      const v = poseOf(character(wiz.id), pose)?.versions.at(-1);
+      if (v) await step(`${label}: cutting it out`, { id: `${wiz.id}/${pose}`, step: 'use', n: v.n });
+    }
+    wiz.step = 4;
+    if (view === 'new') showWizardStep();
+  } catch (err) {
+    // With her reference made, what is done stays: the rest, from her sheet
+    if (character(wiz.id)?.standing) {
+      wizardFail(err, 4);
+      $('w-note').innerHTML += '<br>What is done stays: the rest, from its sheet.';
+    } else wizardFail(err, 2);
+  }
+};
+$('w-theme').onclick = () => themeFor(character(wiz.id));
+$('w-sheet').onclick = () => { location.hash = `#/character/${wiz.id}`; };
+$('w-another').onclick = () => { wiz.id = ''; location.hash = '#/new'; };
+
+// ======================= A character's sheet =======================
+// Her poses, all alike, in a row: one is her reference, which the others are
+// drawn to look like. The one chosen shows its version in use alive (her
+// blink and her mouth, as a theme moves them), its versions and its layers.
+
+const sheet = { id: '', pose: 'main', face: 'neutral', blink: true, talk: false, adding: false };
+
+const poseName = (pose) => (pose === 'main' ? 'Reference' : pose);
+// A theme takes the pictures as text: a third more than the files
+const inTheme = (bytes) => `${(bytes * 4 / 3 / 1024).toLocaleString('en-GB', { maximumFractionDigits: 1 })} KB`;
+const poseBytes = (p) => (p?.sizes ? p.sizes.body + p.sizes.faces + p.sizes.blink + p.sizes.talk : 0);
+const MODEL_NAMES = { turbo: 'Turbo', aesthetic: 'Aesthetic', base: 'Base' };
+
+/** What a pose does in a theme, in a few words. */
+function poseTraits(p) {
+  if (!p.standing) return p.versions.length ? 'no version in use' : 'not drawn';
+  const t = [p.faces.length ? `${p.faces.length} faces` : 'the drawing’s face'];
+  if (p.blink) t.push('blinks');
+  if (p.talk) t.push('talks');
+  return t.join(' · ');
+}
+
+/** Her poses as cards: the reference first. */
+function galleryHtml(c, selected, add = true) {
+  const all = [['main', c], ...c.poses.map((p) => [p.id, p])];
+  return `<div class="gallery" id="s-gallery">${all.map(([id, p]) => `<div class="pose-card" role="button" tabindex="0" data-pose="${id}" aria-pressed="${id === selected}">
+      <div class="pic">${p.body ? figure(c, id, 'neutral', 'whole') : `<div class="noart">${p.versions.length ? '?' : '+'}</div>`}</div>
+      <div class="txt"><b>${esc(poseName(id))}</b><span>${esc(poseTraits(p))}</span>
+        <span>${p.versions.length} ${p.versions.length === 1 ? 'version' : 'versions'}${p.standing ? ` · ${inTheme(poseBytes(p))}` : ''}</span></div></div>`).join('')}
+    ${add ? '<div class="pose-card add" role="button" tabindex="0" data-pose="+" title="Another pose, with its own words"><span><b>+</b>Another pose</span></div>' : ''}</div>`;
+}
+
+/** The face shown in the live preview: the one asked for if the pose has it. */
+function shownFace(p) {
+  if (!p.faces.length) return '';
+  return p.faceFiles[sheet.face] ? sheet.face : p.faceFiles.neutral ? 'neutral' : p.faces[0];
+}
+
+/** Her version in use, alive: the face shown, her blink and her mouth over it. */
+function livePose(c, pose) {
+  const p = poseOf(c, pose);
+  const face = shownFace(p);
+  // Her mouth for that face; a pose with the drawing's face has one
+  const mouth = p.faces.length ? p.talkFiles[face] : p.talkFiles.neutral;
+  // She blinks with her calm face, or with the drawing's
+  const lid = p.blinkFile && (!p.faces.length || face === 'neutral') ? p.blinkFile : '';
+  const cls = ['fig', 'whole', sheet.blink && lid ? 'blinking' : '', sheet.talk && mouth ? 'talking' : ''].filter(Boolean).join(' ');
+  return `<div class="${cls}" id="s-live"><img src="${picUrl(c, pose, p.body)}" alt="">${face ? `<img src="${picUrl(c, pose, p.faceFiles[face])}" alt="">` : ''}${
+    lid ? `<img class="lid" src="${picUrl(c, pose, lid)}" alt="">` : ''}${mouth ? `<img class="mouth" src="${picUrl(c, pose, mouth)}" alt="">` : ''}</div>`;
+}
+
+function showSheet(id) {
+  const c = character(id);
+  if (sheet.id !== id) Object.assign(sheet, { id, pose: 'main', face: 'neutral', adding: false });
+  if (!poseOf(c, sheet.pose)) sheet.pose = 'main';
+  setView('char', [['Characters', '#/'], [label(c)]]);
+  $('s-form').hidden = !!c.drawn;
+  $('s-drawn').hidden = !c.drawn;
+  $('s-remove').hidden = false;
+  if (!c.drawn) {
+    $('s-name').value = c.name;
+    $('s-desc').value = c.description;
+    $('s-saved').textContent = 'Saves on its own';
+    $('s-saved').classList.remove('now');
+  }
+  const used = state.themes.filter((t) => t.character === id);
+  $('s-themes').innerHTML = used.length ? used.map((t) => `<a class="badge" href="#/theme/${t.id}">${esc(t.name)}</a>`).join('') : '<span class="note">None yet.</span>';
+  $('s-theme').hidden = !(c.standing || c.drawn);
+  sheet.wordsKey = '';
+  showSheetPose();
+}
+
+/** The layers of the version in use, each to make, make again or take off. */
+function layersHtml(p) {
+  if (!p.standing) {
+    return `<p class="note">${p.versions.length ? 'Press “Use” on one of its versions: the faces, blink and mouth go over it.' : 'Draw its versions first.'}</p>`;
+  }
+  const made = (k) => !!p.faceFiles[k];
+  const faces = `<div class="layer"><div class="head"><b>Faces</b><span>${p.faces.length ? 'changes face with the moment' : 'always shows the drawing’s'}</span>
+      <span class="kb">${p.sizes.faces ? inTheme(p.sizes.faces) : ''}</span></div>
+    <div class="checks" id="s-faces">${EXPR.map((k) => `<label class="${made(k) ? 'made' : ''}" title="${made(k) ? 'Made' : 'Not made'}"><input type="checkbox" value="${k}"${made(k) ? ' checked' : ''}>${FACE_NAMES[k]}</label>`).join('')}</div>
+    <div class="row"><button data-gen data-do="faces">Make the ticked ones</button>${p.faces.length ? '<button class="none" data-busy data-do="unfaces">Remove the unticked ones</button>' : ''}</div></div>`;
+  const one = (key, title, has, what, kb, made) => `<div class="layer"><div class="head"><b>${title}</b><span>${has ? what : 'none'}</span>
+      <span class="kb">${kb ? inTheme(kb) : ''}</span></div>
+    <div class="row"><button data-gen data-do="${key}">${has ? 'Redo' : 'Make'}</button>${has ? `<button class="none" data-busy data-do="no-${key}">Remove</button>` : ''}</div>${made}</div>`;
+  const blinkWhat = p.faces.length ? 'with its calm face' : 'with the drawing’s face';
+  const talkWhat = p.faces.length ? `${p.talk} ${p.talk === 1 ? 'mouth' : 'mouths'}, one per face` : 'with the drawing’s face';
+  return faces + one('blink', 'Blink', p.blink, blinkWhat, p.sizes.blink, '')
+    + one('talk', 'Mouth', !!p.talk, talkWhat, p.sizes.talk, '')
+    + `<p class="note">${p.model === 'base' ? 'Drawn with Base: its faces are made with Base too (about 4 minutes for all).' : 'All the faces, with the blink and the mouths: a little over a minute.'}</p>`;
+}
+
+function showSheetPose() {
+  const c = character(sheet.id);
+  if (c.drawn) {
+    $('s-main').innerHTML = `<div class="pics-head"><h2>${esc(c.name)}</h2><span class="note">Drawn by hand: its faces are in data\\characters\\${esc(c.id)}.mjs.</span></div>
+      <div class="drawn-faces">${FACES.filter(([k]) => k).map(([k, label]) => `<figure><img src="${drawnUrl(c, k)}" alt=""><figcaption>${esc(label)}</figcaption></figure>`).join('')}</div>`;
+    return;
+  }
+  const p = poseOf(c, sheet.pose);
+  const main = sheet.pose === 'main';
+  document.querySelectorAll('[data-sgender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sgender === c.gender)));
+  // Its words, when another pose (or her) is shown: not while being written
+  const key = `${c.id}/${sheet.pose}`;
+  if (sheet.wordsKey !== key) {
+    sheet.wordsKey = key;
+    $('s-pose').value = p.pose;
+    $('s-look').value = main ? c.look : p.expression;
+    $('s-model').value = p.model || 'turbo';
+  }
+  showBack();
+  $('s-pose-title').textContent = main ? 'Reference' : `Pose “${sheet.pose}”`;
+  $('s-look').placeholder = main ? 'closed mouth, calm' : (c.look || 'closed mouth, calm');
+  $('s-look-hint').textContent = main ? 'the face in the reference; the other faces are made separately.'
+    : 'the face in this pose; empty, the reference’s.';
+  $('s-like-row').hidden = main;
+  const reserve = p.versions.filter((v) => v.n !== p.inUse).length;
+  $('s-prune').hidden = !reserve;
+  $('s-prune').textContent = `Delete the spare ones (${reserve})`;
+  $('s-layers').innerHTML = layersHtml(p);
+  $('s-layers-of').textContent = p.inUse ? `of version ${p.inUse}` : '';
+
+  const busy = running && running.includes(c.name);
+  const versions = p.versions.map((v) => {
+    const on = v.n === p.inUse;
+    const marks = [v.model !== 'turbo' ? `<i>${MODEL_NAMES[v.model] ?? v.model}</i>` : '',
+      v.edge ? `<button class="edge" data-gen data-widen="${v.n}" title="Its hair or feet touch the edge: it is probably cut off there. Press to make a new version with room: the canvas is widened and only what was missing is drawn (about 4 s; with Base, about 25).">cut off: give it room</button>` : '',
+      v.widened ? '<i title="It touched the edge: the canvas was widened and what was missing was drawn. The one before is in unwidened.png">with room</i>' : '',
+      !on && v.animated ? '<i title="It keeps its faces, blink or mouth: use it again and they come back at once">animated</i>' : ''].join('');
+    return `<div class="version${on ? ' on' : ''}"><img src="${picUrl(c, sheet.pose, `versions/${v.n}/drawing.png`)}" alt="" data-zoom data-v="${v.n}">
+      <span class="n">${v.n}</span><span class="marks">${marks}</span>
+      <div class="acts">${on ? '<span class="using">In use</span>'
+        : `<button data-gen data-use="${v.n}">Use</button><button class="none" data-busy data-drop="${v.n}" title="Delete it for good">Delete</button>`}</div></div>`;
+  }).join('');
+  const play = p.standing ? `<div class="play">${p.faces.map((k) => `<button data-face-show="${k}" aria-pressed="${shownFace(p) === k}">${FACE_NAMES[k]}</button>`).join('')}
+      <button data-toggle="blink" aria-pressed="${sheet.blink && p.blink}"${p.blink ? '' : ' disabled title="No blink"'}>Blinks</button>
+      <button data-toggle="talk" aria-pressed="${sheet.talk && !!p.talk}"${p.talk ? '' : ' disabled title="No mouth"'}>Talks</button></div>` : '';
+  const now = p.standing ? `<div class="now">${livePose(c, sheet.pose)}${play}</div>`
+    : `<div class="now"><div class="fig whole"></div></div>`;
+  $('s-main').innerHTML = `${galleryHtml(c, sheet.pose)}
+    <div class="newpose" id="s-pose-new"${sheet.adding ? '' : ' hidden'}><input type="text" id="s-pose-name" placeholder="Pose name (angry, waving…)"><button class="none" id="s-pose-create">Create</button><button class="none" id="s-pose-cancel">Cancel</button></div>
+    <div class="stage">${now}
+      <div class="side">
+        <div class="pics-head"><h2>${esc(c.name)} · ${esc(poseName(sheet.pose))}</h2>
+          <span class="note">${busy ? `<b class="spin">${esc(running)}</b>` : main ? 'The other poses are drawn to look like this one.' : ''}</span>
+          ${main ? '' : '<button class="danger" data-busy id="s-pose-remove">Remove this pose</button>'}</div>
+        ${p.versions.length ? `<div class="versions">${versions}</div>`
+          : `<div class="empty" style="margin:6vh 0 0"><b>No versions</b><span>Write its pose and expression on the left, and press “Draw 4 more versions”.</span></div>`}
+      </div></div>`;
+  showStatus(state.status);
+}
+
+// Her words are saved as they are written; her pictures don't change until generated again
+let sheetTimer = 0;
+function saveSheetSoon() {
+  clearTimeout(sheetTimer);
+  $('s-saved').textContent = 'Saving…';
+  sheetTimer = setTimeout(saveSheet, 500);
+}
+async function saveSheet() {
+  clearTimeout(sheetTimer);
+  const c = character(sheet.id);
+  if (!c || c.drawn) return;
+  const main = sheet.pose === 'main';
+  try {
+    const gender = document.querySelector('[data-sgender][aria-pressed=true]')?.dataset.sgender ?? c.gender;
+    await post('/api/character', {
+      id: c.id, name: $('s-name').value.trim() || c.name, description: $('s-desc').value,
+      look: main ? $('s-look').value : c.look, pose: main ? $('s-pose').value : c.pose, gender,
+    });
+    if (!main) await post('/api/pose', { character: c.id, id: sheet.pose, pose: $('s-pose').value, expression: $('s-look').value });
+    // What is in memory, as it is now on disk
+    Object.assign(c, { name: $('s-name').value.trim() || c.name, description: $('s-desc').value, gender });
+    const p = poseOf(c, sheet.pose);
+    p.pose = $('s-pose').value;
+    if (main) c.look = $('s-look').value; else p.expression = $('s-look').value;
+    $('s-saved').textContent = 'Saved';
+    $('s-saved').classList.add('now');
+    setTimeout(() => $('s-saved').classList.remove('now'), 1200);
+  } catch (e) {
+    $('s-saved').textContent = e.message;
+  }
+}
+for (const f of ['s-name', 's-desc', 's-look', 's-pose']) $(f).addEventListener('input', saveSheetSoon);
+for (const f of ['s-look', 's-pose']) $(f).addEventListener('input', () => showBack());
+
+// ---- The words a version was drawn with (words.json)
+
+/** Words as the generator takes them: empty pose is standing, empty expression her reference's. */
+function sameWords(a, b) {
+  const c = character(sheet.id);
+  const look = sheet.pose === 'main' ? 'closed mouth, calm' : (c.look || 'closed mouth, calm');
+  const norm = (t, empty) => (t || '').split(',').map((w) => w.trim()).filter(Boolean).join(', ') || empty;
+  return norm(a.pose, 'standing') === norm(b.pose, 'standing') && norm(a.expression, look) === norm(b.expression, look);
+}
+const fieldWords = () => ({ pose: $('s-pose').value, expression: $('s-look').value });
+const wordsText = (w) => `<b>${esc(w.pose || 'standing')}</b> · ${esc(w.expression || '(the reference’s)')}`;
+
+/** Under her words: the ones her first version and the one in use were drawn with, when they are not these. */
+function showBack() {
+  const c = character(sheet.id);
+  const p = c && !c.drawn && poseOf(c, sheet.pose);
+  const box = $('s-back');
+  if (!p) { box.innerHTML = ''; return; }
+  const now = fieldWords();
+  const first = p.versions.find((v) => v.words);
+  const used = p.versions.find((v) => v.n === p.inUse && v.words);
+  const rows = [];
+  if (first && !sameWords(first.words, now)) rows.push(['The originals', `its first version, ${first.n}`, first]);
+  if (used && used !== first && !sameWords(used.words, now) && !(first && sameWords(used.words, first.words))) {
+    rows.push([`Version ${used.n}’s`, 'the one in use', used]);
+  }
+  box.innerHTML = rows.map(([name, why, v]) => `<div class="row"><span title="${esc(`${v.words.pose || 'standing'} · ${v.words.expression}`)}">${name}: ${wordsText(v.words)}</span>
+    <button class="none" data-words-of="${v.n}" title="Puts back in the fields the words ${why} was drawn with">Go back to them</button></div>`).join('');
+}
+
+/** Puts a version's words back in her fields, and saves them. */
+async function backTo(n) {
+  const c = character(sheet.id);
+  const v = poseOf(c, sheet.pose).versions.find((x) => x.n === String(n));
+  if (!v?.words) return;
+  $('s-pose').value = v.words.pose === 'standing' ? '' : v.words.pose;
+  $('s-look').value = v.words.expression;
+  await saveSheet();
+  showBack();
+}
+$('s-back').onclick = (e) => {
+  const b = e.target.closest('[data-words-of]');
+  if (b) backTo(b.dataset.wordsOf);
+};
+document.querySelectorAll('[data-sgender]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('[data-sgender]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  saveSheetSoon();
+});
+
+const sheetId = () => (sheet.pose === 'main' ? sheet.id : `${sheet.id}/${sheet.pose}`);
+const sheetNote = (html) => { $('s-note').innerHTML = html; };
+
+/** Runs a generation step on the pose shown; the sheet shows it when it ends. */
+async function sheetGenerate(what, body, done = '') {
+  if (!canGenerate($('s-note'))) return;
+  await saveSheet();
+  const c = character(sheet.id);
+  const pose = sheet.pose;
+  const job = generate(`${what} (${c.name} · ${poseName(pose)})…`, { id: sheetId(), ...body }, $('s-log'));
+  sheetNote('');
+  showSheetPose();
+  try {
+    await job;
+    sheetNote(done);
+  } catch (e) {
+    sheetNote(`<span class="warn">${esc(e.message)}</span>`);
+  }
+  if (view === 'char' && sheet.id === c.id) showSheetPose();
+}
+
+/** A change that needs no ComfyUI: a layer taken off, a version deleted. */
+async function sheetChange(url, body, done) {
+  try {
+    const out = await post(url, body);
+    await load();
+    const themes = out.themes?.length ? ` Themes up to date: ${out.themes.map((t) => `“${esc(t.name)}” (${t.kb.toFixed(0)} KB)`).join(', ')}.` : '';
+    sheetNote(`${done}${themes}`);
+  } catch (e) {
+    sheetNote(`<span class="warn">${esc(e.message)}</span>`);
+  }
+  showSheetPose();
+}
+
+$('s-draw').onclick = () => {
+  const p = poseOf(character(sheet.id), sheet.pose);
+  sheetGenerate('Drawing 4 versions', { step: 'versions', count: 4, model: $('s-model').value, like: $('s-like').checked },
+    `New versions at the end${p.versions.length ? ': the earlier ones are still there' : ''}. Press “Use” on the one you want.`);
+};
+$('s-prune').onclick = () => {
+  const p = poseOf(character(sheet.id), sheet.pose);
+  const n = p.versions.filter((v) => v.n !== p.inUse).length;
+  if (!confirm(`Delete ${n === 1 ? 'the spare version' : `the ${n} spare versions`} of “${poseName(sheet.pose)}” for good?\n\nThe one in use (${p.inUse}) stays. This can’t be undone.`)) return;
+  sheetChange('/api/version', { id: sheetId(), all: true }, `${n === 1 ? 'Spare version deleted' : `${n} versions deleted`}.`);
+};
+
+// The layers panel
+$('s-layers').onclick = (e) => {
+  const b = e.target.closest('[data-do]');
+  if (!b || running) return;
+  const p = poseOf(character(sheet.id), sheet.pose);
+  const checked = [...$('s-faces').querySelectorAll('input:checked')].map((i) => i.value);
+  const act = b.dataset.do;
+  if (act === 'faces') {
+    if (!checked.length) return sheetNote('Tick the faces you want.');
+    // Her calm face is the one the others go with: it is made if missing
+    const faces = p.faceFiles.neutral || checked.includes('neutral') ? checked : ['neutral', ...checked];
+    const again = faces.filter((k) => p.faceFiles[k]);
+    if (again.length && !confirm(`Redoing ${again.map((k) => FACE_NAMES[k].toLowerCase()).join(', ')}: the current ones are replaced.${faces.includes('neutral') ? '\n\nWith the calm one, the blink and all the mouths are redone too.' : ''}\n\nGo on?`)) return;
+    return sheetGenerate('Making its faces', { step: 'faces', faces }, 'Faces made.');
+  }
+  if (act === 'unfaces') {
+    const off = p.faces.filter((k) => !checked.includes(k));
+    if (!off.length) return sheetNote('Untick the faces you want to remove.');
+    const all = off.length === p.faces.length;
+    const calm = off.includes('neutral');
+    const text = all ? 'all its faces, with the blink and mouths made over them: it will show the drawing’s face, which can have its own blink and mouth'
+      : `${off.map((k) => FACE_NAMES[k].toLowerCase()).join(', ')}, with ${off.length === 1 ? 'its mouth' : 'their mouths'}${calm ? ' and the blink (it goes with the calm one)' : ''}`;
+    if (!confirm(`Remove ${text}?\n\nThey are deleted from this version; to have them again they must be made again.`)) return;
+    return (async () => {
+      if (all) await sheetChange('/api/layer', { id: sheetId(), what: 'faces' }, 'No faces: it shows the drawing’s.');
+      else for (const k of off) await sheetChange('/api/layer', { id: sheetId(), what: k }, `Removed: ${off.map((x) => FACE_NAMES[x].toLowerCase()).join(', ')}.`);
+    })();
+  }
+  if (act === 'blink') {
+    if (p.blink && !confirm('Redo its blink? The current one is replaced.')) return;
+    return sheetGenerate('Making its blink', { step: 'blink' }, 'Blink made: see it with “Blinks”.');
+  }
+  if (act === 'talk') {
+    if (p.talk && !confirm(`Redo ${p.talk === 1 ? 'its mouth' : `its ${p.talk} mouths`}? The current ones are replaced.`)) return;
+    sheet.talk = true;
+    return sheetGenerate('Making its mouth', { step: 'talk' }, 'Mouth made: see it with “Talks”.');
+  }
+  if (act === 'no-blink' && confirm('Remove the blink from this version?')) sheetChange('/api/layer', { id: sheetId(), what: 'blink' }, 'No blink.');
+  if (act === 'no-talk' && confirm('Remove the mouth from this version? In a theme it will stop moving its mouth when talking.')) sheetChange('/api/layer', { id: sheetId(), what: 'talk' }, 'No mouth.');
+};
+
+// The pictures side: her poses, her versions, the preview
+$('s-main').onclick = async (e) => {
+  const c = character(sheet.id);
+  const zoom = e.target.closest('[data-zoom]');
+  if (zoom) {
+    const z = document.createElement('div');
+    z.className = 'zoom';
+    const v = zoom.dataset.v && poseOf(c, sheet.pose).versions.find((x) => x.n === zoom.dataset.v);
+    z.innerHTML = `<img src="${zoom.src}" alt="">`;
+    if (v) {
+      z.classList.add('worded');
+      const same = v.words && sameWords(v.words, fieldWords());
+      z.insertAdjacentHTML('beforeend', `<div class="said"><b>Version ${v.n}</b>${v.words
+        ? `<p>Drawn with these words:</p><p>Pose: <b>${esc(v.words.pose || 'standing')}</b></p><p>Expression: <b>${esc(v.words.expression)}</b></p>
+          ${same ? '<p>They are the ones you have now.</p>' : '<button data-words-back>Go back to these words</button>'}`
+        : '<p>It didn’t keep the words it was drawn with.</p>'}</div>`);
+    }
+    z.onclick = (ev) => {
+      if (ev.target.closest('[data-words-back]')) backTo(v.n);
+      else if (ev.target.closest('.said')) return;
+      z.remove();
+    };
+    return document.body.append(z);
+  }
+  const card = e.target.closest('[data-pose]');
+  if (card) {
+    await saveSheet();
+    if (card.dataset.pose === '+') {
+      sheet.adding = true;
+      showSheetPose();
+      return $('s-pose-name').focus();
+    }
+    Object.assign(sheet, { pose: card.dataset.pose, adding: false });
+    sheetNote('');
+    return showSheetPose();
+  }
+  if (e.target.closest('#s-pose-cancel')) { sheet.adding = false; return showSheetPose(); }
+  if (e.target.closest('#s-pose-create')) {
+    try {
+      const out = await post('/api/pose', { character: sheet.id, name: $('s-pose-name').value, pose: '', expression: '' });
+      await load();
+      Object.assign(sheet, { pose: out.id, adding: false });
+      showSheetPose();
+      sheetNote('Write its pose and expression, and draw its versions.');
+      $('s-pose').focus();
+    } catch (err) { sheetNote(`<span class="warn">${esc(err.message)}</span>`); }
+    return;
+  }
+  if (e.target.closest('#s-pose-remove')) {
+    if (await removeIt('pose', `${c.id}/${sheet.pose}`, sheet.pose)) { sheet.pose = 'main'; showSheetPose(); }
+    return;
+  }
+  const face = e.target.closest('[data-face-show]');
+  if (face) { sheet.face = face.dataset.faceShow; return showSheetPose(); }
+  const toggle = e.target.closest('[data-toggle]');
+  if (toggle) { sheet[toggle.dataset.toggle] = toggle.getAttribute('aria-pressed') !== 'true'; return showSheetPose(); }
+  const use = e.target.closest('[data-use]');
+  if (use && !running) {
+    const p = poseOf(c, sheet.pose);
+    const to = p.versions.find((v) => v.n === use.dataset.use);
+    const before = p.inUse;
+    return sheetGenerate(`Putting version ${to.n} in use`, { step: 'use', n: to.n },
+      `Version ${to.n} in use${to.animated ? ', with the animation it had' : ': no faces, blink or mouth yet'}.${before ? ` Version ${before} keeps its own: going back to it is instant.` : ''}`);
+  }
+  const widen = e.target.closest('[data-widen]');
+  if (widen && !running) {
+    return sheetGenerate(`Giving version ${widen.dataset.widen} room`, { step: 'widen', n: widen.dataset.widen },
+      `A new version is made, at the end: ${widen.dataset.widen} with room above and below. Version ${widen.dataset.widen} stays as it was; press “Use” on the new one if you like it (its animation is made again).`);
+  }
+  const drop = e.target.closest('[data-drop]');
+  if (drop && !running && confirm(`Delete version ${drop.dataset.drop} of “${poseName(sheet.pose)}” for good?\n\nThis can’t be undone.`)) {
+    sheetChange('/api/version', { id: sheetId(), n: drop.dataset.drop }, `Version ${drop.dataset.drop} deleted.`);
+  }
+};
+$('s-main').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 's-pose-name') $('s-pose-create').click();
+  else if (e.key === 'Enter' && e.target.dataset?.pose) e.target.click();
+});
+$('s-theme').onclick = () => themeFor(character(sheet.id));
+$('s-remove').onclick = async () => {
+  const c = character(sheet.id);
+  if (await removeIt('character', c.id, c.name)) location.hash = '#/';
+};
+
+// ======================= A theme =======================
+
+let theme = null; // what is being edited: name, character, palette, layout, situations
+let themeId = ''; // its id once saved, '' for a new one
+let fromHand = false;
+let snapshot = ''; // the theme as saved, to know whether it changed
+let face = '';
+const pose = 'main';
+
+const current = () => character(theme?.character);
+const dirty = () => !!theme && JSON.stringify({ ...theme, name: $('theme-name').value }) !== snapshot;
+
+function showDirty() {
+  const d = dirty();
+  $('t-dirty').textContent = d ? (themeId ? 'Unsaved changes' : 'Not saved yet') : 'Saved';
+  $('t-dirty').classList.toggle('on', d);
+  $('save').disabled = !d;
+}
+
+function uniqueName(base) {
+  const slug = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  let name = base;
+  for (let n = 2; state.themes.some((t) => t.id === slug(name)); n++) name = `${base} ${n}`;
+  return name;
+}
+
+// The theme open, to take it away: a hand-written one has no themeId (saving makes a new one)
+let shownId = '';
+function showTheme(id, forChar) {
+  const t = state.themes.find((x) => x.id === id);
+  if (t) {
+    fromHand = !t.saved;
+    themeId = t.saved ? t.id : '';
+    theme = {
+      name: fromHand ? `${t.name} (mine)` : t.name, character: t.character, palette: { ...t.palette }, layout: { ...t.layout },
+      situations: structuredClone(t.situations ?? {}),
+    };
+  } else {
+    // A new one: plain colours, her in the classic place
+    const who = character(forChar) ?? state.characters.find((c) => c.standing);
+    fromHand = false;
+    themeId = '';
+    theme = { name: uniqueName(who ? who.name : 'New theme'), character: who?.id ?? '', palette: { ...NEW_PALETTE }, layout: { ...CLASSIC }, situations: {} };
+  }
+  setView('theme', [['Themes', '#/'], [t ? t.name : 'New theme']]);
+  $('theme-name').value = theme.name;
+  $('t-kind').textContent = fromHand ? 'hand-written' : themeId ? 'saved' : 'new';
+  $('theme-note').textContent = fromHand
+    ? 'This theme is written by hand: saving makes a new one with this name, and the original doesn’t change.'
+    : themeId ? 'Under another name, saving makes another theme and this one stays as it is.' : '';
+  // Hand-written ones go too
+  shownId = t ? t.id : '';
+  $('t-remove').hidden = !shownId;
+  $('saved').innerHTML = '';
+  $('char-pick').innerHTML = state.characters.filter((c) => c.standing || c.drawn)
+    .map((c) => `<option value="${c.id}">${esc(label(c))}${c.drawn ? ' (drawing)' : ''}</option>`).join('');
+  $('char-pick').value = theme.character;
+  showWho();
+  showColors();
+  showLayout();
+  // As saved, after showLayout fills what an older theme left out
+  snapshot = themeId ? JSON.stringify(theme) : '';
+  showSituations();
+  showDirty();
+  refresh();
+  setFace('', '');
+}
+
+function showWho() {
+  const c = current();
+  $('t-who').innerHTML = c
+    ? `${figure(c, 'main', 'neutral', 'head')}
+      <div><b>${esc(c.name)}</b><br><a href="#/character/${c.id}">Open its sheet</a> <span class="note">· its faces and poses</span></div>`
+    : '<p class="note">Choose a character.</p>';
+  $('layout-kind').textContent = c?.standing ? '' : 'only for full-figure characters';
+  $('layout-sec').toggleAttribute('data-off', !c?.standing);
+  $('from-art').disabled = !c?.standing;
+}
+
+$('char-pick').onchange = () => { theme.character = $('char-pick').value; showWho(); showSituations(); refresh(); };
+$('theme-name').oninput = () => { theme.name = $('theme-name').value; showDirty(); };
+
+// ---- Colours
+
+// The drawings on the window's ground to choose from: in the theme's colours,
+// so they follow them when they change. Any other is written by hand below.
+const mix = (v, pc) => `color-mix(in srgb, var(--n-${v}) ${pc}%, transparent)`;
+const DECORS = [
+  ['None', 'none'],
+  ['Grid', `repeating-linear-gradient(45deg, ${mix('second', 7)} 0 1px, transparent 1px 15px), repeating-linear-gradient(-45deg, ${mix('second', 7)} 0 1px, transparent 1px 15px)`],
+  ['Dots', `radial-gradient(circle, ${mix('second', 20)} 1px, transparent 1.6px) 0 0 / 14px 14px`],
+  ['Stripes', `repeating-linear-gradient(135deg, ${mix('ink', 4)} 0 7px, transparent 7px 18px)`],
+  ['Notebook', `repeating-linear-gradient(to bottom, transparent 0 23px, ${mix('ink', 7)} 23px 24px)`],
+  ['Stars', [[12, 18, 70, 1.2], [78, 10, 55, 1], [34, 42, 45, 1], [88, 52, 65, 1.3], [58, 76, 50, 1], [20, 86, 60, 1.2], [66, 30, 40, 0.9]]
+    .map(([x, y, a, r]) => `radial-gradient(${r * 1.3}px ${r * 1.3}px at ${x}% ${y}%, ${mix('ink', a)}, transparent) 0 0 / 150px 120px`).join(', ')],
+  ['Light', `radial-gradient(ellipse 70% 55% at 85% 0%, ${mix('second', 14)}, transparent 70%)`],
+];
+const decorTile = (value) => `linear-gradient(transparent, transparent), ${value === 'none' ? 'linear-gradient(transparent, transparent)' : value}, linear-gradient(165deg, var(--n-ground-2), var(--n-ground))`;
+
+function showColors() {
+  $('colors').innerHTML = COLORS.map(([group, keys]) => {
+    const inner = keys.filter(([k]) => k in theme.palette).map(([k, label]) => {
+      const v = theme.palette[k];
+      if (k === 'decor') {
+        const vars = ['ground', 'ground-2', 'ink', 'second', 'accent'].map((c) => `--n-${c}:${theme.palette[c]}`).join(';');
+        const tiles = DECORS.map(([name, d]) => `<button class="decor-tile" data-decor="${esc(d)}" aria-pressed="${d === v}" title="${name}"><i style="${esc(vars)};background:${esc(decorTile(d))}"></i>${name}</button>`).join('');
+        return `<div class="f" style="grid-column:1/-1">${label}<div class="decor-tiles">${tiles}</div>
+          <input type="text" data-k="decor" value="${esc(v)}" title="By hand: CSS background layers" placeholder="none"></div>`;
+      }
+      if (/^#[0-9a-f]{6}$/i.test(v)) {
+        return `<label class="color"><input type="color" data-k="${k}" value="${v}">${label}</label>`;
+      }
+      return `<label class="f" style="grid-column:1/-1">${label}<input type="text" data-k="${k}" value="${esc(v)}"></label>`;
+    }).join('');
+    return `<div class="group">${group}</div><div class="colors">${inner}</div>`;
+  }).join('');
+}
+
+$('colors').onclick = (e) => {
+  const t = e.target.closest('[data-decor]');
+  if (!t) return;
+  theme.palette.decor = t.dataset.decor;
+  showColors();
+  refresh();
+};
+$('colors').oninput = (e) => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  theme.palette[k] = e.target.value;
+  if (k !== 'decor') document.querySelectorAll('.decor-tile i').forEach((i) => i.style.setProperty(`--n-${k}`, e.target.value));
+  else document.querySelectorAll('.decor-tile').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.decor === e.target.value)));
+  refresh();
+};
+
+$('from-art').onclick = async () => {
+  Object.assign(theme.palette, await colorsFrom(current()));
+  showColors();
+  refresh();
+};
+
+/**
+ * Her colours, from her picture: the most common clear colours of her
+ * clothes and hair become the theme's main and second colour, and the
+ * window takes a very dark shade of the first.
+ */
+async function colorsFrom(c) {
+  const img = new Image();
+  img.src = picUrl(c, 'main', c.body);
+  await img.decode();
+  const cv = new OffscreenCanvas(img.width, img.height);
+  const g = cv.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, img.width, img.height).data;
+  const buckets = new Map();
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 250) continue;
+    const [h, s, l] = hsl(px[i], px[i + 1], px[i + 2]);
+    if (s < 0.25 || l < 0.18 || l > 0.85) continue; // skin-pale, outline-dark and grey bits say little
+    const key = Math.round(h / 20);
+    const b = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+    b.n++; b.r += px[i]; b.g += px[i + 1]; b.b += px[i + 2];
+    buckets.set(key, b);
+  }
+  const top = [...buckets.values()].sort((a, b) => b.n - a.n).map((b) => [b.r / b.n, b.g / b.n, b.b / b.n]);
+  if (!top.length) return {};
+  const [main, second = main] = top;
+  const [h, s] = hsl(...main);
+  return {
+    accent: hex(...fromHsl(hsl(...main)[0], Math.max(s, 0.45), 0.62)),
+    second: hex(...fromHsl(hsl(...second)[0], Math.max(hsl(...second)[1], 0.45), 0.7)),
+    ground: hex(...fromHsl(h, Math.min(s, 0.35), 0.1)),
+    'ground-2': hex(...fromHsl(h, Math.min(s, 0.35), 0.16)),
+    'accent-ink': hex(...fromHsl(h, 0.4, 0.12)),
+    'bubble-reading': hex(...fromHsl(hsl(...second)[0], 0.55, 0.35)),
+    'bubble-mark': hex(...fromHsl(h, 0.6, 0.42)),
+  };
+}
+
+function hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b); const min = Math.min(r, g, b); const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function fromHsl(h, s, l) {
+  const k = (n) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+const hex = (...c) => `#${c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
+
+// A new theme's colours before hers are taken: plain and dark, no drawing on
+// the ground, so nothing of another theme comes with it
+const NEW_PALETTE = {
+  ground: '#15171c', 'ground-2': '#1f222a', decor: 'none',
+  ink: '#eef0f4', 'ink-2': '#b9bec8', 'ink-3': '#858b97',
+  card: 'rgb(255 255 255 / 6%)', line: 'rgb(255 255 255 / 12%)',
+  accent: '#f0c35a', 'accent-ink': '#2a2110', second: '#8fb8f0',
+  good: '#7cd3a5', 'good-ink': '#11301f',
+  bubble: '#f7f6f2', 'bubble-ink': '#1f2024', 'bubble-ink-2': '#4a4d55', 'bubble-ink-3': '#7a7e88',
+  'bubble-reading': '#2f6fa8', 'bubble-mark': '#b8432f',
+  font: '"Yu Gothic UI", "Meiryo", system-ui, sans-serif',
+};
+
+/** A theme with her, her colours and her name, saved, and opened. */
+async function themeFor(c) {
+  const t = { name: uniqueName(c.name), character: c.id, palette: { ...NEW_PALETTE }, layout: { ...CLASSIC }, situations: {} };
+  if (c.standing) Object.assign(t.palette, await colorsFrom(c));
+  try {
+    const out = await post('/api/theme', t);
+    await load();
+    location.hash = `#/theme/${out.id}`;
+  } catch (e) { alert(e.message); }
+}
+
+// ---- Layout
+
+function showLayout() {
+  const l = theme.layout;
+  document.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.side === l.side)));
+  document.querySelectorAll('[data-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === (l.style ?? ''))));
+  // In the header style that slider is the header's height
+  $('l-col-label').textContent = l.style === 'header' ? 'Header height' : 'Its space';
+  // Only the header moves her across: elsewhere her side's edge places her
+  $('l-x-row').hidden = l.style !== 'header';
+  if (l.style === 'header') l.x ??= 18;
+  for (const k of ['body', 'col', 'top', 'x']) {
+    if (l[k] === undefined) continue;
+    $(`l-${k}`).value = l[k];
+    $(`l-${k}`).nextElementSibling.value = `${l[k]} px`;
+  }
+  $('l-motion').checked = l.motion;
+  // The header is its own crop; whole, the window's height gives her size
+  $('l-frame-row').hidden = l.style === 'header';
+  document.querySelectorAll('[data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === (l.frame ?? 'half'))));
+  $('l-body-row').hidden = l.frame === 'whole' && l.style !== 'header';
+}
+
+$('layout').oninput = (e) => {
+  const k = e.target.id?.replace('l-', '');
+  if (!k) return;
+  theme.layout[k] = k === 'motion' ? e.target.checked : Number(e.target.value);
+  if (k !== 'motion') e.target.nextElementSibling.value = `${e.target.value} px`;
+  refresh();
+};
+document.querySelectorAll('[data-side]').forEach((b) => b.onclick = () => {
+  theme.layout.side = b.dataset.side;
+  showLayout();
+  refresh();
+});
+// Each style's size and height to start from, which the sliders then
+// change; back to the classic ones on the way back. In the header, col is
+// the header's height.
+const STYLES = { sticker: { body: 250, col: 140, top: -62 }, header: { body: 230, col: 180, top: 2, x: 18 } };
+document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => {
+  const style = b.dataset.style;
+  if (style === (theme.layout.style ?? '')) return;
+  if (style) Object.assign(theme.layout, { style, ...STYLES[style] });
+  else { delete theme.layout.style; delete theme.layout.x; Object.assign(theme.layout, { body: 176, col: 124, top: 12 }); }
+  // A bust stays a bust in the new style
+  if (theme.layout.frame === 'bust') framed(theme.layout, 'bust');
+  showLayout();
+  refresh();
+});
+
+// Each framing's size and height to start from, by her room's width: the
+// sliders then change them. Whole needs none: the window gives her size.
+const FRAMES = {
+  half: { '': { body: 1.42, top: 12 }, sticker: { body: 1.79, top: -62 } },
+  bust: { '': { body: 2.6, top: 0 }, sticker: { body: 2.6, top: -36 } },
+};
+/** A framing's size and height for the layout's style and room. */
+function framed(l, frame) {
+  const f = FRAMES[frame]?.[l.style ?? ''];
+  if (f) Object.assign(l, { body: Math.round((l.col * f.body) / 2) * 2, top: f.top });
+}
+document.querySelectorAll('[data-frame]').forEach((b) => b.onclick = () => {
+  const l = theme.layout;
+  const frame = b.dataset.frame;
+  if (frame === (l.frame ?? 'half')) return;
+  if (frame === 'half') delete l.frame; else l.frame = frame;
+  framed(l, frame);
+  showLayout();
+  refresh();
+});
+
+// ---- The preview: the mock popup with the theme as it is now
+
+let timer = 0;
+let asked = 0;
+function refresh() {
+  if (view === 'theme') showDirty();
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    if (view !== 'theme' || !theme?.character) return;
+    const n = ++asked;
+    const res = await fetch('/api/css', { method: 'POST', body: JSON.stringify({ ...theme, name: $('theme-name').value }) });
+    if (n !== asked || !res.ok) return;
+    const css = await res.text();
+    const kb = new Blob([css]).size / 1024;
+    const limit = state.limit ?? 200;
+    $('kb').textContent = `${kb.toFixed(0)} KB of ${limit}`;
+    $('meter').style.width = `${Math.min(100, (kb / limit) * 100)}%`;
+    $('meter').style.background = kb > limit * 0.95 ? 'var(--bad)' : kb > limit * 0.75 ? 'var(--accent)' : 'var(--good)';
+    applyCss(css);
+  }, 150);
+}
+
+const doc = () => $('view').contentDocument;
+
+function applyCss(css) {
+  const d = doc();
+  if (!d?.querySelector('.panel')) return;
+  let style = d.getElementById('editor-theme');
+  if (!style) {
+    style = d.createElement('style');
+    style.id = 'editor-theme';
+    d.head.append(style);
+  }
+  style.textContent = css;
+}
+
+$('view').onload = () => { if (theme) refresh(); setFace(face); };
+
+$('faces').innerHTML = FACES.map(([k, label]) => `<button data-face="${k}">${label}</button>`).join(' ');
+let shownPose = ''; // the pose shown by a situation's ▶, '' for none forced
+
+/** Shows a face (and with a situation's ▶, a pose) on the preview, restarting her reaction. */
+function setFace(k, showPose = shownPose) {
+  face = k;
+  shownPose = showPose;
+  document.querySelectorAll('[data-face]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.face === k)));
+  const panel = doc()?.querySelector('.panel');
+  if (!panel) return;
+  const st = panel.style;
+  // Away, a frame, back: the reaction and the pose's fade start again
+  for (const v of ['--n-move', '--n-pose']) st.setProperty(v, 'none');
+  st.removeProperty('--n-face');
+  st.removeProperty('--n-shut');
+  st.removeProperty('--n-open');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const v of ['--n-body', '--n-blink', ...EXPR.flatMap((e) => [`--n-face-${e}`, `--n-talk-${e}`])]) st.removeProperty(v);
+    if (shownPose) {
+      st.setProperty('--n-body', `var(--n-body-${shownPose})`);
+      st.setProperty('--n-blink', `var(--n-blink-${shownPose})`);
+      for (const e of EXPR) {
+        st.setProperty(`--n-face-${e}`, `var(--n-face-${shownPose}-${e})`);
+        st.setProperty(`--n-talk-${e}`, `var(--n-talk-${shownPose}-${e})`);
+      }
+      st.setProperty('--n-pose', `n-pose-${shownPose}`);
+    } else st.removeProperty('--n-pose');
+    if (!k) return st.removeProperty('--n-move');
+    st.setProperty('--n-face', `var(--n-face-${k})`);
+    // She blinks only with her calm face, or always with a pose's own
+    const own = ownFace(current(), shownPose || 'main');
+    st.setProperty('--n-shut', k === 'neutral' || own ? 'var(--n-blink, none)' : 'none');
+    // And talks with its mouth, whatever line she says
+    st.setProperty('--n-open', `var(--n-talk-${k}, none)`);
+    st.setProperty('--n-move', `n-move-${k}`);
+  }));
+}
+
+// ---- Situations: another face or pose for each moment
+
+/** The poses of hers that have pictures, to choose from. */
+/** Whether a pose of hers shows the drawing's face in every moment: it has no faces apart. */
+const ownFace = (c, pose) => !!c && !c.drawn && !!poseOf(c, pose)?.standing && !poseOf(c, pose).faces.length;
+const madePoses = () => (current()?.poses ?? []).filter((p) => p.standing).map((p) => p.id);
+
+function showSituations() {
+  const poses = madePoses();
+  theme.situations ??= {};
+  $('sits').innerHTML = state.situations.map((s) => {
+    const mine = theme.situations[s.id] ?? {};
+    const usual = s.face ? `As usual (${FACE_NAMES[s.face].toLowerCase()})` : 'No change';
+    // A pose with no faces shows the drawing's in every moment
+    const fixed = ownFace(current(), mine.pose && poses.includes(mine.pose) ? mine.pose : 'main');
+    const faceSel = `<select data-sit="${s.id}" data-k="face" class="${mine.face ? 'set' : ''}" title="${fixed ? 'This pose has the drawing’s face' : 'Face'}"${fixed ? ' disabled' : ''}><option value="">${fixed ? 'Drawing’s face' : usual}</option>${
+      EXPR.map((e) => `<option value="${e}"${mine.face === e ? ' selected' : ''}>${FACE_NAMES[e]}</option>`).join('')}</select>`;
+    const poseSel = `<select data-sit="${s.id}" data-k="pose" class="${mine.pose ? 'set' : ''}" title="Pose"${poses.length ? '' : ' disabled'}><option value="">Reference</option>${
+      poses.map((p) => `<option value="${p}"${mine.pose === p ? ' selected' : ''}>${esc(p)} · ${inTheme(poseBytes(poseOf(current(), p)))}</option>`).join('')}</select>`;
+    return `<div class="sit"><span>${esc(s.label)}</span>${faceSel}${poseSel}<button data-see="${s.id}" title="See it">▶</button></div>`;
+  }).join('');
+}
+
+$('sits').onchange = (e) => {
+  const { sit, k } = e.target.dataset;
+  if (!sit) return;
+  const s = { ...theme.situations[sit], [k]: e.target.value || undefined };
+  if (!s.face) delete s.face;
+  if (!s.pose) delete s.pose;
+  if (Object.keys(s).length) theme.situations[sit] = s;
+  else delete theme.situations[sit];
+  e.target.classList.toggle('set', !!e.target.value);
+  // Another pose: its face may be the drawing's
+  if (k === 'pose') showSituations();
+  refresh();
+};
+$('sits').onclick = (e) => {
+  const b = e.target.closest('[data-see]');
+  if (!b) return;
+  const line = state.situations.find((s) => s.id === b.dataset.see);
+  const mine = theme.situations[line.id] ?? {};
+  setFace(mine.face || line.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : '');
+};
+// Auto lets the theme choose again, pose included
+$('faces').onclick = (e) => { const b = e.target.closest('[data-face]'); if (b) setFace(b.dataset.face, b.dataset.face ? shownPose : ''); };
+$('reopen').onclick = () => doc()?.getElementById('reopen')?.click();
+
+// ---- Saving
+
+$('save').onclick = async () => {
+  $('save').disabled = true;
+  try {
+    const out = await post('/api/theme', { ...theme, name: $('theme-name').value });
+    await load();
+    setHash(`#/theme/${out.id}`);
+    showTheme(out.id);
+    $('saved').innerHTML = `<div class="saved">Saved (${out.kb.toFixed(0)} KB). In Sluka: Settings → Appearance → Load a CSS file…<br><code>${esc(out.file)}</code></div>`;
+  } catch (e) {
+    $('saved').innerHTML = `<p class="note warn">${esc(e.message)}</p>`;
+  } finally {
+    $('save').disabled = false;
+  }
+};
+$('t-remove').onclick = async () => {
+  if (await removeIt('theme', shownId, state.themes.find((x) => x.id === shownId)?.name ?? theme.name)) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = '#/'; }
+};
+
+// ---- Danbooru's tags while describing her: the word being typed (since the
+// last comma) is looked up; the one chosen takes its place. How many pictures
+// each has: the more, the better the model knows it.
+const tagBox = document.createElement('div');
+tagBox.className = 'tags';
+tagBox.hidden = true;
+tagBox.setAttribute('role', 'listbox');
+document.body.append(tagBox);
+let tagField = null;
+let tagList = [];
+let tagPick = 0;
+let tagTimer = 0;
+
+/** The word being typed in a field: from the last comma or line before the caret. */
+function typedWord(el) {
+  const before = el.value.slice(0, el.selectionStart);
+  const start = Math.max(before.lastIndexOf(','), before.lastIndexOf('\n')) + 1;
+  return { start, word: before.slice(start).trimStart() };
+}
+
+function showTags() {
+  if (!tagList.length || !tagField) { tagBox.hidden = true; return; }
+  tagBox.innerHTML = tagList.map((t, i) => `<button type="button" role="option" data-i="${i}" aria-selected="${i === tagPick}">
+    <span>${esc(t.tag)}${t.alias ? ` <span class="alias">(${esc(t.alias)})</span>` : ''}</span>
+    <span class="kind ${t.kind}">${t.kind}</span><span class="posts" title="Pictures on Danbooru">${posts(t.posts)}</span></button>`).join('');
+  const r = tagField.getBoundingClientRect();
+  Object.assign(tagBox.style, { left: `${r.left}px`, top: `${r.bottom + 4}px`, width: `${Math.max(r.width, 320)}px` });
+  tagBox.hidden = false;
+  tagBox.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+}
+
+function closeTags() { tagList = []; tagBox.hidden = true; }
+
+/** Puts the tag in place of the word being typed. Brackets escaped: ComfyUI reads (x) as "more weight on x". */
+function pickTag(i) {
+  const t = tagList[i];
+  if (!t || !tagField) return;
+  const el = tagField;
+  // The character search takes the whole tag and does something with it
+  if (TAG_FIELDS[el.id].pick) {
+    closeTags();
+    return TAG_FIELDS[el.id].pick(t);
+  }
+  const { start } = typedWord(el);
+  const lead = start > 0 && !/\s$/.test(el.value.slice(0, start)) ? ' ' : '';
+  const tag = t.tag.replace(/([()])/g, '\\$1');
+  const after = el.value.slice(el.selectionStart).replace(/^[^,\n]*/, '');
+  el.value = el.value.slice(0, start) + lead + tag + (after.startsWith(',') ? '' : ', ') + after;
+  const caret = start + lead.length + tag.length + 2;
+  el.setSelectionRange(caret, caret);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  closeTags();
+  el.focus();
+}
+
+// The fields that suggest tags: the search for a known character offers only
+// characters and takes the whole field; the others, any tag, word by word
+const TAG_FIELDS = {
+  'w-desc': {}, 'w-look': {}, 'w-clothes': {}, 's-desc': {}, 's-look': {}, 's-pose': {},
+  'w-search': { kind: 'character', pick: (t) => chooseKnown(t) },
+};
+
+for (const [id, cfg] of Object.entries(TAG_FIELDS)) {
+  const el = $(id);
+  el.setAttribute('autocomplete', 'off');
+  const wordOf = () => (cfg.pick ? el.value.trim() : typedWord(el).word);
+  el.addEventListener('input', (e) => {
+    if (!e.isTrusted) return;
+    clearTimeout(tagTimer);
+    tagTimer = setTimeout(async () => {
+      const word = wordOf();
+      if (word.length < 2) return closeTags();
+      const list = await (await fetch(`/api/tags?q=${encodeURIComponent(word)}${cfg.kind ? `&kind=${cfg.kind}` : ''}`)).json();
+      if (wordOf() !== word) return;
+      tagField = el;
+      tagList = list;
+      tagPick = 0;
+      showTags();
+    }, 120);
+  });
+  el.addEventListener('keydown', (e) => {
+    if (tagBox.hidden || tagField !== el) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      tagPick = (tagPick + (e.key === 'ArrowDown' ? 1 : -1) + tagList.length) % tagList.length;
+      showTags();
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      pickTag(tagPick);
+    } else if (e.key === 'Escape') closeTags();
+  });
+  el.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== el) closeTags(); }, 150));
+}
+tagBox.addEventListener('mousedown', (e) => {
+  const b = e.target.closest('[data-i]');
+  if (!b) return;
+  e.preventDefault();
+  pickTag(Number(b.dataset.i));
+});
+document.querySelectorAll('aside').forEach((a) => a.addEventListener('scroll', closeTags, { passive: true }));
+
+await load();
+route();
+</script>
+</body>
+</html>

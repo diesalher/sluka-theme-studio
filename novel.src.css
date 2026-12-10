@@ -1,0 +1,546 @@
+/* Visual novel: a character presents the word, as a line of dialogue.
+   Her portrait sits at the head's top left, framed, and she says the word:
+   it and its reading are in a speech bubble beside her. Her face changes
+   with what you point at and with the word's level. She shows in the hover
+   preview too.
+
+   Built from novel.src.css by build-novel.mjs, with a theme
+   from data/themes (its colours and its character): edit those, not the
+   built files. */
+
+{{palette}}
+
+.theme[data-theme] {
+  --sl-raised: var(--n-ground);
+  --sl-ink: var(--n-ink);
+  --sl-ink-body: var(--n-ink);
+  --sl-ink-2: var(--n-ink-2);
+  --sl-ink-3: var(--n-ink-3);
+  --sl-reading: var(--n-second);
+  --sl-accent: var(--n-accent);
+  --sl-focus: var(--n-accent);
+  --sl-fill-quiet: var(--n-card);
+  --sl-fill: color-mix(in srgb, var(--n-accent) 14%, transparent);
+  --sl-fill-hover: color-mix(in srgb, var(--n-accent) 24%, transparent);
+  --sl-hairline: var(--n-line);
+  --sl-divider: var(--n-line);
+}
+
+/* ---- Her pictures. What she says and which face she makes are set at the
+   end, from lines.mjs. */
+
+.panel {
+  {{facevars}}
+}
+
+/* ---- The window */
+
+.panel {
+  font-family: var(--n-font) !important;
+  border-radius: 18px !important;
+  background:
+    var(--n-decor),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--n-accent) 18%, transparent), transparent 55%),
+    linear-gradient(165deg, var(--n-ground-2), var(--n-ground)) !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--n-accent) 45%, transparent),
+    0 0 24px color-mix(in srgb, var(--n-accent) 18%, transparent),
+    0 14px 34px rgb(0 0 0 / 40%) !important;
+}
+
+.panel:not([data-small]) {
+  min-width: min(400px, calc(var(--llr-screen-w, 100vw) - 24px)) !important;
+  max-width: min(440px, calc(var(--llr-screen-w, 100vw) - 24px)) !important;
+}
+
+/* ---- The head: she says the word. Her portrait at the top left, reaching
+   up beside the keys; beside her a speech bubble holding the word and its
+   reading, on one line when they fit; under the bubble the word's standing
+   (level, how common, how often looked up). She has no lines of her own
+   here: her face reacts to what you point at and to the word's level. */
+
+.panel:not([data-small]) .head {
+  position: relative !important;
+  padding-left: calc(16px + var(--n-portrait-w) + 14px) !important;
+  /* At least as tall as she is, its rows at the top */
+  min-height: calc(var(--n-top) + var(--n-portrait-h) + 8px);
+  /* Where she starts: under the keys' row, level with the bubble */
+  --n-top: 42px;
+  align-content: flex-end;
+  /* Sluka's speaker button: inside the word bubble, at its right (below) */
+  --llr-say-left: auto;
+  --llr-say-top: calc(var(--n-top) + 8px);
+}
+
+.panel[data-preview]:not([data-small]) .head {
+  --n-top: 14px;
+}
+
+/* Keys on the top row, to the right */
+.panel:not([data-small]) .head > .keys {
+  flex: 1 0 100% !important;
+  justify-content: flex-end;
+  min-height: 28px;
+}
+
+/* In the hover preview Sluka hides the keys: no empty row above her */
+.panel[data-preview] .head > .keys {
+  min-height: 0;
+}
+
+.say,
+.head > .keys button {
+  border-radius: 999px !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.say:hover,
+.head > .keys button:hover {
+  background: color-mix(in srgb, var(--n-accent) 22%, transparent) !important;
+  color: var(--n-ink) !important;
+}
+
+/* The portrait */
+.panel:not([data-small]) .head::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: var(--n-top);
+  width: var(--n-portrait-w);
+  height: var(--n-portrait-h);
+  border-radius: 14px;
+  background:
+    var(--n-face) center top / cover no-repeat,
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--n-accent) 30%, transparent), transparent 70%),
+    linear-gradient(var(--n-ground-2), var(--n-ground));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--n-accent) 70%, transparent), 0 4px 12px rgb(0 0 0 / 35%);
+}
+
+.panel[data-show]:not([data-small]) .head::before {
+  animation: n-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes n-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* What she says about what you point at: a small bubble beside her feet,
+   over the head's last row (the word's standing), while the pointer is on
+   something. It floats over that row, so nothing moves, and stays inside
+   the head, so it never covers the meanings.
+   Only the lines in lines.mjs about pointing set --n-say; with none set
+   there is no bubble. */
+.panel:not([data-small]) .head::after {
+  content: var(--n-say);
+  position: absolute;
+  z-index: 5;
+  left: calc(16px + var(--n-portrait-w) + 10px);
+  bottom: 8px;
+  max-width: calc(100% - var(--n-portrait-w) - 42px);
+  padding: 6px 12px;
+  border-radius: 14px 14px 14px 3px;
+  background: var(--n-accent);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+  color: var(--n-accent-ink);
+  font: 700 12.5px/1.4 var(--n-font);
+  pointer-events: none;
+  animation: var(--n-pop) 0.22s ease-out both;
+}
+
+/* The bubble: the word and its reading, dark ink on her bubble's light
+   colour. Sluka's own colours for the word, the reading and the pitch marks
+   are set dark here, so everything it draws inside reads on the light. */
+.panel:not([data-small]) .head .who {
+  --sl-ink: var(--n-bubble-ink);
+  --sl-ink-2: var(--n-bubble-ink-2);
+  --sl-ink-3: var(--n-bubble-ink-3);
+  --sl-reading: var(--n-bubble-reading);
+  position: relative;
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  align-self: flex-start;
+  padding: 6px 16px 8px !important;
+  border-radius: 16px;
+  background: var(--n-bubble);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 28%);
+}
+
+/* The two speakers, the word's and the sentence's, inside the bubble at its
+   right: hearing what she says. Out of the keys' row. */
+.panel:not([data-small]) .head > .say {
+  right: 62px;
+}
+
+.panel:not([data-small]) .head .say-line-key {
+  position: absolute !important;
+  right: 26px;
+  top: calc(var(--n-top) + 8px);
+}
+
+.panel:not([data-small]) .head > .say,
+.panel:not([data-small]) .head .say-line-key {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--n-bubble-reading) 10%, transparent) !important;
+  color: var(--n-bubble-reading) !important;
+}
+
+.panel:not([data-small]) .head > .say:hover,
+.panel:not([data-small]) .head .say-line-key:hover {
+  background: color-mix(in srgb, var(--n-accent) 45%, transparent) !important;
+  color: var(--n-bubble-ink) !important;
+}
+
+/* Room for them; none in the hover preview, where Sluka hides both */
+.panel:not([data-small], [data-preview]) .head:has(> .say) .who {
+  padding-right: 84px !important;
+}
+
+/* Its tail, toward her */
+.panel:not([data-small]) .head .who::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 16px;
+  width: 14px;
+  height: 18px;
+  background: var(--n-bubble);
+  clip-path: polygon(100% 0, 0 55%, 100% 100%);
+}
+
+.panel:not([data-small]) .head .who .word {
+  color: var(--sl-ink) !important;
+  text-shadow: none;
+}
+
+.panel:not([data-small]) .head .who .reading {
+  color: var(--sl-reading) !important;
+  font-weight: 600;
+}
+
+/* The form on the page, when Sluka recognised one (して — te-form, under the
+   dictionary's する): a line of its own in the bubble, in her pink, readable
+   on the light where Sluka's own colour for it is a pale grey. */
+.panel:not([data-small]) .head .who .inflection {
+  flex-basis: 100%;
+  margin-top: 1px;
+  color: var(--n-bubble-mark) !important;
+  font: 700 12.5px/1.4 var(--n-font);
+}
+
+/* A form of another word (して, a form of する): Sluka gives the reading of the
+   dictionary's word, not of the one on the page, so it is labelled as that.
+   Told by the Parts card naming a grammar form (Te-form, past…) in it. */
+.panel:not([data-small]):has(.breakdown.gp .gp-name) .head .who .reading::before {
+  content: "dictionary form";
+  align-self: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-bubble-mark) 45%, transparent);
+  color: var(--n-bubble-mark);
+  font: 700 11px/1.5 var(--n-font);
+  letter-spacing: 0;
+}
+
+.panel:not([data-small]):lang(es):has(.breakdown.gp .gp-name) .head .who .reading::before {
+  content: "forma de diccionario";
+}
+
+/* Less room above a reading with pitch marks than Sluka leaves */
+.panel:not([data-small]) .head .who .reading:has(.pitched) {
+  padding-top: 8px;
+}
+
+.word {
+  color: var(--n-ink) !important;
+}
+
+.reading {
+  color: var(--n-second) !important;
+}
+
+.status,
+.variant {
+  color: var(--n-ink-3) !important;
+}
+
+/* The word's standing, under the bubble */
+.head > .standing {
+  margin-top: 8px;
+}
+
+.head > .standing > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.head > .standing > div > * {
+  margin-left: 0 !important;
+}
+
+/* With the why of a faint word, a card of its own */
+.head > .standing:has(.faint-why) {
+  padding: 8px 12px 9px;
+  border-radius: 12px;
+  background: var(--n-card);
+  box-shadow: inset 0 0 0 1px var(--n-line);
+}
+
+.head .faint-why {
+  margin-top: 5px !important;
+  color: var(--n-ink-3) !important;
+  font: 500 12px/1.45 var(--n-font) !important;
+}
+
+/* How common the word is, and how often you looked it up: chips */
+.head .rank,
+.head .looks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font: 700 12.5px/1.5 var(--n-font) !important;
+}
+
+.head .rank {
+  background: color-mix(in srgb, var(--n-second) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-second) 30%, transparent);
+  color: var(--n-second) !important;
+}
+
+.head .rank::before {
+  content: "★";
+  color: var(--n-accent);
+}
+
+.head .looks {
+  background: var(--n-card);
+  box-shadow: inset 0 0 0 1px var(--n-line);
+  color: var(--n-ink-2) !important;
+}
+
+/* ---- How the word is built (Sluka's "Parts of …": して is し, from する, plus
+   the te-form). Sluka puts it under all the meanings, where a word with many
+   is a long scroll away; here it comes first, a card of its own, because it
+   is what explains a form the dictionary lists under another word. */
+
+.panel:not([data-small]) .body {
+  display: flex !important;
+  flex-direction: column;
+}
+
+.panel:not([data-small]) .body > .breakdown.gp {
+  order: -1;
+  margin: 4px 0 2px;
+  padding: 9px 12px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--n-accent) 14%, transparent), color-mix(in srgb, var(--n-second) 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-accent) 35%, transparent);
+}
+
+.breakdown.gp .bd-title {
+  color: var(--n-accent) !important;
+  font: 800 11.5px/1.4 var(--n-font) !important;
+  letter-spacing: 0.04em;
+}
+
+.breakdown.gp .gp-part {
+  color: var(--n-ink) !important;
+}
+
+.breakdown.gp .gp-row[data-here] .gp-part {
+  box-shadow: inset 0 -2px 0 var(--n-accent);
+}
+
+.breakdown.gp .gp-form {
+  color: var(--n-second) !important;
+}
+
+.breakdown.gp .gp-name {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--n-accent) 22%, transparent);
+  color: var(--n-accent) !important;
+  font-family: var(--n-font);
+}
+
+.breakdown.gp .gp-pattern {
+  color: var(--n-second) !important;
+}
+
+.breakdown.gp :is(.gp-gloss, .gp-note) {
+  color: var(--n-ink-2) !important;
+}
+
+/* ---- The meanings */
+
+/* A little taller than Sluka's 240px before it scrolls; the popup still
+   shrinks it on a short screen */
+.panel:not([data-small], [data-composing]) .body {
+  max-height: 290px !important;
+}
+
+.defs {
+  /* Sluka drops this padding on a narrow popup, where it draws no box; this
+     theme always draws one */
+  margin-top: 6px !important;
+  padding: 10px 12px 12px !important;
+  border-radius: 14px !important;
+  background: var(--n-card) !important;
+}
+
+/* Split and Make a pattern: buttons that look like buttons, with room round them */
+.split-row {
+  margin-top: 10px !important;
+}
+
+/* Split and Make a pattern side by side, while neither is open (Make a
+   pattern alone in its row: no patterns listed, no editor) */
+.split-row[data-word-split]:not(:has(.split-pick:not([hidden]))):has(+ .pat-rows > .split-key:only-child),
+.split-row[data-word-split]:not(:has(.split-pick:not([hidden]))) + .pat-rows:has(> .split-key:only-child) {
+  display: inline-flex !important;
+  margin-right: 8px;
+  vertical-align: top;
+}
+
+.split-key {
+  padding: 4px 13px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--n-accent) 10%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-accent) 45%, transparent);
+  color: var(--n-accent) !important;
+  font: 700 12.5px/1.4 var(--n-font) !important;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.split-key:not([disabled]):hover {
+  background: color-mix(in srgb, var(--n-accent) 22%, transparent) !important;
+  transform: translateY(-1px);
+}
+
+.defs li {
+  border-radius: 8px;
+}
+
+.defs li:hover {
+  background: color-mix(in srgb, var(--n-accent) 10%, transparent);
+}
+
+.rg-tag,
+.od-tag,
+.od-sc .gloss-sc-span[data-sc-content="tag"] {
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--n-second) 14%, transparent) !important;
+  color: var(--n-second) !important;
+}
+
+.od-sc .gloss-sc-span[data-sc-content="tag"] {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.reading-group.rg-dict .rg-tag {
+  background: color-mix(in srgb, var(--n-accent) 18%, transparent) !important;
+  color: var(--n-accent) !important;
+}
+
+/* The dictionary's numbers beside their meanings, not on a line above */
+.od-sc .gloss-sc-ol {
+  padding-left: 0 !important;
+}
+
+.od-sc .gloss-sc-ol > .gloss-sc-li > .gloss-sc-div {
+  display: inline !important;
+}
+
+.od-sc .gloss-sc-ol > .gloss-sc-li::before,
+.od-sc .gloss-sc-ol > .gloss-sc-li::marker,
+.defs li::marker {
+  margin-right: 6px !important;
+  color: var(--n-accent) !important;
+  font-weight: 800 !important;
+}
+
+.od-sc [data-sc-content="bold-text"] {
+  color: var(--n-accent) !important;
+}
+
+.od-sc [data-sc-content="example-sentence"] {
+  border-left-color: var(--n-accent) !important;
+}
+
+.gloss-sc-a {
+  color: var(--n-second) !important;
+}
+
+/* ---- The grading buttons: soft pills, each on its own */
+
+.levels {
+  margin: 8px 12px 12px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  gap: 5px !important;
+}
+
+.levels button[data-set] {
+  height: 30px !important;
+  border-radius: 999px !important;
+  background: var(--n-card) !important;
+  box-shadow: inset 0 0 0 1px var(--n-line) !important;
+  color: var(--n-ink) !important;
+  font-family: var(--n-font) !important;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.levels button[data-set]:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+}
+
+.levels button[data-set]:not(.known, .ignore)[data-active] {
+  background: var(--n-accent) !important;
+  color: var(--n-accent-ink) !important;
+}
+
+.levels .known[data-active] {
+  background: var(--n-good) !important;
+  color: var(--n-good-ink) !important;
+}
+
+.levels .ignore[data-active] {
+  background: var(--n-ink-3) !important;
+  color: var(--n-ground) !important;
+}
+
+{{layout}}
+
+/* ---- What she says and how she looks, by what is going on (lines.mjs) */
+
+{{lines}}
+
+/* ---- Less movement when asked for */
+
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-show]:not([data-small]) .head::before,
+  .panel:not([data-small]) .head::after {
+    animation: none !important;
+  }
+
+  .levels button[data-set]:hover {
+    transform: none;
+  }
+}

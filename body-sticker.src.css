@@ -1,0 +1,64 @@
+
+/* ---- Sticker style: she comes out of the window. Her head rises above its
+   top edge (Altura below 0) and she overlaps its side; a white outline round
+   her, as a sticker, and hard offset shadows instead of soft ones; a slanted
+   band of her colour behind her; the bubbles a little tilted, as in a comic.
+   Sluka clips the window (overflow: hidden); here it does not, and the
+   definition still scrolls on its own. Added after body.src.css (and the
+   right side's) by build-novel.mjs when the layout's style is "sticker". */
+
+.panel:not([data-small]) {
+  /* Room above the window for her head, and how far she leans out of it */
+  --n-rise: 110px;
+  --n-out: 26px;
+  overflow: visible !important;
+  border-radius: 26px 14px 26px 14px !important;
+  background:
+    linear-gradient(100deg,
+      color-mix(in srgb, var(--n-accent) 30%, var(--n-ground)) 0 calc(var(--n-col) - 4px),
+      transparent calc(var(--n-col) - 3px)),
+    var(--n-decor),
+    linear-gradient(165deg, var(--n-ground-2), var(--n-ground)) !important;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--n-accent) 70%, transparent),
+    7px 7px 0 color-mix(in srgb, var(--n-accent) 35%, rgb(0 0 0 / 60%)) !important;
+}
+
+/* Her box starts above the window and leans out of its side */
+.panel:not([data-small])::before,
+.panel:not([data-small])::after {
+  top: calc(-1 * var(--n-rise));
+  left: calc(-1 * var(--n-out));
+  width: calc(var(--n-col) + var(--n-out) + 10px);
+  background-position: center calc(var(--n-body-y) + var(--n-rise));
+  transform-origin: 50% calc(var(--n-body-y) + var(--n-rise) + var(--n-body-w) * 2.4);
+}
+
+/* Only her, outlined: no light or sparks behind, which the outline would
+   ring too. The face layers above have none: they are inside her outline. */
+.panel:not([data-small])::before {
+  background-image: var(--n-body);
+  background-size: var(--n-body-w) auto;
+  background-position: center calc(var(--n-body-y) + var(--n-rise));
+  filter:
+    drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff)
+    drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+    drop-shadow(4px 5px 0 rgb(0 0 0 / 30%));
+}
+
+/* The word's bubble and what she says: tilted, with a hard shadow */
+.panel:not([data-small]) .head .who {
+  rotate: -1.2deg;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--n-accent) 60%, rgb(0 0 0 / 40%));
+}
+
+.panel:not([data-small]) .head::after {
+  rotate: -2.5deg;
+  border-radius: 16px 16px 16px 4px;
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 35%);
+}
+
+/* The grading buttons and the cards a little rounder, a little bolder */
+.panel:not([data-small]) .levels button {
+  border-radius: 12px !important;
+}

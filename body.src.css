@@ -1,0 +1,195 @@
+/* ---- Standing: for a character with her whole figure (body.webp). She
+   stands on the popup's left, head at the top, as tall as the popup lets her
+   (her feet fade out where it ends); everything else moves right of her. The
+   small portrait by the word goes, and the bubble's tail points at her. Her
+   expressions are layers with only her face, laid over the figure.
+   She is alive: she breathes, and when her face changes her whole body
+   reacts (a hop when happy, a start when surprised, shrinking back when
+   worried, a tilt when thinking): --n-move, set with her face by lines.mjs.
+   Added by build-novel.mjs after novel.src.css, followed by the theme's
+   own layout (her size, her side…). */
+
+.panel {
+  /* Her room, and her picture's width: wider than her room, whose sides are
+     only the picture's empty margins */
+  --n-col: 124px;
+  --n-body-w: 176px;
+  /* How far down she starts */
+  --n-body-y: 12px;
+}
+
+.panel[data-preview] {
+  --n-col: 96px;
+  --n-body-w: 136px;
+}
+
+.panel:not([data-small]) {
+  padding-left: var(--n-col) !important;
+  min-width: min(calc(400px + var(--n-col)), calc(var(--llr-screen-w, 100vw) - 24px)) !important;
+  max-width: min(calc(440px + var(--n-col)), calc(var(--llr-screen-w, 100vw) - 24px)) !important;
+}
+
+/* She, and over her the face of the moment: the same box, the same size and
+   place, the same movements, so the face stays on hers. A little wider than
+   her room, into the margin beside her, so wide sleeves aren't cut. */
+.panel:not([data-small])::before,
+.panel:not([data-small])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--n-col) + 14px);
+  background-position: center var(--n-body-y);
+  background-size: var(--n-body-w) auto;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  /* She moves from her feet: the picture is 240 × 576 */
+  transform-origin: 50% calc(var(--n-body-y) + var(--n-body-w) * 2.4);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+}
+
+/* Behind her a soft light in the theme's colours, and a few sparks round
+   her head */
+.panel:not([data-small])::before {
+  background-image:
+    var(--n-body),
+    radial-gradient(circle 2px at 18% 9%, var(--n-second), transparent),
+    radial-gradient(circle 1.5px at 84% 15%, var(--n-accent), transparent),
+    radial-gradient(circle 1.5px at 12% 27%, var(--n-accent), transparent),
+    radial-gradient(circle 2px at 90% 33%, var(--n-second), transparent),
+    radial-gradient(ellipse 75% 45% at 50% 30%, color-mix(in srgb, var(--n-accent) 20%, transparent), transparent 70%);
+  background-size: var(--n-body-w) auto, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center var(--n-body-y), 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* Her face; over it, while she says something, her mouth the other way
+   (--n-mouth: none, or that face's talk-*.avif while n-speak-* shows
+   --n-open); and on top, for a moment now and then, her eyes closed: --n-lid
+   is none but while n-blink shows --n-shut, which is her closed eyes when her
+   face is the calm one (blink.avif) and none with any other */
+.panel:not([data-small])::after {
+  background-image: var(--n-lid, none), var(--n-mouth, none), var(--n-face);
+}
+
+/* Coming in, breathing all along, her reaction so it shows over the
+   breathing, and last a short fade when she changes pose. Changing --n-move
+   or --n-pose restarts only that one. */
+.panel[data-show]:not([data-small])::before,
+.panel[data-show]:not([data-small])::after {
+  animation:
+    n-stand 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both,
+    n-breathe 4.2s ease-in-out 0.45s infinite,
+    var(--n-move, none) 0.8s ease-out,
+    var(--n-pose, none) 0.4s ease-out;
+}
+
+/* Her face blinks as well, and talks while she says something */
+.panel[data-show]:not([data-small])::after {
+  animation:
+    n-stand 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both,
+    n-breathe 4.2s ease-in-out 0.45s infinite,
+    var(--n-move, none) 0.8s ease-out,
+    var(--n-pose, none) 0.4s ease-out,
+    n-blink 7s linear 1s infinite,
+    var(--n-speak, none) 0.72s linear 0.1s var(--n-speak-n, 1);
+}
+
+/* A blink of about 130 ms, and later two in a row. A custom property
+   animates in steps, at the middle between two keyframes. */
+@keyframes n-blink {
+  0%, 30% { --n-lid: none; }
+  30.1%, 32% { --n-lid: var(--n-shut, none); }
+  32.1%, 86% { --n-lid: none; }
+  86.1%, 88% { --n-lid: var(--n-shut, none); }
+  88.1%, 90.5% { --n-lid: none; }
+  90.6%, 92.5% { --n-lid: var(--n-shut, none); }
+  92.6%, 100% { --n-lid: none; }
+}
+
+@keyframes n-stand {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes n-breathe {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-1px) scaleY(1.008); }
+}
+
+/* Happy: a hop */
+@keyframes n-move-happy {
+  0% { transform: none; }
+  28% { transform: translateY(-9px) scaleY(1.02); }
+  52% { transform: translateY(0) scaleY(0.97); }
+  72% { transform: translateY(-3px); }
+  100% { transform: none; }
+}
+
+/* Surprised: a start, up and back */
+@keyframes n-move-surprised {
+  0% { transform: none; }
+  20% { transform: translateY(-6px) scale(1.03); }
+  45% { transform: translateY(-2px) scale(1.01); }
+  100% { transform: none; }
+}
+
+/* Worried: shrinking back a little, and a shiver */
+@keyframes n-move-worried {
+  0% { transform: none; }
+  25% { transform: translateX(-3px) scale(0.98); }
+  45% { transform: translateX(1px) scale(0.98); }
+  65% { transform: translateX(-1px) scale(0.985); }
+  100% { transform: none; }
+}
+
+/* Thinking: her head tilts */
+@keyframes n-move-thinking {
+  0% { transform: none; }
+  35% { transform: rotate(1.6deg); }
+  75% { transform: rotate(1.2deg); }
+  100% { transform: none; }
+}
+
+/* Calm again: a small nod */
+@keyframes n-move-neutral {
+  0% { transform: none; }
+  35% { transform: translateY(2px); }
+  100% { transform: none; }
+}
+
+/* No portrait by the word */
+.panel:not([data-small]) .head::before {
+  content: none;
+}
+
+.panel:not([data-small]) .head {
+  padding-left: 14px !important;
+  min-height: 0;
+}
+
+/* What she says when you point at something: from her side */
+.panel:not([data-small]) .head::after {
+  left: 10px;
+  max-width: calc(100% - 28px);
+}
+
+/* A narrow window has no room for her */
+@media (max-width: 620px) {
+  .panel {
+    --n-col: 0px;
+  }
+
+  .panel:not([data-small])::before,
+  .panel:not([data-small])::after {
+    content: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-show]:not([data-small])::before,
+  .panel[data-show]:not([data-small])::after {
+    animation: none !important;
+  }
+}

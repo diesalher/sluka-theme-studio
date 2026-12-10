@@ -11,35 +11,102 @@ and the Anima models: a reference figure, five faces (calm, happy, surprised,
 worried, thinking), a blink, a talking mouth per face, and other poses drawn
 to look like the reference. Nothing is sent anywhere.
 
-## Running it
+## Setup
 
-Requires Node.js 18 or later.
+What you need depends on what you want to do:
+
+| To… | You need |
+|---|---|
+| edit themes and try them on the popup | steps 1–3 |
+| get tag suggestions while describing a character | step 4 |
+| draw new characters | steps 5–6 |
+
+### 1. Node.js
+
+Node.js 18 or later. Nothing to install with npm: the studio has no
+dependencies.
+
+```
+git clone https://github.com/diesalher/sluka-theme-studio.git
+cd sluka-theme-studio
+```
+
+### 2. Sluka's popup stylesheet (vendor/sluka.css)
+
+The preview (`preview.html`) is a copy of the popup's markup. A theme only
+restyles what it changes, on top of Sluka's own stylesheet, so the preview
+needs that stylesheet too, or it shows the theme over an unstyled page. It is
+Sluka's code, so it is not in the repository: take it from your own Sluka.
+
+Sluka keeps it in its scripts, not as a .css file, and puts it in the popup's
+shadow root. To copy it: open a page in a language Sluka reads, open a word's
+popup, open the browser's developer tools (F12) and run this in the Console:
+
+```js
+copy([...document.querySelectorAll('*')]
+  .map((e) => e.shadowRoot?.querySelector('style')?.textContent)
+  .find((css) => css?.includes('/* PANEL_CSS */')))
+```
+
+Then paste it into a new file, `vendor/sluka.css`. Do it again after
+updating Sluka if the popup's layout changed.
+
+### 3. Run it
 
 ```
 node editor.mjs              # opens http://127.0.0.1:8770
 node editor.mjs --no-open    # only starts it
 ```
 
-On Windows, `start.bat` does the same. `PORT` changes the port.
+On Windows, `start.bat` does the same. `PORT` changes the port. The editor
+makes `data/` (your characters, themes and trash) and `out/` (the built
+themes, one CSS file each, to load in Sluka) the first time. Neither goes to
+git.
 
-The editor works without ComfyUI for everything except drawing: themes,
-colours, placement and situations.
+Without characters there is nothing to put in a theme. A character can also
+be drawn by hand as an SVG, without ComfyUI: `data/characters/<id>.mjs`
+exporting `name` and `faces` (one SVG string per expression: neutral, happy,
+surprised, worried, thinking); see `character.mjs`.
 
-### What is not in the repository
+### 4. Tag suggestions (danbooru.csv), optional
 
-| Path | What | Where it comes from |
+Download `tags/danbooru.csv` from
+[a1111-sd-webui-tagcomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete)
+(MIT) and put it in the repository's folder as `danbooru.csv`. The model
+learnt from Danbooru's pictures and tags, so its tags are the words it knows
+best; the suggestions show how many pictures each has.
+
+### 5. ComfyUI and the Anima models, to draw characters
+
+A recent [ComfyUI](https://github.com/comfyanonymous/ComfyUI) (it needs the
+`AnimaLLLiteApply` node, which is part of ComfyUI itself), running on this
+computer, with a GPU.
+
+Models, in ComfyUI's `models` folder:
+
+| File | Folder | For |
 |---|---|---|
-| `data/` | your characters, themes, trash and `config.json` | made by the editor |
-| `out/` | the built themes, one CSS file each | made by the editor or `build-novel.mjs` |
-| `vendor/sluka.css` | Sluka's own popup stylesheet, used by `preview.html` | copy it from your Sluka installation |
-| `danbooru.csv` | Danbooru's tags, for suggestions while describing a character | [a1111-sd-webui-tagcomplete](https://github.com/DominikDoom/a1111-sd-webui-tagcomplete) (MIT), `tags/danbooru.csv` |
+| `anima-turbo-v1.2.safetensors` | `diffusion_models` | drawing (the default) |
+| `anima-aesthetic-v1.1.safetensors` | `diffusion_models` | optional: Model → Aesthetic |
+| `anima-base-v1.0.safetensors` | `diffusion_models` | optional: Model → Base |
+| `qwen_3_06b_base.safetensors` | `text_encoders` | always |
+| `qwen_image_vae.safetensors` | `vae` | always |
+| `anima-lllite-inpainting-v2.safetensors` | `model_patches` | faces, blink, mouths and poses |
 
-Without `vendor/sluka.css` the preview has no popup styling under the theme;
-without `danbooru.csv` there are no tag suggestions.
+Custom node packs (installable from ComfyUI-Manager):
 
-### data/config.json
+| Pack | Nodes used |
+|---|---|
+| comfyui_controlnet_aux | `AnimeFace_SemSegPreprocessor`: finds the eyes and the face |
+| comfyui-rmbg | `RMBG`: cuts the figure out of its background |
+| comfyui-inpaint-cropandstitch | `InpaintCropImproved`, `InpaintStitchImproved`: redraws one part |
+| comfyui-kjnodes | `GrowMaskWithBlur` |
 
-This computer's settings:
+The editor's top bar says whether it can reach ComfyUI.
+
+### 6. data/config.json
+
+This computer's settings, read by the generator:
 
 ```json
 {
@@ -48,22 +115,14 @@ This computer's settings:
 }
 ```
 
-`python` is a Python with Pillow 11.2+ (for AVIF); ComfyUI's embedded one
-has it. The environment variables `PYTHON` and `COMFY_URL` win over the file.
+`python` is a Python with Pillow 11.2 or later (for AVIF): ComfyUI's
+embedded one has it. `comfy` is ComfyUI's address. The environment
+variables `PYTHON` and `COMFY_URL` win over the file.
 
-### ComfyUI
+## Using a theme in Sluka
 
-Models, in ComfyUI's models folders:
-
-- `anima-turbo-v1.2.safetensors` and, to use Base, `anima-base-v1.0.safetensors` (diffusion models)
-- `qwen_3_06b_base.safetensors` (text encoder)
-- `qwen_image_vae.safetensors` (VAE)
-- `anima-lllite-inpainting-v2.safetensors` (model patch, for faces and poses)
-
-Besides ComfyUI's own nodes, the graphs use these node types, from custom
-node packs: `AnimeFace_SemSegPreprocessor` (comfyui_controlnet_aux), `RMBG`,
-`InpaintCropImproved` / `InpaintStitchImproved`, `GrowMaskWithBlur` and
-`AnimaLLLiteApply`.
+Save it in the editor (or run `node build-novel.mjs`), then in Sluka:
+Settings → Appearance → Load a CSS file…, and pick it from `out/`.
 
 ## The pieces
 

@@ -680,7 +680,7 @@
       <span class="strip" id="strip"></span>
       <select id="strip-more" title="Every moment of the popup"></select>
       <button id="reopen" title="As when Sluka opens the popup">Reopen</button>
-      <span class="lbl" id="pick-hint">Click her, or a colour, to change it</span>
+      <span class="lbl" id="pick-hint" title="Click her: her pose at this moment. Click anything else in the popup: its colours. Drag her: her side and height. Mouse wheel on her: her size.">Click her or a colour · drag her · wheel on her for size</span>
       <div class="size"><span id="kb"></span><div class="meter"><i id="meter"></i></div></div>
     </div>
     <iframe id="view" src="/preview.html"></iframe>
@@ -2055,9 +2055,9 @@ function applyCss(css) {
     d.head.append(style);
   }
   style.textContent = css;
-  // A colour shown at once while it was being chosen is in the CSS now
+  // A colour or a place shown at once while it was being chosen is in the CSS now
   const panel = d.querySelector('.panel');
-  for (const k of Object.keys(theme?.palette ?? {})) panel.style.removeProperty(`--n-${k}`);
+  for (const k of [...Object.keys(theme?.palette ?? {}), 'body-y', 'body-w', 'x']) panel.style.removeProperty(`--n-${k}`);
 }
 
 $('view').onload = () => { if (theme) refresh(); showSit(shownSit); hookPreview(); };
@@ -2144,8 +2144,70 @@ function hookPreview() {
     return !!b && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
   };
   const inPopup = (e) => view === 'theme' && !!theme?.character && !!e.target.closest?.('.panel');
-  d.addEventListener('mousemove', (e) => { d.documentElement.style.cursor = onHer(e) ? 'pointer' : inPopup(e) ? 'crosshair' : ''; });
+  // Dragging her: up and down her height, across her side (in the header, also how far from it)
+  let drag = null;
+  let dragged = false;
+  const clamp = (v, el) => Math.max(+el.min, Math.min(+el.max, Math.round(v)));
+  const panel = () => d.querySelector('.panel');
+  // At once on the preview, until the CSS built with it arrives (not in the smaller hover preview, which scales them)
+  const now = (v, px) => { if (!panel().hasAttribute('data-preview')) panel().style.setProperty(v, `${px}px`); };
+  d.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || !onHer(e)) return;
+    e.preventDefault();
+    const l = theme.layout;
+    drag = { x: e.clientX, y: e.clientY, top: l.top, lx: l.x ?? 18, side: l.side, moved: false };
+  });
+  const endDrag = () => {
+    if (drag?.moved) {
+      dragged = true;
+      setTimeout(() => { dragged = false; });
+      showLayout();
+      refresh();
+    }
+    drag = null;
+  };
+  d.addEventListener('mouseup', endDrag);
+  d.addEventListener('mousemove', (e) => {
+    if (drag && !(e.buttons & 1)) endDrag();
+    if (!drag) return void (d.documentElement.style.cursor = onHer(e) ? 'grab' : inPopup(e) ? 'crosshair' : '');
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    drag.moved = true;
+    $('pick').hidden = true;
+    $('tint').hidden = true;
+    d.documentElement.style.cursor = 'grabbing';
+    const l = theme.layout;
+    const r = panel().getBoundingClientRect();
+    const across = (e.clientX - r.left) / r.width;
+    const was = l.side;
+    l.top = clamp(drag.top + dy, $('l-top'));
+    now('--n-body-y', l.top);
+    if (l.style === 'header') {
+      // Far into the other side's edge she goes there; before that, only nearer the middle
+      const other = drag.side === 'left' ? across > 0.85 : across < 0.15;
+      l.side = other ? (drag.side === 'left' ? 'right' : 'left') : drag.side;
+      // On the other side, under the pointer: her picture is her size wide, from x off her side's edge
+      const fromEdge = l.side === 'left' ? e.clientX - r.left : r.right - e.clientX;
+      l.x = clamp(other ? fromEdge - l.body / 2 : drag.lx + (drag.side === 'left' ? dx : -dx), $('l-x'));
+      if (!other) now('--n-x', l.x);
+    } else l.side = across > 0.5 ? 'right' : 'left';
+    if (l.side !== was) refresh();
+    else showDirty();
+  });
+  // The wheel on her: her size (whole, the window's height gives it)
+  d.addEventListener('wheel', (e) => {
+    if (!onHer(e)) return;
+    const l = theme.layout;
+    if (l.frame === 'whole' && l.style !== 'header') return;
+    e.preventDefault();
+    // 8 px a notch of the wheel (a touchpad sends many small ones)
+    l.body = clamp(l.body - Math.sign(e.deltaY) * 8 * Math.max(1, Math.round(Math.abs(e.deltaY) / 100)), $('l-body'));
+    now('--n-body-w', l.body);
+    showLayout();
+    refresh();
+  }, { passive: false });
   d.addEventListener('click', (e) => {
+    if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); return; }
     const her = onHer(e);
     if (!her && !inPopup(e)) return;
     e.preventDefault();

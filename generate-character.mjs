@@ -23,9 +23,13 @@
 // skips that; another value, how much is redrawn (0.75 by default).
 //
 // The character is described in data/characters/<id>/description.txt (English: what
-// she looks like, as tags or sentences, no expression); each pose has its own
-// pose.txt (standing if there is none) and expression.txt (her look in it).
-// Each version keeps the words it was drawn with in words.json.
+// she looks like, as tags or sentences, no expression), and her usual clothes in
+// clothes.txt (or in her description, for one made before); each pose has its own
+// pose.txt (standing if there is none), expression.txt (her look in it) and,
+// if she wears something else in it, clothes.txt: those take her usual ones'
+// place, and the pose isn't drawn again beside her main figure, which would
+// give it her usual clothes back. Each version keeps the words it was drawn
+// with in words.json.
 // Her head has to stay at the top, in the middle: that is where her face is
 // looked for. Using a version cuts her out of the background (body.avif);
 // for each face hers is redrawn (cut out, enlarged so the model has room, and
@@ -737,7 +741,11 @@ if (!existsSync(descFile)) {
 }
 mkdirSync(folder, { recursive: true });
 const lines = (file) => readFileSync(file, 'utf8').trim().replace(/\s*\n\s*/g, ', ');
-const description = lines(descFile);
+const said = (file) => (existsSync(file) ? lines(file) : '');
+// What she wears here: the pose's own clothes, or her usual ones
+const ownClothes = poseId ? said(join(folder, 'clothes.txt')) : '';
+const clothes = ownClothes || said(join(home, 'clothes.txt'));
+const description = [lines(descFile), clothes].filter(Boolean).join(', ');
 const genderFile = join(home, 'gender.txt');
 if (existsSync(genderFile) && lines(genderFile) === 'boy') SUBJECT = '1boy';
 // Her pose, if not just standing (pointing at a blackboard, holding a book…)
@@ -824,13 +832,15 @@ if (command === 'encode') {
     // What drew it: her faces will match it
     writeFileSync(join(dir, 'model.txt'), DRAWN_WITH);
     // And the words: to see them, or go back to them, after they change
-    writeFileSync(join(dir, 'words.json'), JSON.stringify({ pose, expression: EXPRESSIONS.neutral, prompt: drawingText(description) }, null, 1));
+    writeFileSync(join(dir, 'words.json'), JSON.stringify({ pose, expression: EXPRESSIONS.neutral, clothes: ownClothes, prompt: drawingText(description) }, null, 1));
     made.push(dir);
   }
   // A pose: each one again beside her main figure, to look like her. The
-  // one from the words alone stays as unrefined.png, to compare
+  // one from the words alone stays as unrefined.png, to compare. Not in
+  // clothes of its own: her figure would put her usual ones back on her
   const main = poseId && drawingInUse(home);
-  if (poseId && LIKENESS > 0 && main) {
+  if (ownClothes) console.log('In clothes of its own: drawn from the words alone, not again beside her main figure.');
+  if (poseId && LIKENESS > 0 && main && !ownClothes) {
     const reference = await upload(main, `${who}-main.png`);
     for (const [i, dir] of made.entries()) {
       const t = Date.now();

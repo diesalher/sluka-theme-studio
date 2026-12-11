@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LAYOUT, LIMIT_KB, buildCss, listThemes, loadTheme } from './build-novel.mjs';
 import { momentsOf } from './character.mjs';
 import { suggest } from './tags.mjs';
+import { outfitPic, outfitsOf } from './outfits.mjs';
 import { lines } from './lines.mjs';
 import { CHARACTERS, COMFY, DATA, OUT, THEMES, TRASH } from './paths.mjs';
 import { LAYER, inUse, keepInVersion, versionsOf } from './versions.mjs';
@@ -49,11 +50,11 @@ const FACES = ['neutral', 'happy', 'surprised', 'worried', 'thinking'];
  * A pose's folder: its words, its versions, the one in use and the layers it
  * has (see versions.mjs), with what each weighs in a theme.
  */
-/** The pose and expression a version was drawn with, or null if it didn't keep them. */
+/** The pose, expression and clothes a version was drawn with, or null if it didn't keep them. */
 function wordsOf(dir) {
   try {
-    const { pose, expression } = JSON.parse(readFileSync(join(dir, 'words.json'), 'utf8'));
-    return { pose: pose ?? '', expression: expression ?? '' };
+    const { pose, expression, clothes } = JSON.parse(readFileSync(join(dir, 'words.json'), 'utf8'));
+    return { pose: pose ?? '', expression: expression ?? '', clothes: clothes ?? '' };
   } catch {
     return null;
   }
@@ -75,6 +76,8 @@ function describe(path) {
     talk: Object.keys(talkFiles).length,
     pose: read(join(path, 'pose.txt')),
     expression: read(join(path, 'expression.txt')),
+    // What she wears: her usual clothes, or a pose's own, which take their place
+    clothes: read(join(path, 'clothes.txt')),
     inUse: n,
     // Each with the room it leaves around her (margins.py): none at the top or the bottom, she was cut
     versions: versionsOf(path).map((v) => {
@@ -436,7 +439,7 @@ const json = (res, data, code = 200) => {
 };
 
 /** Saves what a character looks like; a new one gets her folder. */
-function saveCharacter({ id: given, name, description, look, pose, gender, fresh }) {
+function saveCharacter({ id: given, name, description, look, pose, clothes, gender, fresh }) {
   let id = slug(given || name || '');
   if (!id) throw new Error('Give her a name.');
   // A new one never takes the folder of another with the same name
@@ -450,12 +453,13 @@ function saveCharacter({ id: given, name, description, look, pose, gender, fresh
   writeFileSync(join(folder, 'description.txt'), description.trim());
   writeFileSync(join(folder, 'expression.txt'), (look ?? '').trim());
   writeFileSync(join(folder, 'pose.txt'), (pose ?? '').trim());
+  if (clothes != null) writeFileSync(join(folder, 'clothes.txt'), String(clothes).trim());
   if (gender) writeFileSync(join(folder, 'gender.txt'), gender === 'boy' ? 'boy' : 'girl');
   return id;
 }
 
 /** Saves another pose of a character's (made if new); returns its id. */
-function savePose({ character, id: given, name, pose, expression }) {
+function savePose({ character, id: given, name, pose, expression, clothes }) {
   if (!/^[a-z0-9-]+$/.test(character ?? '') || !existsSync(join(people, character))) throw new Error('Save the character first.');
   const id = slug(given || name || '');
   if (!id || id === 'main') throw new Error('Give the pose another name.');
@@ -463,6 +467,7 @@ function savePose({ character, id: given, name, pose, expression }) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'pose.txt'), String(pose ?? '').trim());
   if (expression != null) writeFileSync(join(folder, 'expression.txt'), String(expression).trim());
+  if (clothes != null) writeFileSync(join(folder, 'clothes.txt'), String(clothes).trim());
   return id;
 }
 
@@ -546,6 +551,16 @@ async function api(req, res, path) {
   if (path === '/api/tags') {
     const q = new URL(req.url, 'http://localhost').searchParams;
     return json(res, suggest(q.get('q') ?? '', 12, q.get('kind') ?? ''));
+  }
+  // What a character Danbooru knows can wear, and a picture of each (outfits.mjs)
+  if (path === '/api/outfits') {
+    return json(res, await outfitsOf(new URL(req.url, 'http://localhost').searchParams.get('tag') ?? ''));
+  }
+  if (path === '/api/outfit-pic') {
+    const pic = await outfitPic(new URL(req.url, 'http://localhost').searchParams.get('tags') ?? '');
+    if (!pic) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': pic.type, 'Cache-Control': 'max-age=86400' });
+    return res.end(pic.bytes);
   }
   if (path === '/api/css' && req.method === 'POST') {
     const b = await body(req);

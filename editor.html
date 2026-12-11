@@ -48,8 +48,8 @@
   .box-head { padding: 11px 14px 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
   .in { padding: 2px 14px 14px; display: grid; gap: 10px; }
   .box > .in { padding-top: 10px; }
-  label.f { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
-  label.f em { font-style: normal; color: var(--ink-3); font-size: 11.5px; }
+  label.f, div.f { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+  label.f em, div.f em { font-style: normal; color: var(--ink-3); font-size: 11.5px; }
   input[type=text], textarea, select { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
     padding: 7px 9px; font: inherit; }
   textarea { resize: vertical; min-height: 64px; }
@@ -85,6 +85,7 @@
   .checks { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--ink-2); }
   .checks label { display: flex; gap: 5px; align-items: center; }
   .tick { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+  .tick.off { opacity: .5; }
   .saved { background: color-mix(in srgb, var(--good) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
     border-radius: 8px; padding: 9px 10px; font-size: 12.5px; }
   .saved code { user-select: all; color: var(--ink); word-break: break-all; }
@@ -405,6 +406,24 @@
   .zoom .said { background: var(--card); border: 1px solid var(--line); color: var(--ink); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; cursor: default; font-size: 13px; }
   .zoom .said b { font-weight: 600; }
   .zoom .said p { margin: 0; color: var(--ink-2); }
+  .clothes-row { display: flex; gap: 6px; }
+  .clothes-row input { flex: 1; min-width: 0; }
+  /* Her outfits from Danbooru: a picture of each, and the clothes she is often drawn in */
+  .outfits { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .outfits .row > input { flex: 1; }
+  .outfit-group { font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); margin: 4px 0 6px; }
+  .outfit-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .outfit-card { display: grid; gap: 3px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+  .outfit-card:hover { border-color: var(--ink-3); }
+  .outfit-card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .outfit-card .ph { aspect-ratio: 3 / 4; background: var(--card-2); }
+  .outfit-card .ph img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .outfit-card b { font-size: 11.5px; font-weight: 600; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .outfit-card span { font-size: 10.5px; color: var(--ink-3); padding: 0 6px 5px; }
+  .outfit-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .outfit-chips button { font-size: 12px; padding: 4px 9px; border-radius: 999px; }
+  .outfit-chips button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+  .outfit-chips small { color: var(--ink-3); }
   .back { display: grid; gap: 6px; }
   .back .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--ink-3); }
   .back .row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -616,6 +635,14 @@
                   <input type="text" id="s-pose" placeholder="standing"></label>
                 <label class="f">Expression <em id="s-look-hint">the face in this pose.</em>
                   <input type="text" id="s-look" placeholder="closed mouth, calm"></label>
+                <div class="f"><label for="s-clothes"><span id="s-clothes-name">Clothes</span> <em id="s-clothes-hint"></em></label>
+                  <div class="clothes-row"><input type="text" id="s-clothes">
+                    <button class="none" id="s-find" aria-expanded="false" title="Her outfits, cosplays and the clothes she is often drawn in, from Danbooru: no need to know the tags">Her outfits…</button></div></div>
+                <!-- What she can wear, from Danbooru: choosing one writes it in Clothes -->
+                <div class="outfits" id="s-outfits" hidden>
+                  <div class="row"><input type="text" id="s-outfit-tag" title="Her tag on Danbooru: another one shows what that one wears"><button class="none" id="s-outfit-go">Look</button></div>
+                  <div id="s-outfit-list"></div>
+                </div>
                 <div class="back" id="s-back"></div>
                 <p class="note">Used the next time you draw versions: the existing ones don’t change.</p>
               </div>
@@ -1140,7 +1167,7 @@ function showWizardStep() {
     main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
       <div><p class="spin">${esc(wiz.doing || 'Making its faces')}</p><p class="note">Its figure without background, five faces, the blink and the talking mouth${$('w-poses').checked ? '; then, one version of each pose' : ''}.</p></div></div>`;
   } else {
-    main.innerHTML = `<div class="pics-head"><h2>${esc(c.name)}</h2><span class="note">Its poses: on its sheet you can draw more versions of each and add or remove their animation.</span></div>${galleryHtml(c, '', false)}`;
+    main.innerHTML = `<div class="pics-head"><h2>${esc(c.name)}</h2><span class="note">Its poses. Press one to see it big on its sheet: there you change its words or clothes, draw more versions and add or remove their animation.</span></div>${galleryHtml(c, '', false)}`;
   }
 }
 
@@ -1165,10 +1192,12 @@ async function drawCandidates(seed) {
   const fresh = !wiz.id;
   let description;
   let look = '';
+  let clothes;
   if (wiz.mode === 'known') {
     if (!wiz.known) return void ($('w-note').textContent = 'Search for the name and pick it from the list.');
-    const clothes = $('w-clothes').value.trim().replace(/,\s*$/, '');
-    description = wiz.known.tag.replace(/([()])/g, '\\$1') + (clothes ? `, ${clothes}` : '');
+    // Her clothes apart from her tag: her usual ones, which a pose can change
+    clothes = $('w-clothes').value.trim().replace(/,\s*$/, '');
+    description = wiz.known.tag.replace(/([()])/g, '\\$1');
   } else {
     description = $('w-desc').value.trim();
     look = $('w-look').value.trim();
@@ -1189,7 +1218,7 @@ async function drawCandidates(seed) {
   }
   $('w-note').textContent = '';
   try {
-    const out = await post('/api/character', { id: wiz.id || undefined, name, description, look, pose: '', gender: wiz.gender, fresh });
+    const out = await post('/api/character', { id: wiz.id || undefined, name, description, look, pose: '', clothes, gender: wiz.gender, fresh });
     wiz.id = out.id;
     setHash(`#/new/${out.id}`);
     const model = $('w-model').value;
@@ -1205,6 +1234,13 @@ $('w-draw').onclick = () => drawCandidates();
 $('w-again').onclick = () => drawCandidates(Math.floor(Math.random() * 2 ** 31));
 $('w-back').onclick = () => { wiz.step = 1; showWizardStep(); };
 $('w-main').onclick = async (e) => {
+  // Ready: a pose opens on her sheet, big, to change its words or draw it again
+  const card = e.target.closest('[data-pose]');
+  if (card && wiz.id) {
+    openPose = card.dataset.pose;
+    location.hash = `#/character/${wiz.id}/poses`;
+    return;
+  }
   const b = e.target.closest('#w-cands button');
   if (!b || running || !canGenerate($('w-note'))) return;
   wiz.pick = b.dataset.n;
@@ -1248,6 +1284,7 @@ $('w-another').onclick = () => { wiz.id = ''; location.hash = '#/new'; };
 // blink and her mouth, as a theme moves them), its versions and its layers.
 
 const sheet = { id: '', pose: 'main', face: 'neutral', blink: true, talk: false, adding: false };
+let openPose = ''; // the pose to show when her sheet opens next
 
 const poseName = (pose) => (pose === 'main' ? 'Reference' : pose);
 // A theme takes the pictures as text: a third more than the files
@@ -1300,6 +1337,8 @@ const SHEET_TABS = ['themes', 'poses'];
 function showSheet(id, tab) {
   const c = character(id);
   if (sheet.id !== id) Object.assign(sheet, { id, pose: 'main', face: 'neutral', adding: false, versKey: '' });
+  // A pose chosen elsewhere (the new character's last step) is the one shown
+  if (openPose) { sheet.pose = openPose; openPose = ''; }
   if (!c.drawn && !poseOf(c, sheet.pose)) sheet.pose = 'main';
   sheet.tab = SHEET_TABS.includes(tab) ? tab : 'themes';
   setView('char', [['Characters', '#/'], [label(c)]]);
@@ -1371,8 +1410,12 @@ function showSheetPose() {
     sheet.wordsKey = key;
     $('s-pose').value = p.pose;
     $('s-look').value = main ? c.look : p.expression;
+    $('s-clothes').value = p.clothes ?? '';
     $('s-model').value = p.model || 'turbo';
+    $('s-outfits').hidden = true;
+    $('s-find').setAttribute('aria-expanded', 'false');
   }
+  showClothes(c);
   showBack();
   $('s-look').placeholder = main ? 'closed mouth, calm' : (c.look || 'closed mouth, calm');
   $('s-look-hint').textContent = main ? 'the face in the reference; the other faces are made apart.'
@@ -1497,12 +1540,14 @@ async function saveSheet(force = false) {
     await post('/api/character', {
       id: c.id, name: $('s-name').value.trim() || c.name, description: $('s-desc').value,
       look: main ? $('s-look').value : c.look, pose: main ? $('s-pose').value : c.pose, gender,
+      clothes: main ? $('s-clothes').value : c.clothes,
     });
-    if (!main) await post('/api/pose', { character: c.id, id: sheet.pose, pose: $('s-pose').value, expression: $('s-look').value });
+    if (!main) await post('/api/pose', { character: c.id, id: sheet.pose, pose: $('s-pose').value, expression: $('s-look').value, clothes: $('s-clothes').value });
     // What is in memory, as it is now on disk
     Object.assign(c, { name: $('s-name').value.trim() || c.name, description: $('s-desc').value, gender });
     const p = poseOf(c, sheet.pose);
     p.pose = $('s-pose').value;
+    p.clothes = $('s-clothes').value;
     if (main) c.look = $('s-look').value; else p.expression = $('s-look').value;
     sheetWho(c);
     $('s-saved').textContent = 'Saved';
@@ -1512,8 +1557,9 @@ async function saveSheet(force = false) {
     $('s-saved').textContent = e.message;
   }
 }
-for (const f of ['s-name', 's-desc', 's-look', 's-pose']) $(f).addEventListener('input', saveSheetSoon);
-for (const f of ['s-look', 's-pose']) $(f).addEventListener('input', () => showBack());
+for (const f of ['s-name', 's-desc', 's-look', 's-pose', 's-clothes']) $(f).addEventListener('input', saveSheetSoon);
+for (const f of ['s-look', 's-pose', 's-clothes']) $(f).addEventListener('input', () => showBack());
+$('s-clothes').addEventListener('input', () => showClothes(character(sheet.id)));
 
 // ---- The words a version was drawn with (words.json)
 
@@ -1522,10 +1568,12 @@ function sameWords(a, b) {
   const c = character(sheet.id);
   const look = sheet.pose === 'main' ? 'closed mouth, calm' : (c.look || 'closed mouth, calm');
   const norm = (t, empty) => (t || '').split(',').map((w) => w.trim()).filter(Boolean).join(', ') || empty;
-  return norm(a.pose, 'standing') === norm(b.pose, 'standing') && norm(a.expression, look) === norm(b.expression, look);
+  // Only a pose's own clothes are kept with its versions: her usual ones, not
+  const clothes = (w) => (sheet.pose === 'main' ? '' : norm(w.clothes, ''));
+  return norm(a.pose, 'standing') === norm(b.pose, 'standing') && norm(a.expression, look) === norm(b.expression, look) && clothes(a) === clothes(b);
 }
-const fieldWords = () => ({ pose: $('s-pose').value, expression: $('s-look').value });
-const wordsText = (w) => `<b>${esc(w.pose || 'standing')}</b> · ${esc(w.expression || '(the reference’s)')}`;
+const fieldWords = () => ({ pose: $('s-pose').value, expression: $('s-look').value, clothes: $('s-clothes').value });
+const wordsText = (w) => `<b>${esc(w.pose || 'standing')}</b> · ${esc(w.expression || '(the reference’s)')}${w.clothes && sheet.pose !== 'main' ? ` · ${esc(w.clothes)}` : ''}`;
 
 /** Under her words: the ones her first version and the one in use were drawn with, when they are not these. */
 function showBack() {
@@ -1552,12 +1600,82 @@ async function backTo(n) {
   if (!v?.words) return;
   $('s-pose').value = v.words.pose === 'standing' ? '' : v.words.pose;
   $('s-look').value = v.words.expression;
+  if (sheet.pose !== 'main') $('s-clothes').value = v.words.clothes ?? '';
+  showClothes(c);
   await saveSheet(true);
   showBack();
 }
 $('s-back').onclick = (e) => {
   const b = e.target.closest('[data-words-of]');
   if (b) backTo(b.dataset.wordsOf);
+};
+
+// ---- What she wears: her usual clothes on her reference; a pose's own, which take their place
+
+const LIKE_TITLE = $('s-like-row').title;
+function showClothes(c) {
+  if (!c || c.drawn) return;
+  const main = sheet.pose === 'main';
+  const own = !main && !!$('s-clothes').value.trim();
+  $('s-clothes-name').textContent = main ? 'Usual clothes' : 'Clothes';
+  $('s-clothes-hint').textContent = main ? 'what she wears in every pose that doesn’t say otherwise.'
+    : 'empty, her usual ones. Others aren’t drawn like the reference: it would put hers back on.';
+  $('s-clothes').placeholder = main ? 'as her looks say' : (c.clothes || 'her usual ones');
+  // Drawn again beside her reference, a pose takes its clothes: not in clothes of its own
+  $('s-like').disabled = own;
+  $('s-like-row').classList.toggle('off', own);
+  $('s-like-row').title = own ? 'In clothes of its own, it is drawn from its words alone: beside her reference it would get her usual clothes back.' : LIKE_TITLE;
+}
+
+// ---- Her outfits, from Danbooru (outfits.mjs): choosing one writes it in her clothes
+
+/** Her tag on Danbooru: the first words of her description, for one made by name. */
+const herTag = (c) => (c?.description ?? '').split(',')[0].trim();
+
+async function showOutfits(tag) {
+  const list = $('s-outfit-list');
+  list.dataset.for = sheet.id;
+  $('s-outfit-tag').value = tag;
+  if (!tag) { list.innerHTML = '<p class="note">Write her tag on Danbooru above: a character it knows, as in her looks.</p>'; return; }
+  list.innerHTML = '<p class="note">Asking Danbooru…</p>';
+  let o;
+  try {
+    o = await (await fetch(`/api/outfits?tag=${encodeURIComponent(tag)}`)).json();
+  } catch (e) { o = { own: [], cosplays: [], often: [], note: e.message }; }
+  if ($('s-outfit-tag').value !== tag) return;
+  const now = $('s-clothes').value.trim();
+  const count = (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'picture' : 'pictures'}`;
+  const card = (x) => `<button class="outfit-card" data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${esc(x.clothes)}">
+      <div class="ph">${x.pic ? `<img src="/api/outfit-pic?tags=${encodeURIComponent(x.pic)}" alt="" loading="lazy">` : ''}</div>
+      <b>${esc(x.label)}</b><span>${count(x.posts)}</span></button>`;
+  const chip = (x) => `<button data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${count(x.posts)}">${esc(x.label)} <small>${x.posts.toLocaleString('en-GB')}</small></button>`;
+  const parts = [];
+  if (o.own?.length) parts.push(`<div class="outfit-group">Her outfits</div><div class="outfit-cards">${o.own.map(card).join('')}</div>`);
+  if (o.cosplays?.length) parts.push(`<div class="outfit-group">Her cosplays</div><div class="outfit-cards">${o.cosplays.map(card).join('')}</div>`);
+  if (o.often?.length) parts.push(`<div class="outfit-group">Often drawn in</div><div class="outfit-chips">${o.often.map(chip).join('')}</div>`);
+  list.innerHTML = (parts.join('') || '<p class="note">Nothing found: is that her tag on Danbooru?</p>')
+    + (o.note ? `<p class="note warn">${esc(o.note)}</p>` : '')
+    + '<p class="note">The more pictures, the better the model knows it. The pictures are Danbooru’s, rated general.</p>';
+}
+
+$('s-find').onclick = () => {
+  const open = $('s-outfits').hidden;
+  $('s-outfits').hidden = !open;
+  $('s-find').setAttribute('aria-expanded', String(open));
+  if (open && $('s-outfit-list').dataset.for !== sheet.id) showOutfits(herTag(character(sheet.id)));
+};
+$('s-outfit-go').onclick = () => showOutfits($('s-outfit-tag').value.trim());
+$('s-outfit-tag').onkeydown = (e) => { if (e.key === 'Enter') showOutfits($('s-outfit-tag').value.trim()); };
+// A picture Danbooru hasn't got leaves its place empty
+$('s-outfit-list').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+$('s-outfit-list').onclick = (e) => {
+  const b = e.target.closest('[data-clothes]');
+  if (!b) return;
+  $('s-clothes').value = b.dataset.clothes;
+  $('s-outfit-list').querySelectorAll('[data-clothes]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  showClothes(character(sheet.id));
+  showBack();
+  saveSheetSoon();
 };
 document.querySelectorAll('[data-sgender]').forEach((b) => b.onclick = () => {
   document.querySelectorAll('[data-sgender]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));

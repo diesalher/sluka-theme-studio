@@ -64,3 +64,6 @@ export function suggest(query, max = 12, kind = '') {
 }
 
 export const haveTags = () => existsSync(file);
+
+/** All of them, most used first: { name (with spaces), kind, posts, aliases }. */
+export const allTags = () => load();

@@ -139,6 +139,16 @@ called happy when she is happy…).
 In the editor, Home shows the characters; each one's page has two tabs, her
 themes and her poses (each with its words, animation and versions).
 
+Each pose can wear something else: its Clothes take the place of her usual
+ones (the reference's "Usual clothes", `clothes.txt`), and it is drawn from
+its words alone, since drawing it again beside her reference would put her
+usual clothes back on. "Her outfits…" shows, for a character Danbooru knows,
+her own outfits, her cosplays and the clothes she is often drawn in, each
+with how many pictures it has (the more, the better the model knows it) and
+one of them, rated general: choosing one writes it in Clothes. It asks
+Danbooru (only her tag goes there); offline, only her outfits in
+`danbooru.csv` are shown.
+
 "+ New theme" (on Home, or on a character's Themes tab) makes one step by
 step: its character, its colours (hers, dark or light, or plain), her style
 and side, then her moments and a name, with the preview showing it as it is.
@@ -166,6 +176,7 @@ Settings → Appearance → Load a CSS file…, and pick it from `out/`.
 | `lines.mjs` | what the character says and the face she makes in each situation |
 | `novel.src.css`, `body*.src.css` | the theme's stylesheet, before the colours and pictures go in |
 | `tags.mjs` | Danbooru tag suggestions |
+| `outfits.mjs` | a known character's outfits, cosplays and usual clothes, asked for on Danbooru |
 | `*.py` | picture steps run with the Python above (AVIF encoding, margins, eyes, mouth) |
 | `paths.mjs` | where data and output live |
 | `examples/` | what `data/` starts with: a drawn character and a theme |

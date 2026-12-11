@@ -145,7 +145,9 @@ its words alone, since drawing it again beside her reference would put her
 usual clothes back on. "Her outfits…" shows, for a character Danbooru knows,
 her own outfits, her cosplays and the clothes she is often drawn in, each
 with how many pictures it has (the more, the better the model knows it) and
-one of them, rated general: choosing one writes it in Clothes. It asks
+one of them, rated general: choosing one writes it in Clothes. A new
+character found by name shows the same beside its first step, for her
+usual clothes. It asks
 Danbooru (only her tag goes there); offline, only her outfits in
 `danbooru.csv` are shown.
 

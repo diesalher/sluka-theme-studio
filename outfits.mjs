@@ -37,8 +37,14 @@ const prompt = (t) => t.replace(/_/g, ' ').replace(/([()])/g, '\\$1');
  * posts, clothes (what the pose's field takes), pic (the tags for its
  * picture, if it has one) }. Offline, only her own from danbooru.csv.
  */
-export async function outfitsOf(query) {
+const asked = new Map(); // tag → its outfits, once per run of the editor (Danbooru's answer changes slowly)
+export function outfitsOf(query) {
   const tag = under(query.split(',')[0] ?? '');
+  if (!asked.has(tag)) asked.set(tag, lookFor(tag).then((o) => { if (!o.online) asked.delete(tag); return o; }));
+  return asked.get(tag);
+}
+
+async function lookFor(tag) {
   if (!tag) return { tag, own: [], cosplays: [], often: [], online: false, note: 'No tag to look for.' };
   // Her name and what tells her from others of that name: maomao_(kusuriya_no_hitorigoto)
   const [, base, qual = ''] = tag.match(/^(.*?)(_\([^()]*\))?$/);

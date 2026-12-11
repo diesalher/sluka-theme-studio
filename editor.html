@@ -420,6 +420,10 @@
   .outfit-card .ph img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
   .outfit-card b { font-size: 11.5px; font-weight: 600; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .outfit-card span { font-size: 10.5px; color: var(--ink-3); padding: 0 6px 5px; }
+  .outfits.wide { border: 0; background: none; padding: 0; }
+  .outfits.wide .outfit-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .outfits.wide .outfit-card b { font-size: 13px; padding: 2px 8px 0; }
+  .outfits.wide .outfit-card span { font-size: 11.5px; padding: 0 8px 7px; }
   .outfit-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .outfit-chips button { font-size: 12px; padding: 4px 9px; border-radius: 999px; }
   .outfit-chips button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
@@ -537,7 +541,7 @@
         <label class="f">Name<input type="text" id="w-name"></label>
         <div class="row"><span class="note none">Is a</span><span></span>
           <div class="seg none"><button data-gender="girl">Girl</button><button data-gender="boy">Boy</button></div></div>
-        <label class="f" id="w-clothes-row">Clothes <em>optional: if the candidates don’t wear their own (school uniform…)</em>
+        <label class="f" id="w-clothes-row">Clothes <em>optional: what she usually wears. Empty, what the model draws her in.</em>
           <input type="text" id="w-clothes"></label>
         <div id="w-invented" class="in" style="padding:0">
           <label class="f">Looks <em>Danbooru tags or sentences. No expression or pose.</em>
@@ -1125,7 +1129,7 @@ function showWizard(id) {
     $('w-desc').value = c?.description ?? '';
     $('w-look').value = c?.look ?? '';
     $('w-search').value = '';
-    $('w-clothes').value = '';
+    $('w-clothes').value = c?.clothes ?? '';
     $('w-note').textContent = '';
     $('w-log').textContent = '';
   }
@@ -1145,7 +1149,7 @@ function showWizardStep() {
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === wiz.mode)));
   document.querySelectorAll('[data-gender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gender === wiz.gender)));
   $('w-known').hidden = wiz.mode !== 'known';
-  $('w-clothes-row').hidden = wiz.mode !== 'known';
+  $('w-clothes-row').hidden = wiz.mode !== 'known' && !c?.clothes;
   $('w-invented').hidden = wiz.mode !== 'invented';
   if (wiz.known) {
     $('w-tag').hidden = false;
@@ -1155,7 +1159,11 @@ function showWizardStep() {
   showStatus(state.status);
 
   const main = $('w-main');
-  if (wiz.step === 1) {
+  if (wiz.step === 1 && !running && wiz.mode === 'known' && wiz.known) {
+    // One known by name: what she can wear, to choose her usual clothes from
+    main.innerHTML = `<div class="pics-head"><h2>What she wears</h2><span class="note">Optional: press one and it goes in Clothes, on the left. Her poses can wear others later, from her sheet.</span></div>`;
+    main.append(wizOutfitList);
+  } else if (wiz.step === 1) {
     main.innerHTML = running
       ? `<div class="empty"><b class="spin">Drawing four candidates</b><span>${DRAW_TIME[$('w-model').value] || ''}</span></div>`
       : `<div class="empty"><b>Tell me who</b><span>Search for one the model knows by name, or describe one yourself. Its four candidates show up here, large, to choose from.</span></div>`;
@@ -1179,7 +1187,12 @@ function chooseKnown(t) {
   $('w-search').value = t.tag;
   if (!$('w-name').value.trim() || !wiz.id) $('w-name').value = nameOf(t.tag);
   showWizardStep();
+  if (wizOutfits.asked !== t.tag) wizOutfits.show(t.tag);
 }
+// Her outfits, cosplays and usual clothes, beside the steps once she is chosen by name: kept
+// while the big pane shows something else, so it isn't asked for again
+const wizOutfitList = Object.assign(document.createElement('div'), { className: 'outfits wide' });
+const wizOutfits = outfitFinder({ list: wizOutfitList, field: $('w-clothes'), none: () => 'As the model knows her' });
 
 function wizardFail(e, step) {
   wiz.step = step;
@@ -1201,6 +1214,8 @@ async function drawCandidates(seed) {
   } else {
     description = $('w-desc').value.trim();
     look = $('w-look').value.trim();
+    // One made by name, back to it: her clothes are still apart
+    if (!$('w-clothes-row').hidden) clothes = $('w-clothes').value.trim().replace(/,\s*$/, '');
     if (!description) return void ($('w-note').textContent = 'Describe how it looks.');
   }
   // A wrong guess costs a minute of GPU: a boy without 1boy comes out as a girl
@@ -1627,55 +1642,75 @@ function showClothes(c) {
   $('s-like-row').title = own ? 'In clothes of its own, it is drawn from its words alone: beside her reference it would get her usual clothes back.' : LIKE_TITLE;
 }
 
-// ---- Her outfits, from Danbooru (outfits.mjs): choosing one writes it in her clothes
+// ---- Her outfits, from Danbooru (outfits.mjs): choosing one writes it in her clothes.
+// The same on her sheet (a pose's clothes) and when she is made (her usual ones).
 
 /** Her tag on Danbooru: the first words of her description, for one made by name. */
 const herTag = (c) => (c?.description ?? '').split(',')[0].trim();
 
-async function showOutfits(tag) {
-  const list = $('s-outfit-list');
-  list.dataset.for = sheet.id;
-  $('s-outfit-tag').value = tag;
-  if (!tag) { list.innerHTML = '<p class="note">Write her tag on Danbooru above: a character it knows, as in her looks.</p>'; return; }
-  list.innerHTML = '<p class="note">Asking Danbooru…</p>';
-  let o;
-  try {
-    o = await (await fetch(`/api/outfits?tag=${encodeURIComponent(tag)}`)).json();
-  } catch (e) { o = { own: [], cosplays: [], often: [], note: e.message }; }
-  if ($('s-outfit-tag').value !== tag) return;
-  const now = $('s-clothes').value.trim();
+/**
+ * A place to choose her clothes from: `list` shows them, `field` takes the
+ * one chosen, `tag` (if any) is the tag looked for, to look for another;
+ * `none` names the empty choice, `pick` runs after one is chosen.
+ */
+function outfitFinder({ list, field, tag, none, pick }) {
+  let asked = '';
   const count = (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'picture' : 'pictures'}`;
-  const card = (x) => `<button class="outfit-card" data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${esc(x.clothes)}">
-      <div class="ph">${x.pic ? `<img src="/api/outfit-pic?tags=${encodeURIComponent(x.pic)}" alt="" loading="lazy">` : ''}</div>
-      <b>${esc(x.label)}</b><span>${count(x.posts)}</span></button>`;
-  const chip = (x) => `<button data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${count(x.posts)}">${esc(x.label)} <small>${x.posts.toLocaleString('en-GB')}</small></button>`;
-  const parts = [];
-  if (o.own?.length) parts.push(`<div class="outfit-group">Her outfits</div><div class="outfit-cards">${o.own.map(card).join('')}</div>`);
-  if (o.cosplays?.length) parts.push(`<div class="outfit-group">Her cosplays</div><div class="outfit-cards">${o.cosplays.map(card).join('')}</div>`);
-  if (o.often?.length) parts.push(`<div class="outfit-group">Often drawn in</div><div class="outfit-chips">${o.often.map(chip).join('')}</div>`);
-  list.innerHTML = (parts.join('') || '<p class="note">Nothing found: is that her tag on Danbooru?</p>')
-    + (o.note ? `<p class="note warn">${esc(o.note)}</p>` : '')
-    + '<p class="note">The more pictures, the better the model knows it. The pictures are Danbooru’s, rated general.</p>';
+  async function show(t) {
+    asked = t;
+    if (tag) tag.value = t;
+    if (!t) { list.innerHTML = '<p class="note">Write her tag on Danbooru: a character it knows.</p>'; return; }
+    list.innerHTML = '<p class="note">Asking Danbooru what she wears…</p>';
+    let o;
+    try {
+      o = await (await fetch(`/api/outfits?tag=${encodeURIComponent(t)}`)).json();
+    } catch (e) { o = { own: [], cosplays: [], often: [], note: e.message }; }
+    if (asked !== t) return;
+    const now = field.value.trim();
+    const card = (x) => `<button class="outfit-card" data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${esc(x.clothes)}">
+        <div class="ph">${x.pic ? `<img src="/api/outfit-pic?tags=${encodeURIComponent(x.pic)}" alt="" loading="lazy">` : ''}</div>
+        <b>${esc(x.label)}</b><span>${count(x.posts)}</span></button>`;
+    const chip = (x) => `<button data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${count(x.posts)}">${esc(x.label)} <small>${x.posts.toLocaleString('en-GB')}</small></button>`;
+    const parts = [`<div class="outfit-chips"><button data-clothes="" aria-pressed="${!now}">${esc(none())}</button></div>`];
+    if (o.own?.length) parts.push(`<div class="outfit-group">Her outfits</div><div class="outfit-cards">${o.own.map(card).join('')}</div>`);
+    if (o.cosplays?.length) parts.push(`<div class="outfit-group">Her cosplays</div><div class="outfit-cards">${o.cosplays.map(card).join('')}</div>`);
+    if (o.often?.length) parts.push(`<div class="outfit-group">Often drawn in</div><div class="outfit-chips">${o.often.map(chip).join('')}</div>`);
+    list.innerHTML = parts.join('')
+      + (parts.length > 1 ? '' : '<p class="note">Danbooru has nothing more for her: is that her tag?</p>')
+      + (o.note ? `<p class="note warn">${esc(o.note)}</p>` : '')
+      + '<p class="note">The more pictures, the better the model knows it. The pictures are Danbooru’s, rated general.</p>';
+  }
+  // A picture Danbooru hasn't got leaves its place empty
+  list.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-clothes]');
+    if (!b) return;
+    field.value = b.dataset.clothes;
+    list.querySelectorAll('[data-clothes]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pick?.();
+  });
+  // The field written by hand: the choice that matches it, if any
+  field.addEventListener('input', () => list.querySelectorAll('[data-clothes]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.clothes === field.value.trim()))));
+  if (tag) {
+    tag.addEventListener('keydown', (e) => { if (e.key === 'Enter') show(tag.value.trim()); });
+    tag.nextElementSibling?.addEventListener('click', () => show(tag.value.trim()));
+  }
+  return { show, get asked() { return asked; } };
 }
 
+// On her sheet: the pose's clothes, or her usual ones on her reference
+const sheetOutfits = outfitFinder({
+  list: $('s-outfit-list'), field: $('s-clothes'), tag: $('s-outfit-tag'),
+  none: () => (sheet.pose === 'main' ? 'As her looks say' : 'Her usual clothes'),
+  pick: () => { showClothes(character(sheet.id)); showBack(); saveSheetSoon(); },
+});
 $('s-find').onclick = () => {
   const open = $('s-outfits').hidden;
   $('s-outfits').hidden = !open;
   $('s-find').setAttribute('aria-expanded', String(open));
-  if (open && $('s-outfit-list').dataset.for !== sheet.id) showOutfits(herTag(character(sheet.id)));
-};
-$('s-outfit-go').onclick = () => showOutfits($('s-outfit-tag').value.trim());
-$('s-outfit-tag').onkeydown = (e) => { if (e.key === 'Enter') showOutfits($('s-outfit-tag').value.trim()); };
-// A picture Danbooru hasn't got leaves its place empty
-$('s-outfit-list').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
-$('s-outfit-list').onclick = (e) => {
-  const b = e.target.closest('[data-clothes]');
-  if (!b) return;
-  $('s-clothes').value = b.dataset.clothes;
-  $('s-outfit-list').querySelectorAll('[data-clothes]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  showClothes(character(sheet.id));
-  showBack();
-  saveSheetSoon();
+  // Each pose's own: what it wears now is the one marked
+  if (open) sheetOutfits.show($('s-outfit-tag').dataset.for === sheet.id ? $('s-outfit-tag').value.trim() : herTag(character(sheet.id)));
+  $('s-outfit-tag').dataset.for = sheet.id;
 };
 document.querySelectorAll('[data-sgender]').forEach((b) => b.onclick = () => {
   document.querySelectorAll('[data-sgender]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));

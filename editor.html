@@ -268,6 +268,26 @@
   .strip button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
   #strip-more { width: auto; padding: 4px 6px; font-size: 12.5px; }
   #strip-more.on { border-color: var(--accent); color: var(--accent); }
+  .theme-main { position: relative; }
+  /* Her at this moment: her poses to choose from, over the preview by where she was clicked */
+  .pick { position: fixed; z-index: 15; width: 360px; max-width: calc(100vw - 24px); display: grid; gap: 10px; padding: 12px 14px 14px;
+    background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 40px rgb(0 0 0 / 50%); }
+  .pick[hidden] { display: none; }
+  .pick-top { display: flex; align-items: center; gap: 8px; }
+  .pick-top b { flex: 1; font-size: 14px; }
+  .pick-top button { padding: 2px 8px; }
+  .pick .seg button { padding: 5px 8px; font-size: 12.5px; }
+  .pick-poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; }
+  .pick-poses button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 6px 4px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--line); font-size: 11.5px; color: var(--ink-2); }
+  .pick-poses button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  .pick-poses .fig.whole { height: 110px; border-radius: 8px; }
+  .pick-poses b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-poses small { color: var(--ink-3); font-size: 10.5px; }
+  .pick-poses .draw { align-content: center; border-style: dashed; border-color: var(--ink-3); }
+  .pick-face { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pick-face .seg button[disabled] { opacity: .4; }
+  .pick .note { margin: 0; }
   .size { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
   .meter { width: 120px; height: 6px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--good); transition: width .3s, background .3s; }
@@ -656,9 +676,18 @@
       <span class="strip" id="strip"></span>
       <select id="strip-more" title="Every moment of the popup"></select>
       <button id="reopen" title="As when Sluka opens the popup">Reopen</button>
+      <span class="lbl" id="pick-hint">Click her to change her</span>
       <div class="size"><span id="kb"></span><div class="meter"><i id="meter"></i></div></div>
     </div>
     <iframe id="view" src="/preview.html"></iframe>
+    <!-- Her at the moment shown: which pose and face, here or every time she makes that face -->
+    <div class="pick" id="pick" hidden role="dialog" aria-labelledby="pick-title">
+      <div class="pick-top"><b id="pick-title"></b><button class="none" id="pick-close" title="Close (Esc)">✕</button></div>
+      <div class="seg wide" id="pick-scope"><button data-scope="face"></button><button data-scope="one">Only at this moment</button></div>
+      <div class="pick-poses" id="pick-poses"></div>
+      <div class="pick-face"><span class="lbl">Face</span><span class="seg" id="pick-face"></span></div>
+      <p class="note" id="pick-note"></p>
+    </div>
   </main>
 </section>
 
@@ -1752,6 +1781,8 @@ function showTheme(id, forChar, copy) {
   showSituations();
   showDirty();
   refresh();
+  $('pick').hidden = true;
+  pickScope = 'face';
   showSit('');
   // A new one takes her colours, as long as it is still the one open
   if (who?.standing) {
@@ -1774,6 +1805,7 @@ function showWho() {
   $('layout-kind').textContent = c?.standing ? '' : 'only for full-figure characters';
   $('layout-sec').toggleAttribute('data-off', !c?.standing);
   $('from-art').disabled = !c?.standing;
+  $('pick-hint').hidden = !c?.standing || !!c.drawn;
 }
 
 $('theme-name').oninput = () => { theme.name = $('theme-name').value; showDirty(); };
@@ -2014,7 +2046,7 @@ function applyCss(css) {
   style.textContent = css;
 }
 
-$('view').onload = () => { if (theme) refresh(); showSit(shownSit); };
+$('view').onload = () => { if (theme) refresh(); showSit(shownSit); hookPreview(); };
 
 let shownPose = ''; // the pose shown by a situation's ▶, '' for none forced
 
@@ -2047,6 +2079,7 @@ function showSit(id) {
   const preview = d.getElementById('preview');
   if (preview) { preview.checked = id === 'preview'; preview.dispatchEvent(new Event('change')); }
   const s = state.situations.find((x) => x.id === id);
+  if (!$('pick').hidden) { if (s) showPick(); else $('pick').hidden = true; }
   if (!s) { panel.style.removeProperty('--n-say'); return setFace('', ''); }
   const mine = moments()[id] ?? {};
   panel.style.setProperty('--n-say', s.say ? JSON.stringify(s.say) : 'none');
@@ -2054,6 +2087,123 @@ function showSit(id) {
 }
 $('strip').onclick = (e) => { const b = e.target.closest('[data-sit-show]'); if (b) showSit(b.dataset.sitShow); };
 $('strip-more').onchange = () => showSit($('strip-more').value);
+
+// ---- Clicking her on the preview: her pose and face at the moment shown
+
+/** A moment by its plain name: the strip's, or the list's. */
+function sitName(id) {
+  const name = STRIP.find(([x]) => x === id)?.[1] ?? state.situations.find((s) => s.id === id)?.label ?? id;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** The face she makes at a moment in this theme: its choice, or the usual one ('' for none). */
+const faceAt = (id) => moments()[id]?.face || state.situations.find((s) => s.id === id)?.face || '';
+/** The moments where she makes a face, in this theme. */
+const momentsWith = (face) => state.situations.filter((s) => face && faceAt(s.id) === face).map((s) => s.id);
+/** The poses the theme uses, but `except` the moments given. */
+const posesUsed = (except = []) => new Set(Object.entries(moments()).filter(([k, v]) => v.pose && !except.includes(k)).map(([, v]) => v.pose));
+
+let pickScope = 'face';
+
+/** Where she is drawn on the preview, in its own coordinates: her box, as the theme's CSS lays it out. */
+function herBox(d) {
+  const panel = d.querySelector('.panel:not([data-small])');
+  if (!panel) return null;
+  const cs = d.defaultView.getComputedStyle(panel, '::before');
+  if (cs.content === 'none' || cs.backgroundImage === 'none') return null;
+  const r = panel.getBoundingClientRect();
+  const px = (v) => parseFloat(v) || 0;
+  const left = r.left + panel.clientLeft + px(cs.left);
+  const top = r.top + panel.clientTop + px(cs.top);
+  return { left, top, right: left + px(cs.width), bottom: top + px(cs.height) };
+}
+
+/** On the preview, the pointer over her says she can be clicked, and a click opens the chooser. */
+function hookPreview() {
+  const d = doc();
+  if (!d || d.studioHooked) return;
+  d.studioHooked = true;
+  const onHer = (e) => {
+    if (view !== 'theme' || !current() || current().drawn || !current().standing) return false;
+    if (e.target.closest?.('button, a, input, select, label, summary, textarea')) return false;
+    const b = herBox(d);
+    return !!b && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+  };
+  d.addEventListener('mousemove', (e) => { d.documentElement.style.cursor = onHer(e) ? 'pointer' : ''; });
+  d.addEventListener('click', (e) => {
+    if (!onHer(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // Live has no moment of its own: as the popup opens
+    if (!shownSit) showSit('open');
+    const f = $('view').getBoundingClientRect();
+    showPick(f.left + e.clientX, f.top + e.clientY);
+  }, true);
+  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('pick').hidden = true; });
+}
+
+/** The chooser for the moment shown, by (x, y) on the page if given, else where it is. */
+function showPick(x, y) {
+  const c = current();
+  const id = shownSit;
+  if (!c || !id) return;
+  const mine = moments()[id] ?? {};
+  const pose = mine.pose && madePoses().includes(mine.pose) ? mine.pose : 'main';
+  const face = faceAt(id);
+  const shownFace = face || 'neutral';
+  const same = momentsWith(face);
+  const scope = same.length > 1 ? pickScope : 'one';
+  $('pick-title').textContent = `At “${sitName(id)}”`;
+  const faceBtn = document.querySelector('[data-scope=face]');
+  faceBtn.textContent = face ? `Every time she is ${FACE_NAMES[face].toLowerCase()} (${same.length})` : 'Every time she is like this';
+  faceBtn.disabled = same.length < 2;
+  document.querySelectorAll('[data-scope]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === scope)));
+  // What each pose would add: nothing if the theme already shows it somewhere else
+  const others = posesUsed(scope === 'face' ? same : [id]);
+  $('pick-poses').innerHTML = ['main', ...madePoses()].map((p) => {
+    const kb = p === 'main' || others.has(p) ? '' : `+${Math.round(poseBytes(poseOf(c, p)) * 4 / 3 / 1024)} KB`;
+    return `<button data-pick-pose="${p}" aria-pressed="${p === pose}" title="${p === 'main' ? 'Her reference pose' : esc(p)}">${figure(c, p, ownFace(c, p) ? 'neutral' : shownFace, 'whole')}
+      <b>${p === 'main' ? 'Reference' : esc(p)}</b><small>${p === pose ? 'now' : p === 'main' ? '&nbsp;' : kb || 'in the theme'}</small></button>`;
+  }).join('') + `<button class="draw" data-pick-draw title="Her poses, on her page: draw another there">+ Draw<br>another</button>`;
+  const fixed = ownFace(c, pose);
+  const usual = state.situations.find((s) => s.id === id)?.face;
+  $('pick-face').innerHTML = [['', usual ? `Usual` : 'None'], ...EXPR.map((e) => [e, FACE_NAMES[e]])]
+    .map(([k, n]) => `<button data-pick-face="${k}" aria-pressed="${(mine.face ?? '') === k}"${fixed ? ' disabled' : ''} title="${k ? '' : usual ? `${FACE_NAMES[usual]}, as Sluka has it` : 'No face of its own'}">${n}</button>`).join('');
+  $('pick-note').textContent = `${fixed ? 'This pose has the drawing’s own face. ' : ''}Only this theme changes${
+    scope === 'face' ? `: the ${same.length} moments she is ${FACE_NAMES[face].toLowerCase()} in it` : ''}.`;
+  const box = $('pick');
+  box.hidden = false;
+  if (x !== undefined) {
+    // Beside her, on the side away from her, so she stays in sight
+    const w = box.offsetWidth, h = box.offsetHeight;
+    const f = $('view').getBoundingClientRect();
+    const left = x > f.left + f.width / 2 ? x - w - 40 : x + 40;
+    box.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, left))}px`;
+    box.style.top = `${Math.max(12, Math.min(innerHeight - h - 12, y - 40))}px`;
+  }
+}
+
+$('pick').onclick = (e) => {
+  const scope = e.target.closest('[data-scope]');
+  if (scope && !scope.disabled) { pickScope = scope.dataset.scope; return showPick(); }
+  if (e.target.closest('[data-pick-draw]')) return void (location.hash = `#/character/${theme.character}/poses`);
+  const pose = e.target.closest('[data-pick-pose]');
+  const face = e.target.closest('[data-pick-face]');
+  if (!pose && !face) return;
+  const id = shownSit;
+  if (pose) {
+    const same = momentsWith(faceAt(id));
+    const which = pickScope === 'face' && same.length > 1 ? same : [id];
+    const p = pose.dataset.pickPose === 'main' ? '' : pose.dataset.pickPose;
+    for (const k of which) setMoment(moments(), k, 'pose', p);
+  } else setMoment(moments(), id, 'face', face.dataset.pickFace);
+  showSituations();
+  refresh();
+  showSit(id);
+};
+$('pick-close').onclick = () => { $('pick').hidden = true; };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('pick').hidden) $('pick').hidden = true; });
+document.addEventListener('mousedown', (e) => { if (!$('pick').hidden && !e.target.closest('#pick, #strip, #strip-more')) $('pick').hidden = true; });
 
 /** Shows a face (and with a situation's ▶, a pose) on the preview, restarting her reaction. */
 function setFace(k, showPose = shownPose) {

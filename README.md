@@ -139,6 +139,15 @@ called happy when she is happy…).
 In the editor, Home shows the characters; each one's page has two tabs, her
 themes and her poses (each with its words, animation and versions).
 
+"+ New theme" (on Home, or on a character's Themes tab) makes one step by
+step: its character, its colours (hers, dark or light, or plain), her style
+and side, then her moments and a name, with the preview showing it as it is.
+"All the settings" leaves the steps for the whole editor. If the theme is
+over Sluka's size, "Make it fit" drops the poses used in the fewest moments.
+On the preview, click her to choose her pose at the moment shown, click
+anything else for its colours, drag her for her side and height, and turn
+the mouse wheel on her for her size.
+
 ## Using a theme in Sluka
 
 Save it in the editor (or run `node build-novel.mjs`), then in Sluka:

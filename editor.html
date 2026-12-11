@@ -258,6 +258,41 @@
     display: grid; gap: 8px; }
   .savebar .row { justify-content: space-between; }
   .dirty { font-size: 12.5px; color: var(--ink-3); }
+
+  /* ---- A new theme, step by step: its column takes the settings' place; the preview stays */
+  #v-theme.wiz #t-aside > :not(#tw) { display: none; }
+  #tw h3 { margin: 0 0 4px; font-size: 17px; }
+  #tw .lead { margin: 0 0 16px; }
+  #tw .steps li[data-tw-step] { cursor: pointer; }
+  #tw .steps li[data-tw-step]:not(.now):hover { color: var(--ink); }
+  #tw-all { font-size: 12.5px; color: var(--ink-3); }
+  #tw-all:hover { color: var(--ink); }
+  .tw-chars { grid-template-columns: repeat(auto-fill, 98px); gap: 10px; }
+  .tw-chars .char { height: 178px; width: 100%; padding: 0; text-align: left; font: inherit; }
+  .char[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .char.add { background: none; border: 1px dashed var(--ink-3); color: var(--ink-3); font-size: 12.5px; text-align: center; display: grid; place-items: center; }
+  .char.add:hover { color: var(--ink); }
+  .char.add b { color: var(--accent); font-weight: 400; font-size: 22px; }
+  .tw-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+  .tw-card { display: grid; gap: 5px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink-2); font: inherit; font-size: 12.5px; }
+  .tw-card:hover { background: none; }
+  .tw-card small { color: var(--ink-3); font-size: 11.5px; }
+  .tw-card:hover .mini { border-color: var(--ink-3); }
+  .tw-card[aria-pressed=true] { color: var(--accent); }
+  .tw-card[aria-pressed=true] .mini { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .tw-opts { display: grid; gap: 10px; margin-top: 18px; }
+  .tw-opts > .row { justify-content: space-between; }
+  .tw-opts > .row > * { flex: none; }
+  .tw-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); margin: 18px 0 8px; }
+  .tw-decor .decor-tiles { margin-top: 0; }
+  .tw-sits { display: grid; gap: 2px; }
+  .tw-sits button { display: grid; grid-template-columns: 1fr auto; gap: 10px; text-align: left; background: none; border: 0; border-radius: 8px; padding: 6px 9px; font: inherit; font-size: 13px; color: var(--ink); }
+  .tw-sits button:hover { background: var(--card); }
+  .tw-sits button[aria-pressed=true] { background: var(--card-2); color: var(--accent); }
+  .tw-sits span { color: var(--ink-3); font-size: 12px; }
+  .tw-size { margin: 16px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--card); font-size: 12.5px; color: var(--ink-2); display: grid; gap: 8px; }
+  .tw-size.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--ink); }
+  .tw-size button { justify-self: start; }
   .dirty.on { color: var(--accent); }
   .theme-main { display: grid; grid-template-rows: auto 1fr; }
   .tools { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -450,7 +485,8 @@
   <div>
     <div class="shelf-head"><h2>Characters</h2>
       <p class="note">Open one to see its themes.</p>
-      <button class="main push" data-go="#/new">+ New character</button></div>
+      <button class="main push" data-go="#/theme/new" title="Step by step: its character, colours and place, then her moments">+ New theme</button>
+      <button data-go="#/new">+ New character</button></div>
     <div class="chars" id="h-chars"></div>
   </div>
   <div id="h-lost" hidden>
@@ -617,6 +653,20 @@
 <!-- ======================= A theme ======================= -->
 <section class="view split" id="v-theme">
   <aside id="t-aside">
+    <!-- A new theme, step by step: who is in it, its colours, where she goes, then her moments and its name -->
+    <div id="tw" hidden>
+      <ol class="steps" id="tw-steps"></ol>
+      <h3 id="tw-title"></h3>
+      <p class="note lead" id="tw-lead"></p>
+      <div id="tw-body"></div>
+      <div class="savebar">
+        <div class="row"><button class="none" id="tw-back">Back</button>
+          <a href="#" id="tw-all" title="Every setting of the theme at once, as when editing one">All the settings</a>
+          <button class="main" id="tw-next">Next</button></div>
+        <div id="tw-saved"></div>
+      </div>
+    </div>
+
     <div class="box">
       <div class="box-head">Theme <small id="t-kind"></small></div>
       <div class="in">
@@ -845,7 +895,7 @@ let lastHash = location.hash;
 let ignoreHash = false;
 window.addEventListener('hashchange', () => {
   if (ignoreHash) { ignoreHash = false; return; }
-  if (view === 'theme' && dirty() && !confirm(`The theme “${$('theme-name').value}” has unsaved changes. Leave without saving them?`)) {
+  if (leaving() && !confirm(`The theme “${$('theme-name').value}” has unsaved changes. Leave without saving them?`)) {
     ignoreHash = true;
     location.hash = lastHash;
     return;
@@ -853,7 +903,9 @@ window.addEventListener('hashchange', () => {
   lastHash = location.hash;
   route();
 });
-window.addEventListener('beforeunload', (e) => { if (view === 'theme' && dirty()) e.preventDefault(); });
+window.addEventListener('beforeunload', (e) => { if (leaving()) e.preventDefault(); });
+/** Whether going elsewhere loses a theme's changes: not a new one whose character isn't even chosen yet. */
+const leaving = () => view === 'theme' && dirty() && tw?.step !== 1;
 
 /** Changes the address without going anywhere (the view already shows it). */
 function setHash(hash) {
@@ -1742,8 +1794,10 @@ let shownId = '';
 /**
  * Opens a theme: a saved one by its id, or a new one, not saved until
  * "Save theme": with a character (forChar) or as a copy of another (copy).
+ * A new one is made step by step (the wizard), from its colours on when
+ * it comes with her, or from the step given.
  */
-function showTheme(id, forChar, copy) {
+function showTheme(id, forChar, copy, step) {
   const t = !copy && state.themes.find((x) => x.id === id);
   let who = null;
   if (t) {
@@ -1790,11 +1844,15 @@ function showTheme(id, forChar, copy) {
   snapshot = themeId ? JSON.stringify(theme) : '';
   showSituations();
   showDirty();
+  twKb = 0;
   refresh();
   $('pick').hidden = true;
   $('tint').hidden = true;
   pickScope = 'face';
   showSit('');
+  tw = t || copy ? null : { step: step ?? (forChar && who?.id === forChar ? 2 : 1) };
+  showTw();
+  $('t-aside').scrollTop = 0;
   // A new one takes her colours, as long as it is still the one open
   if (who?.standing) {
     const fresh = theme;
@@ -1885,8 +1943,20 @@ $('from-art').onclick = async () => {
  * window takes a very dark shade of the first.
  */
 async function colorsFrom(c) {
+  const hues = await herHues(c);
+  return hues ? herColours(...hues) : {};
+}
+
+/** Her two most common clear colours (rgb), from her picture; null if it has none. Once per picture. */
+const huesSeen = new Map();
+function herHues(c) {
+  const src = picUrl(c, 'main', c.body);
+  if (!huesSeen.has(src)) huesSeen.set(src, readHues(src));
+  return huesSeen.get(src);
+}
+async function readHues(src) {
   const img = new Image();
-  img.src = picUrl(c, 'main', c.body);
+  img.src = src;
   await img.decode();
   const cv = new OffscreenCanvas(img.width, img.height);
   const g = cv.getContext('2d');
@@ -1903,8 +1973,12 @@ async function colorsFrom(c) {
     buckets.set(key, b);
   }
   const top = [...buckets.values()].sort((a, b) => b.n - a.n).map((b) => [b.r / b.n, b.g / b.n, b.b / b.n]);
-  if (!top.length) return {};
-  const [main, second = main] = top;
+  if (!top.length) return null;
+  return [top[0], top[1] ?? top[0]];
+}
+
+/** The theme's colours from her two: dark, the window a very dark shade of the first. */
+function herColours(main, second) {
   const [h, s] = hsl(...main);
   return {
     accent: hex(...fromHsl(hsl(...main)[0], Math.max(s, 0.45), 0.62)),
@@ -1980,17 +2054,19 @@ $('layout').oninput = (e) => {
   if (k !== 'motion') e.target.nextElementSibling.value = `${e.target.value} px`;
   refresh();
 };
-document.querySelectorAll('[data-side]').forEach((b) => b.onclick = () => {
-  theme.layout.side = b.dataset.side;
+/** Her side, her style or her framing changed: here and in the wizard's step. */
+function setSide(side) {
+  theme.layout.side = side;
   showLayout();
   refresh();
-});
+}
+document.querySelectorAll('[data-side]').forEach((b) => b.onclick = () => setSide(b.dataset.side));
 // Each style's size and height to start from, which the sliders then
 // change; back to the classic ones on the way back. In the header, col is
 // the header's height.
 const STYLES = { sticker: { body: 250, col: 140, top: -62 }, header: { body: 230, col: 180, top: 2, x: 18 } };
-document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => {
-  const style = b.dataset.style;
+document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => setStyle(b.dataset.style));
+function setStyle(style) {
   if (style === (theme.layout.style ?? '')) return;
   if (style) Object.assign(theme.layout, { style, ...STYLES[style] });
   else { delete theme.layout.style; delete theme.layout.x; Object.assign(theme.layout, { body: 176, col: 124, top: 12 }); }
@@ -1998,7 +2074,7 @@ document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => {
   if (theme.layout.frame === 'bust') framed(theme.layout, 'bust');
   showLayout();
   refresh();
-});
+}
 
 // Each framing's size and height to start from, by her room's width: the
 // sliders then change them. Whole needs none: the window gives her size.
@@ -2011,15 +2087,15 @@ function framed(l, frame) {
   const f = FRAMES[frame]?.[l.style ?? ''];
   if (f) Object.assign(l, { body: Math.round((l.col * f.body) / 2) * 2, top: f.top });
 }
-document.querySelectorAll('[data-frame]').forEach((b) => b.onclick = () => {
+document.querySelectorAll('[data-frame]').forEach((b) => b.onclick = () => setFrame(b.dataset.frame));
+function setFrame(frame) {
   const l = theme.layout;
-  const frame = b.dataset.frame;
   if (frame === (l.frame ?? 'half')) return;
   if (frame === 'half') delete l.frame; else l.frame = frame;
   framed(l, frame);
   showLayout();
   refresh();
-});
+}
 
 // ---- The preview: the mock popup with the theme as it is now
 
@@ -2040,6 +2116,8 @@ function refresh() {
     $('meter').style.width = `${Math.min(100, (kb / limit) * 100)}%`;
     $('meter').style.background = kb > limit * 0.95 ? 'var(--bad)' : kb > limit * 0.75 ? 'var(--accent)' : 'var(--good)';
     applyCss(css);
+    twKb = kb;
+    twSize();
   }, 150);
 }
 
@@ -2413,6 +2491,8 @@ function showMomentsMode() {
 function showSituations() {
   showMomentsMode();
   $('sits').innerHTML = sitRows(current(), moments());
+  // The wizard's list of moments says her pose and face at each
+  if (tw?.step === 4) showTw();
 }
 $('sits').onchange = (e) => {
   const { sit, k } = e.target.dataset;
@@ -2466,6 +2546,223 @@ function suggestMoments(c, all) {
   return n;
 }
 $('reopen').onclick = () => doc()?.getElementById('reopen')?.click();
+
+// ======================= A new theme, step by step =======================
+// Who is in it, its colours, where she goes, then her moments and its name.
+// Each step changes the theme as the settings would, and the preview on the
+// right shows it as it is: anything there can be clicked or dragged as ever.
+// "All the settings" leaves the steps for the whole editor, theme and all.
+
+let tw = null; // { step } while a new theme is made step by step
+const TW_STEPS = ['Character', 'Colours', 'Placement', 'Moments & name'];
+
+/** The characters a theme can have: drawn by hand, or with her figure. */
+const themeable = () => state.characters.filter((c) => c.drawn || c.standing);
+
+function showTw() {
+  $('v-theme').classList.toggle('wiz', !!tw);
+  $('tw').hidden = !tw;
+  if (!tw) return;
+  const c = current();
+  $('tw-steps').innerHTML = TW_STEPS.map((name, i) => `<li class="${i + 1 === tw.step ? 'now' : i + 1 < tw.step ? 'done' : ''}"${c ? ` data-tw-step="${i + 1}"` : ''}>${name}</li>`).join('');
+  $('tw-back').hidden = tw.step === 1;
+  $('tw-next').textContent = tw.step === TW_STEPS.length ? 'Save theme' : 'Next';
+  $('tw-next').disabled = !c;
+  $('tw-saved').innerHTML = '';
+  [twCharacter, twColours, twPlace, twMoments][tw.step - 1](c);
+  fitHeads($('tw-body'));
+}
+
+// ---- 1. Who is in it
+
+function twCharacter(c) {
+  $('tw-title').textContent = 'Who is in it?';
+  $('tw-lead').textContent = 'The theme starts with her colours and her poses. Everything can be changed afterwards.';
+  const all = themeable();
+  const unfinished = state.characters.length - all.length;
+  $('tw-body').innerHTML = `<div class="chars tw-chars">${all.map((x) => `<button class="char" data-tw-char="${esc(x.id)}" aria-pressed="${x.id === c?.id}">
+      <div class="av">${figure(x, 'main', 'neutral', 'whole')}</div><div class="label"><div class="name">${esc(label(x))}</div></div></button>`).join('')}
+    <button class="char add" data-tw-new title="Make a character first: the theme is made afterwards, from her sheet"><span><b>+</b><br>New character</span></button></div>
+    ${unfinished ? `<p class="note">${unfinished === 1 ? 'One unfinished character isn’t' : `${unfinished} unfinished characters aren’t`} here: finish ${unfinished === 1 ? 'it' : 'them'} first, from Characters.</p>` : ''}`;
+}
+
+// ---- 2. Its colours: hers, dark or light, or plain
+
+// A plain light window, as NEW_PALETTE is the dark one
+const PLAIN_LIGHT = {
+  ground: '#f4f2ee', 'ground-2': '#e6e2da',
+  ink: '#1d1f24', 'ink-2': '#4a4e57', 'ink-3': '#7d828c',
+  card: 'rgb(0 0 0 / 5%)', line: 'rgb(0 0 0 / 12%)',
+  accent: '#c0841a', 'accent-ink': '#ffffff', second: '#2f6fa8',
+  good: '#2e8b57', 'good-ink': '#ffffff',
+  bubble: '#ffffff', 'bubble-ink': '#1f2024', 'bubble-ink-2': '#4a4d55', 'bubble-ink-3': '#7a7e88',
+  'bubble-reading': '#2f6fa8', 'bubble-mark': '#b8432f',
+};
+const { decor: _d, font: _f, ...PLAIN_DARK } = NEW_PALETTE;
+
+/** The light window from her two colours: a pale shade of the first, her colours deeper on it. */
+function lightFrom(main, second) {
+  const [h, s] = hsl(...main);
+  const [h2, s2] = hsl(...second);
+  return {
+    ...PLAIN_LIGHT,
+    ground: hex(...fromHsl(h, Math.min(s, 0.4), 0.95)), 'ground-2': hex(...fromHsl(h, Math.min(s, 0.4), 0.88)),
+    accent: hex(...fromHsl(h, Math.max(s, 0.5), 0.42)), 'accent-ink': hex(...fromHsl(h, 0.3, 0.97)),
+    second: hex(...fromHsl(h2, Math.max(s2, 0.5), 0.36)),
+    'bubble-reading': hex(...fromHsl(h2, 0.55, 0.35)), 'bubble-mark': hex(...fromHsl(h, 0.6, 0.42)),
+  };
+}
+
+/** The colours to choose from, each a whole palette but its drawing and font: [name, palette]. */
+async function colourSets(c) {
+  const hues = c?.standing ? await herHues(c).catch(() => null) : null;
+  const sets = [];
+  if (hues) {
+    const [main, second] = hues;
+    sets.push(['Hers, dark', { ...PLAIN_DARK, ...herColours(main, second) }], ['Hers, light', lightFrom(main, second)]);
+    if (hsl(...main)[0] !== hsl(...second)[0]) sets.push(['Hers, the other way round', { ...PLAIN_DARK, ...herColours(second, main) }]);
+  }
+  return sets.concat([['Plain dark', PLAIN_DARK], ['Plain light', PLAIN_LIGHT]]);
+}
+let twSets = [];
+
+async function twColours(c) {
+  $('tw-title').textContent = 'Its colours';
+  $('tw-lead').textContent = 'From her picture, or plain. Later, click any colour on the preview to change just that one.';
+  $('tw-body').innerHTML = '<p class="note">Looking at her colours…</p>';
+  const sets = await colourSets(c);
+  if (tw?.step !== 2 || current() !== c) return;
+  twSets = sets;
+  const pal = theme.palette;
+  const vars = ['ground', 'ground-2', 'ink', 'second', 'accent'].map((k) => `--n-${k}:${pal[k]}`).join(';');
+  $('tw-body').innerHTML = `<div class="tw-cards">${sets.map(([name, set], i) => `<button class="tw-card" data-tw-set="${i}" aria-pressed="${Object.entries(set).every(([k, v]) => pal[k] === v)}">
+      ${miniTheme(c, { palette: { ...pal, ...set }, layout: theme.layout })}${esc(name)}</button>`).join('')}</div>
+    <div class="tw-label">Drawing on the background</div>
+    <div class="tw-decor"><div class="decor-tiles">${DECORS.map(([name, d]) => `<button class="decor-tile" data-tw-decor="${esc(d)}" aria-pressed="${d === pal.decor}" title="${name}"><i style="${esc(vars)};background:${esc(decorTile(d))}"></i>${name}</button>`).join('')}</div></div>`;
+}
+
+// ---- 3. Where she goes
+
+const TW_STYLES = [['', 'Classic', 'Beside the window'], ['sticker', 'Sticker', 'Her head over the window'], ['header', 'Header', 'In a band across the top']];
+
+function twPlace(c) {
+  $('tw-title').textContent = 'Where she goes';
+  if (!c?.standing) {
+    $('tw-lead').textContent = 'A character drawn by hand stays in the classic place, beside the window.';
+    $('tw-body').innerHTML = '';
+    return;
+  }
+  $('tw-lead').textContent = 'A style and a side. On the preview, drag her to move her, and turn the mouse wheel on her for her size.';
+  const l = theme.layout;
+  const seg = (attr, list, now) => `<div class="seg">${list.map(([v, name]) => `<button ${attr}="${v}" aria-pressed="${v === now}">${name}</button>`).join('')}</div>`;
+  $('tw-body').innerHTML = `<div class="tw-cards">${TW_STYLES.map(([style, name, what]) => `<button class="tw-card" data-tw-style="${style}" aria-pressed="${style === (l.style ?? '')}">
+      ${miniTheme(c, { palette: theme.palette, layout: { ...l, style: style || undefined } })}<span>${name} <small>· ${what}</small></span></button>`).join('')}</div>
+    <div class="tw-opts">
+      <div class="row"><span class="note">Side</span>${seg('data-tw-side', [['left', 'Left'], ['right', 'Right']], l.side)}</div>
+      ${l.style === 'header' ? '' : `<div class="row"><span class="note">Framing</span>${seg('data-tw-frame', [['whole', 'Whole'], ['half', 'Half'], ['bust', 'Bust']], l.frame ?? 'half')}</div>`}
+    </div>`;
+}
+
+// ---- 4. Her moments, and its name
+
+let twKb = 0; // the theme's size, as the preview last made it
+
+function twMoments(c) {
+  $('tw-title').textContent = 'Her moments, and a name';
+  $('tw-lead').textContent = c?.drawn
+    ? 'Press a moment to see her then; click her on the preview to give it another face.'
+    : 'Press a moment to see her then; click her on the preview to give it another pose or face.';
+  const rows = [['', 'Live']].concat(STRIP).map(([id, name]) => {
+    const what = id ? [faceAt(id) ? FACE_NAMES[faceAt(id)] : '', c?.drawn ? '' : poseName(moments()[id]?.pose || 'main')].filter(Boolean).join(' · ') : 'follows your pointer';
+    return `<button data-sit-show="${id}" aria-pressed="${id === shownSit}">${esc(name)}<span>${esc(what)}</span></button>`;
+  }).join('');
+  $('tw-body').innerHTML = `<div class="tw-sits">${rows}</div>
+    <p class="note">The rest are under “More…” above the preview.</p>
+    <div class="tw-size" id="tw-size"></div>
+    <label class="f" style="margin-top:16px">Name<input type="text" id="tw-name" value="${esc($('theme-name').value)}"></label>`;
+  twSize();
+}
+
+/** Whether it fits in Sluka, and a way to make it fit if not. */
+function twSize() {
+  const box = $('tw-size');
+  if (!box || !twKb) return;
+  const limit = state.limit ?? 200;
+  const fits = twKb <= limit;
+  box.classList.toggle('bad', !fits);
+  box.innerHTML = fits
+    ? `${twKb.toFixed(0)} KB of ${limit}: it fits in Sluka. Each pose she uses adds to it.`
+    : `${twKb.toFixed(0)} KB: Sluka loads up to ${limit}. Each pose she uses adds to it.
+      <button data-tw-fit title="The poses used in the fewest moments go first: those moments show her reference pose">Make it fit</button>`;
+}
+
+/** The theme's CSS as it is now, as the preview asks for it. */
+async function cssNow() {
+  const res = await fetch('/api/css', { method: 'POST', body: JSON.stringify({ ...theme, name: $('theme-name').value }) });
+  return res.ok ? res.text() : '';
+}
+
+/** Leaves out the poses used in the fewest moments (the heaviest first, of those) until it fits. */
+async function makeFit() {
+  const limit = state.limit ?? 200;
+  const c = current();
+  for (;;) {
+    const kb = new Blob([await cssNow()]).size / 1024;
+    const uses = new Map();
+    for (const m of Object.values(moments())) if (m.pose) uses.set(m.pose, (uses.get(m.pose) ?? 0) + 1);
+    if (kb <= limit || !uses.size) break;
+    const [least] = [...uses].sort((a, b) => a[1] - b[1] || poseBytes(poseOf(c, b[0])) - poseBytes(poseOf(c, a[0])))[0];
+    for (const [k, m] of Object.entries(moments())) if (m.pose === least) setMoment(moments(), k, 'pose', '');
+  }
+  showSituations();
+  refresh();
+}
+
+// ---- Going through it
+
+$('tw').addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-tw-step], [data-tw-char], [data-tw-new], [data-tw-set], [data-tw-decor], [data-tw-style], [data-tw-side], [data-tw-frame], [data-sit-show], [data-tw-fit]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.twStep) { tw.step = Number(d.twStep); return showTw(); }
+  if (d.twChar != null) {
+    // Another character: a new theme with her, her colours and her moments, still at this step
+    if (d.twChar === theme.character) return;
+    setHash(`#/theme/new/${encodeURIComponent(d.twChar)}`);
+    return showTheme('new', d.twChar, null, 1);
+  }
+  if (d.twNew != null) { location.hash = '#/new'; return; }
+  if (d.twSet) { Object.assign(theme.palette, twSets[Number(d.twSet)][1]); showColors(); refresh(); return showTw(); }
+  if (d.twDecor != null) { theme.palette.decor = d.twDecor; showColors(); refresh(); return showTw(); }
+  if (d.twStyle != null) { setStyle(d.twStyle); return showTw(); }
+  if (d.twSide) { setSide(d.twSide); return showTw(); }
+  if (d.twFrame) { setFrame(d.twFrame); return showTw(); }
+  if (d.sitShow != null) return showSit(d.sitShow);
+  if (d.twFit != null) {
+    t.disabled = true;
+    t.textContent = 'Making it fit…';
+    await makeFit();
+    showTw();
+  }
+});
+$('tw').addEventListener('input', (e) => {
+  if (e.target.id !== 'tw-name') return;
+  $('theme-name').value = e.target.value;
+  theme.name = e.target.value;
+  showDirty();
+});
+$('tw-back').onclick = () => { tw.step--; showTw(); };
+$('tw-next').onclick = async () => {
+  if (tw.step < TW_STEPS.length) { tw.step++; return showTw(); }
+  // Saved, it opens as any saved theme, with all its settings
+  await $('save').onclick();
+  if (tw) $('tw-saved').innerHTML = $('saved').innerHTML;
+};
+$('tw-all').onclick = (e) => {
+  e.preventDefault();
+  tw = null;
+  showTw();
+};
 
 // ---- Saving
 

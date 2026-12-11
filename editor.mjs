@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LAYOUT, LIMIT_KB, buildCss, listThemes, loadTheme } from './build-novel.mjs';
 import { momentsOf } from './character.mjs';
 import { suggest } from './tags.mjs';
-import { outfitPic, outfitsOf } from './outfits.mjs';
+import { outfitCover, outfitImage, outfitPosts, outfitsOf } from './outfits.mjs';
 import { lines } from './lines.mjs';
 import { CHARACTERS, COMFY, DATA, OUT, THEMES, TRASH } from './paths.mjs';
 import { LAYER, inUse, keepInVersion, versionsOf } from './versions.mjs';
@@ -556,11 +556,22 @@ async function api(req, res, path) {
   if (path === '/api/outfits') {
     return json(res, await outfitsOf(new URL(req.url, 'http://localhost').searchParams.get('tag') ?? ''));
   }
-  if (path === '/api/outfit-pic') {
-    const pic = await outfitPic(new URL(req.url, 'http://localhost').searchParams.get('tags') ?? '');
+  // An outfit's card picture, more of its pictures, and each picture, brought from Danbooru
+  if (path === '/api/outfit-cover' || path === '/api/outfit-img') {
+    const q = new URL(req.url, 'http://localhost').searchParams;
+    const url = path === '/api/outfit-img' ? q.get('u') : await outfitCover(q.get('tags') ?? '', q.get('of') ?? '', q.get('r') ?? 'g').catch(() => '');
+    const pic = await outfitImage(url);
     if (!pic) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': pic.type, 'Cache-Control': 'max-age=86400' });
+    // A picture is always the same; which one covers an outfit depends on the others shown
+    res.writeHead(200, { 'Content-Type': pic.type, 'Cache-Control': path === '/api/outfit-img' ? 'max-age=86400' : 'no-store' });
     return res.end(pic.bytes);
+  }
+  if (path === '/api/outfit-pics') {
+    const q = new URL(req.url, 'http://localhost').searchParams;
+    const img = (u) => `/api/outfit-img?u=${encodeURIComponent(u)}`;
+    try {
+      return json(res, (await outfitPosts(q.get('tags') ?? '', q.get('r') ?? 'g')).slice(0, 24).map((p) => ({ id: p.id, solo: p.solo, small: img(p.small), big: img(p.big) })));
+    } catch (e) { return json(res, { error: `Danbooru couldn’t be asked (${e.message}).` }); }
   }
   if (path === '/api/css' && req.method === 'POST') {
     const b = await body(req);

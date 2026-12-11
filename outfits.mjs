@@ -7,8 +7,8 @@
 //   - what she is often drawn in: the clothes tags most common on her
 //     pictures (swimsuit, school uniform…).
 // The cosplays, the wiki and the clothes are asked for on Danbooru: only her
-// tag goes there. Each outfit can show one of its pictures, rated general,
-// brought through the editor (outfitPic).
+// tag goes there. Each outfit shows its pictures, brought through the
+// editor (outfitCover, outfitPosts, outfitImage).
 
 import { allTags } from './tags.mjs';
 
@@ -75,8 +75,10 @@ async function lookFor(tag) {
     const clothes = (hers.related_tags ?? []).filter((r) => CLOTHES.test(r.tag.name) && !NOT_CLOTHES.has(r.tag.name) && r.frequency >= 0.02);
     const kinds = [];
     for (const r of clothes) if (!kinds.some((k) => `_${r.tag.name}_`.includes(`_${k.tag.name}_`))) kinds.push(r);
-    often = [...kinds.slice(0, 12), ...clothes.filter((r) => !kinds.includes(r))].slice(0, 24)
-      .map((r) => ({ tag: r.tag.name, label: r.tag.name.replace(/_/g, ' '), posts: posts(r, hers), clothes: prompt(r.tag.name) }));
+    // The kinds with a picture of her in them; their kinds, words only
+    const top = kinds.slice(0, 12);
+    often = [...top, ...clothes.filter((r) => !kinds.includes(r))].slice(0, 24)
+      .map((r) => ({ tag: r.tag.name, label: r.tag.name.replace(/_/g, ' '), posts: posts(r, hers), clothes: prompt(r.tag.name), ...(top.includes(r) ? { pic: `${tag} ${r.tag.name}` } : {}) }));
   } catch (e) {
     online = false;
     note = `Danbooru couldn’t be asked (${e.message}): only her outfits in the tag list are shown.`;
@@ -86,21 +88,68 @@ async function lookFor(tag) {
   return { tag, own: outfits, cosplays, often, online, note };
 }
 
-// The pictures, once each: tags → { type, bytes } or null
-const pics = new Map();
+// ---- Their pictures, rated general (or also sensitive, as Danbooru rates
+// most swimsuits: rating 'gs'): her alone first, then the most liked.
+// They come through the editor (outfitImage): Danbooru's pictures turn away
+// a request that doesn't say what it comes from, and nothing else is sent.
 
-/** One of the newest pictures with these tags (two at most), rated general, as a small preview. */
-export function outfitPic(tags) {
-  const key = tags.trim().split(/\s+/).slice(0, 2).map(under).join(' ');
-  if (!key) return Promise.resolve(null);
-  if (!pics.has(key)) {
-    pics.set(key, (async () => {
-      const [post] = await askJson(`/posts.json?tags=${encodeURIComponent(`${key} rating:g`)}&limit=1&only=preview_file_url`);
-      if (!post?.preview_file_url?.startsWith('https://cdn.donmai.us/')) return null;
-      const res = await fetch(post.preview_file_url, { headers: HEADERS, signal: AbortSignal.timeout(10000) });
-      if (!res.ok) return null;
-      return { type: res.headers.get('content-type') ?? 'image/jpeg', bytes: Buffer.from(await res.arrayBuffer()) };
-    })().catch(() => { pics.delete(key); return null; }));
+const CDN = 'https://cdn.donmai.us/';
+/** Up to two tags as Danbooru takes them (more need an account). */
+const tagsKey = (tags) => tags.trim().split(/\s+/).slice(0, 2).map(under).filter(Boolean).join(' ');
+
+const ratingOf = (rating) => (rating === 'gs' ? 'g,s' : 'g');
+const lists = new Map(); // tags and rating → its pictures, once each
+/** Pictures with these tags: [{ id, solo, small (360 px), big (720 px) }], best first. */
+export function outfitPosts(tags, rating = 'g') {
+  const key = `${tagsKey(tags)} rating:${ratingOf(rating)}`;
+  if (!tagsKey(tags)) return Promise.resolve([]);
+  if (!lists.has(key)) {
+    lists.set(key, askJson(`/posts.json?tags=${encodeURIComponent(key)}&limit=60&only=id,parent_id,rating,score,tag_string,media_asset`)
+      // One of each picture: another version of one (its child, or a sibling) goes
+      .then((posts) => posts.filter((p, i) => !posts.slice(0, i).some((q) => q.id === p.parent_id || p.id === q.parent_id || (p.parent_id && q.parent_id === p.parent_id))))
+      .then((posts) => posts.map((p, i) => {
+        const size = Object.fromEntries((p.media_asset?.variants ?? []).map((v) => [v.type, v.url]));
+        return { id: p.id, general: p.rating === 'g', solo: / solo /.test(` ${p.tag_string ?? ''} `), score: p.score ?? 0, newest: i, small: size['360x360'] ?? size['180x180'], big: size['720x720'] ?? size.sample ?? size['360x360'] };
+      }).filter((p) => p.small?.startsWith(CDN) && p.big?.startsWith(CDN))
+        // The general ones first, the most liked first; then the sensitive ones, the newest first
+        // (the most liked of those are the most daring, not the ones that show the clothes best). Her alone first in each
+        .sort((a, b) => b.general - a.general || b.solo - a.solo || (a.general ? b.score - a.score : a.newest - b.newest)))
+      .catch((e) => { lists.delete(key); throw e; }));
   }
-  return pics.get(key);
+  return lists.get(key);
+}
+
+// Each outfit's cover, and the pictures already covering one of hers, so two don't show the same
+const covers = new Map();
+const used = new Map();
+/** The picture on an outfit's card: its best one not on another card of hers (`of`, her tag); none if all are. */
+export async function outfitCover(tags, of = '', rating = 'g') {
+  const key = `${tagsKey(tags)} ${ratingOf(rating)}`;
+  if (!covers.has(key)) {
+    const list = await outfitPosts(tags, rating);
+    if (!covers.has(key)) {
+      const mine = `${of} ${ratingOf(rating)}`;
+      const taken = used.get(mine) ?? used.set(mine, new Set()).get(mine);
+      const p = list.find((x) => !taken.has(x.id));
+      if (p) taken.add(p.id);
+      covers.set(key, p?.small ?? '');
+    }
+  }
+  return covers.get(key);
+}
+
+// The pictures brought, the latest few hundred: url → { type, bytes }
+const images = new Map();
+/** A picture of Danbooru's, brought through the editor; null if it isn't one of theirs or can't be had. */
+export function outfitImage(url) {
+  if (!url?.startsWith(CDN)) return Promise.resolve(null);
+  if (!images.has(url)) {
+    images.set(url, (async () => {
+      const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(String(res.status));
+      return { type: res.headers.get('content-type') ?? 'image/jpeg', bytes: Buffer.from(await res.arrayBuffer()) };
+    })().catch(() => { images.delete(url); return null; }));
+    if (images.size > 400) images.delete(images.keys().next().value);
+  }
+  return images.get(url);
 }

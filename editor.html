@@ -420,6 +420,20 @@
   .outfit-card .ph img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
   .outfit-card b { font-size: 11.5px; font-weight: 600; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .outfit-card span { font-size: 10.5px; color: var(--ink-3); padding: 0 6px 5px; }
+  /* An outfit's pictures, over everything */
+  .ov { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 72%); display: grid; place-items: center; padding: 28px; }
+  .ov[hidden] { display: none; }
+  .ov-box { background: var(--side); border: 1px solid var(--line); border-radius: 14px; width: min(1180px, 100%); max-height: 100%; min-height: 0;
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+  .ov-top { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .ov-top b { font-size: 17px; }
+  .ov-top button { margin-left: auto; }
+  .ov-pics { overflow-y: auto; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; align-content: start; }
+  .ov-pics a { display: block; border-radius: 10px; overflow: hidden; background: var(--card-2); }
+  .ov-pics img { width: 100%; height: 320px; object-fit: contain; display: block; }
+  .ov-bottom { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
+  .ov-bottom .note { margin-right: auto; }
+  .outfit-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   .outfits.wide { border: 0; background: none; padding: 0; }
   .outfits.wide .outfit-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
   .outfits.wide .outfit-card b { font-size: 13px; padding: 2px 8px 0; }
@@ -781,6 +795,15 @@
     </div>
   </main>
 </section>
+
+<!-- An outfit's pictures from Danbooru, to see it before wearing it -->
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ov-title">
+  <div class="ov-box">
+    <div class="ov-top"><b id="ov-title"></b><span class="note" id="ov-note"></span><button class="none" id="ov-close" title="Close (Esc)">✕</button></div>
+    <div class="ov-pics" id="ov-pics"></div>
+    <div class="ov-bottom"><span class="note">In Clothes: <code id="ov-clothes"></code></span><button id="ov-cancel">Close</button><button class="main" id="ov-wear">Wear this</button></div>
+  </div>
+</div>
 
 <script type="module">
 const $ = (id) => document.getElementById(id);
@@ -1655,6 +1678,7 @@ const herTag = (c) => (c?.description ?? '').split(',')[0].trim();
  */
 function outfitFinder({ list, field, tag, none, pick }) {
   let asked = '';
+  let items = [];
   const count = (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'picture' : 'pictures'}`;
   async function show(t) {
     asked = t;
@@ -1667,36 +1691,82 @@ function outfitFinder({ list, field, tag, none, pick }) {
     } catch (e) { o = { own: [], cosplays: [], often: [], note: e.message }; }
     if (asked !== t) return;
     const now = field.value.trim();
-    const card = (x) => `<button class="outfit-card" data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${esc(x.clothes)}">
-        <div class="ph">${x.pic ? `<img src="/api/outfit-pic?tags=${encodeURIComponent(x.pic)}" alt="" loading="lazy">` : ''}</div>
+    // A card opens more of its pictures, to wear it from there; a word is worn at once
+    items = [...(o.own ?? []), ...(o.cosplays ?? []), ...(o.often ?? [])];
+    const card = (x) => `<button class="outfit-card" data-view="${items.indexOf(x)}" data-worn="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="See more of its pictures">
+        <div class="ph"><img src="/api/outfit-cover?tags=${encodeURIComponent(x.pic)}&of=${encodeURIComponent(o.tag ?? '')}&r=${outfitRating}" alt="" loading="lazy"></div>
         <b>${esc(x.label)}</b><span>${count(x.posts)}</span></button>`;
     const chip = (x) => `<button data-clothes="${esc(x.clothes)}" aria-pressed="${x.clothes === now}" title="${count(x.posts)}">${esc(x.label)} <small>${x.posts.toLocaleString('en-GB')}</small></button>`;
-    const parts = [`<div class="outfit-chips"><button data-clothes="" aria-pressed="${!now}">${esc(none())}</button></div>`];
+    const parts = [`<div class="outfit-top"><div class="outfit-chips"><button data-clothes="" aria-pressed="${!now}">${esc(none())}</button></div>
+      <label class="tick" title="Danbooru rates most pictures in swimsuits or leotards “sensitive”: not explicit, but not “general” either. With only general ones, many outfits have few pictures or none."><input type="checkbox" data-sensitive${outfitRating === 'gs' ? ' checked' : ''}> Also pictures rated sensitive (swimsuits…)</label></div>`];
     if (o.own?.length) parts.push(`<div class="outfit-group">Her outfits</div><div class="outfit-cards">${o.own.map(card).join('')}</div>`);
     if (o.cosplays?.length) parts.push(`<div class="outfit-group">Her cosplays</div><div class="outfit-cards">${o.cosplays.map(card).join('')}</div>`);
-    if (o.often?.length) parts.push(`<div class="outfit-group">Often drawn in</div><div class="outfit-chips">${o.often.map(chip).join('')}</div>`);
+    const seen = (o.often ?? []).filter((x) => x.pic);
+    const words = (o.often ?? []).filter((x) => !x.pic);
+    if (seen.length) parts.push(`<div class="outfit-group">Often drawn in</div><div class="outfit-cards">${seen.map(card).join('')}</div>`);
+    if (words.length) parts.push(`<div class="outfit-group">And their kinds</div><div class="outfit-chips">${words.map(chip).join('')}</div>`);
     list.innerHTML = parts.join('')
       + (parts.length > 1 ? '' : '<p class="note">Danbooru has nothing more for her: is that her tag?</p>')
       + (o.note ? `<p class="note warn">${esc(o.note)}</p>` : '')
-      + '<p class="note">The more pictures, the better the model knows it. The pictures are Danbooru’s, rated general.</p>';
+      + `<p class="note">The more pictures, the better the model knows it. The pictures are Danbooru’s, rated general${outfitRating === 'gs' ? ' or sensitive' : ''}; press one to see more.</p>`;
   }
+  // Also sensitive pictures, or not: for every list of outfits, kept for next time
+  list.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-sensitive]')) return;
+    outfitRating = e.target.checked ? 'gs' : 'g';
+    localStorage.setItem('outfit-rating', outfitRating);
+    show(asked);
+  });
   // A picture Danbooru hasn't got leaves its place empty
   list.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
-  list.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-clothes]');
-    if (!b) return;
-    field.value = b.dataset.clothes;
-    list.querySelectorAll('[data-clothes]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  const wear = (clothes) => {
+    field.value = clothes;
+    mark();
     pick?.();
+  };
+  // What is worn now, marked: also when written by hand
+  const mark = () => list.querySelectorAll('[data-clothes], [data-worn]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.clothes ?? x.dataset.worn) === field.value.trim())));
+  list.addEventListener('click', (e) => {
+    const v = e.target.closest('[data-view]');
+    if (v) return showOutfitView(items[Number(v.dataset.view)], wear);
+    const b = e.target.closest('[data-clothes]');
+    if (b) wear(b.dataset.clothes);
   });
-  // The field written by hand: the choice that matches it, if any
-  field.addEventListener('input', () => list.querySelectorAll('[data-clothes]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.clothes === field.value.trim()))));
+  field.addEventListener('input', mark);
   if (tag) {
     tag.addEventListener('keydown', (e) => { if (e.key === 'Enter') show(tag.value.trim()); });
     tag.nextElementSibling?.addEventListener('click', () => show(tag.value.trim()));
   }
   return { show, get asked() { return asked; } };
 }
+
+// ---- An outfit, bigger: more of its pictures (her alone first), and "Wear this"
+
+let ovShown = null; // the outfit shown, and what wearing it does
+// Pictures rated general only ('g'), or sensitive too ('gs'): see the finder's tick
+let outfitRating = localStorage.getItem('outfit-rating') === 'gs' ? 'gs' : 'g';
+function showOutfitView(x, wear) {
+  ovShown = { x, wear };
+  $('ov-title').textContent = x.label;
+  $('ov-note').textContent = `${x.posts.toLocaleString('en-GB')} pictures on Danbooru · these are rated general${outfitRating === 'gs' ? ' or sensitive' : ''}, her alone first`;
+  $('ov-clothes').textContent = x.clothes;
+  $('ov-pics').innerHTML = '<p class="note">Bringing its pictures…</p>';
+  $('ov').hidden = false;
+  $('ov-wear').focus();
+  fetch(`/api/outfit-pics?tags=${encodeURIComponent(x.pic)}&r=${outfitRating}`).then((r) => r.json()).then((pics) => {
+    if (ovShown?.x !== x) return;
+    $('ov-pics').innerHTML = pics.error ? `<p class="note warn">${esc(pics.error)}</p>`
+      : pics.length ? pics.map((p) => `<a href="${p.big}" target="_blank" rel="noopener" title="Open it on its own"><img src="${p.big}" alt="" loading="lazy"></a>`).join('')
+      : `<p class="note">Danbooru has none of its pictures rated general${outfitRating === 'gs' ? ' or sensitive' : ': most swimsuits and the like are rated sensitive (the tick in the list)'}.</p>`;
+  }).catch((e) => { if (ovShown?.x === x) $('ov-pics').innerHTML = `<p class="note warn">${esc(e.message)}</p>`; });
+}
+const closeOutfitView = () => { $('ov').hidden = true; ovShown = null; };
+$('ov-close').onclick = closeOutfitView;
+$('ov-cancel').onclick = closeOutfitView;
+$('ov-wear').onclick = () => { ovShown?.wear(ovShown.x.clothes); closeOutfitView(); };
+$('ov').addEventListener('click', (e) => { if (e.target === $('ov')) closeOutfitView(); });
+$('ov-pics').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.closest('a')?.remove(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ov').hidden) closeOutfitView(); });
 
 // On her sheet: the pose's clothes, or her usual ones on her reference
 const sheetOutfits = outfitFinder({

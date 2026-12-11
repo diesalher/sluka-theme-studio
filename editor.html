@@ -288,6 +288,10 @@
   .pick-face { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pick-face .seg button[disabled] { opacity: .4; }
   .pick .note { margin: 0; }
+  .tints { display: grid; gap: 6px; }
+  .tints label { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+  .tints input[type=color] { width: 34px; height: 26px; padding: 0; border-radius: 6px; }
+  .tints small { color: var(--ink-3); font-size: 11.5px; }
   .size { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
   .meter { width: 120px; height: 6px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--good); transition: width .3s, background .3s; }
@@ -630,7 +634,7 @@
       </div>
     </div>
 
-    <details class="sec">
+    <details class="sec" id="colors-sec">
       <summary>Colours</summary>
       <div class="in">
         <button id="from-art">Take colours from the picture</button>
@@ -676,7 +680,7 @@
       <span class="strip" id="strip"></span>
       <select id="strip-more" title="Every moment of the popup"></select>
       <button id="reopen" title="As when Sluka opens the popup">Reopen</button>
-      <span class="lbl" id="pick-hint">Click her to change her</span>
+      <span class="lbl" id="pick-hint">Click her, or a colour, to change it</span>
       <div class="size"><span id="kb"></span><div class="meter"><i id="meter"></i></div></div>
     </div>
     <iframe id="view" src="/preview.html"></iframe>
@@ -687,6 +691,12 @@
       <div class="pick-poses" id="pick-poses"></div>
       <div class="pick-face"><span class="lbl">Face</span><span class="seg" id="pick-face"></span></div>
       <p class="note" id="pick-note"></p>
+    </div>
+    <!-- The theme's colours where the preview was clicked -->
+    <div class="pick" id="tint" hidden role="dialog" aria-labelledby="tint-title">
+      <div class="pick-top"><b id="tint-title">Colours here</b><button class="none" id="tint-close" title="Close (Esc)">✕</button></div>
+      <div class="tints" id="tints"></div>
+      <p class="note"><a href="#" id="tint-all">All the colours</a>, in Colours on the left.</p>
     </div>
   </main>
 </section>
@@ -1782,6 +1792,7 @@ function showTheme(id, forChar, copy) {
   showDirty();
   refresh();
   $('pick').hidden = true;
+  $('tint').hidden = true;
   pickScope = 'face';
   showSit('');
   // A new one takes her colours, as long as it is still the one open
@@ -2044,6 +2055,9 @@ function applyCss(css) {
     d.head.append(style);
   }
   style.textContent = css;
+  // A colour shown at once while it was being chosen is in the CSS now
+  const panel = d.querySelector('.panel');
+  for (const k of Object.keys(theme?.palette ?? {})) panel.style.removeProperty(`--n-${k}`);
 }
 
 $('view').onload = () => { if (theme) refresh(); showSit(shownSit); hookPreview(); };
@@ -2129,17 +2143,22 @@ function hookPreview() {
     const b = herBox(d);
     return !!b && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
   };
-  d.addEventListener('mousemove', (e) => { d.documentElement.style.cursor = onHer(e) ? 'pointer' : ''; });
+  const inPopup = (e) => view === 'theme' && !!theme?.character && !!e.target.closest?.('.panel');
+  d.addEventListener('mousemove', (e) => { d.documentElement.style.cursor = onHer(e) ? 'pointer' : inPopup(e) ? 'crosshair' : ''; });
   d.addEventListener('click', (e) => {
-    if (!onHer(e)) return;
+    const her = onHer(e);
+    if (!her && !inPopup(e)) return;
     e.preventDefault();
     e.stopPropagation();
+    const f = $('view').getBoundingClientRect();
+    $('pick').hidden = true;
+    $('tint').hidden = true;
+    if (!her) return showTints(e.target, f.left + e.clientX, f.top + e.clientY);
     // Live has no moment of its own: as the popup opens
     if (!shownSit) showSit('open');
-    const f = $('view').getBoundingClientRect();
     showPick(f.left + e.clientX, f.top + e.clientY);
   }, true);
-  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('pick').hidden = true; });
+  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('pick').hidden = true; $('tint').hidden = true; } });
 }
 
 /** The chooser for the moment shown, by (x, y) on the page if given, else where it is. */
@@ -2171,17 +2190,83 @@ function showPick(x, y) {
     .map(([k, n]) => `<button data-pick-face="${k}" aria-pressed="${(mine.face ?? '') === k}"${fixed ? ' disabled' : ''} title="${k ? '' : usual ? `${FACE_NAMES[usual]}, as Sluka has it` : 'No face of its own'}">${n}</button>`).join('');
   $('pick-note').textContent = `${fixed ? 'This pose has the drawing’s own face. ' : ''}Only this theme changes${
     scope === 'face' ? `: the ${same.length} moments she is ${FACE_NAMES[face].toLowerCase()} in it` : ''}.`;
-  const box = $('pick');
-  box.hidden = false;
-  if (x !== undefined) {
-    // Beside her, on the side away from her, so she stays in sight
-    const w = box.offsetWidth, h = box.offsetHeight;
-    const f = $('view').getBoundingClientRect();
-    const left = x > f.left + f.width / 2 ? x - w - 40 : x + 40;
-    box.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, left))}px`;
-    box.style.top = `${Math.max(12, Math.min(innerHeight - h - 12, y - 40))}px`;
-  }
+  placeBeside($('pick'), x, y);
 }
+
+/** Shows a box beside (x, y) on the page, on the side away from it, so what was clicked stays in sight. */
+function placeBeside(box, x, y) {
+  box.hidden = false;
+  if (x === undefined) return;
+  const w = box.offsetWidth, h = box.offsetHeight;
+  const f = $('view').getBoundingClientRect();
+  const left = x > f.left + f.width / 2 ? x - w - 40 : x + 40;
+  box.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, left))}px`;
+  box.style.top = `${Math.max(12, Math.min(innerHeight - h - 12, y - 40))}px`;
+}
+
+// ---- Clicking a colour on the preview: the theme's colours that paint what was clicked
+
+const COLOR_NAMES = Object.fromEntries(COLORS.flatMap(([group, keys]) => keys.map(([k, name]) => [k, `${group} · ${name}`])));
+// What a colour can paint, closest to the eye first
+const PAINTS = [['color', 'text'], ['background-color', 'background'], ['background-image', 'background'], ['border-top-color', 'border'],
+  ['border-bottom-color', 'border'], ['border-left-color', 'border'], ['box-shadow', 'shadow'], ['outline-color', 'border'], ['text-decoration-color', 'underline']];
+
+/**
+ * The colours that paint an element of the preview: each of the theme's colours
+ * is changed for a moment, and what changes in the element or round it (its
+ * boxes up to the window) says what it paints there.
+ */
+function colorsAt(el) {
+  const d = doc();
+  const panel = d.querySelector('.panel');
+  const chain = [];
+  for (let n = el; n && n !== panel.parentElement; n = n.parentElement) chain.push(n);
+  const look = () => chain.map((n) => { const cs = d.defaultView.getComputedStyle(n); return PAINTS.map(([p]) => cs.getPropertyValue(p)); });
+  const before = look();
+  const found = [];
+  for (const k of Object.keys(theme.palette).filter((x) => /^#[0-9a-f]{6}$/i.test(theme.palette[x]))) {
+    const v = `--n-${k}`;
+    const was = panel.style.getPropertyValue(v);
+    panel.style.setProperty(v, '#010203');
+    const now = look();
+    if (was) panel.style.setProperty(v, was); else panel.style.removeProperty(v);
+    const depth = now.findIndex((row, i) => row.some((x, j) => x !== before[i][j]));
+    if (depth < 0) continue;
+    const j = now[depth].findIndex((x, i) => x !== before[depth][i]);
+    found.push({ k, depth, order: j, paints: PAINTS[j][1] });
+  }
+  // The element's own first; round it, only its nearest background
+  found.sort((a, b) => a.depth - b.depth || a.order - b.order);
+  const own = found.filter((f) => f.depth === found[0]?.depth);
+  const round = found.filter((f) => f.depth > (found[0]?.depth ?? 0) && /background/.test(f.paints)).slice(0, 2);
+  return [...own, ...round].slice(0, 6);
+}
+
+function showTints(el, x, y) {
+  const list = colorsAt(el);
+  $('tints').innerHTML = list.length ? list.map((f) => `<label><input type="color" data-tint="${f.k}" value="${theme.palette[f.k]}">
+    <span>${esc(COLOR_NAMES[f.k] ?? f.k)}</span><small>${f.depth ? 'behind it' : f.paints}</small></label>`).join('')
+    : '<p class="note">No colour of the theme’s paints this: try another spot.</p>';
+  placeBeside($('tint'), x, y);
+}
+
+$('tints').oninput = (e) => {
+  const k = e.target.dataset.tint;
+  if (!k) return;
+  theme.palette[k] = e.target.value;
+  // At once on the preview, and in the list on the left
+  doc()?.querySelector('.panel')?.style.setProperty(`--n-${k}`, e.target.value);
+  const twin = document.querySelector(`#colors [data-k="${k}"]`);
+  if (twin) twin.value = e.target.value;
+  refresh();
+};
+$('tint-close').onclick = () => { $('tint').hidden = true; };
+$('tint-all').onclick = (e) => {
+  e.preventDefault();
+  $('tint').hidden = true;
+  $('colors-sec').open = true;
+  $('colors-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 $('pick').onclick = (e) => {
   const scope = e.target.closest('[data-scope]');
@@ -2202,8 +2287,11 @@ $('pick').onclick = (e) => {
   showSit(id);
 };
 $('pick-close').onclick = () => { $('pick').hidden = true; };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('pick').hidden) $('pick').hidden = true; });
-document.addEventListener('mousedown', (e) => { if (!$('pick').hidden && !e.target.closest('#pick, #strip, #strip-more')) $('pick').hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('pick').hidden = true; $('tint').hidden = true; } });
+document.addEventListener('mousedown', (e) => {
+  if (!$('pick').hidden && !e.target.closest('#pick, #strip, #strip-more')) $('pick').hidden = true;
+  if (!$('tint').hidden && !e.target.closest('#tint')) $('tint').hidden = true;
+});
 
 /** Shows a face (and with a situation's ▶, a pose) on the preview, restarting her reaction. */
 function setFace(k, showPose = shownPose) {

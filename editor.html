@@ -262,8 +262,12 @@
   .theme-main { display: grid; grid-template-rows: auto 1fr; }
   .tools { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .tools .lbl { color: var(--ink-3); font-size: 12.5px; }
-  .faces button { padding: 5px 10px; font-size: 13px; }
-  .faces button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  /* The moments of the popup to see her in: Live lets the preview follow the pointer */
+  .strip { display: flex; gap: 5px; flex-wrap: wrap; }
+  .strip button { padding: 4px 10px; font-size: 12.5px; border-radius: 999px; }
+  .strip button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  #strip-more { width: auto; padding: 4px 6px; font-size: 12.5px; }
+  #strip-more.on { border-color: var(--accent); color: var(--accent); }
   .size { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
   .meter { width: 120px; height: 6px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--good); transition: width .3s, background .3s; }
@@ -649,8 +653,8 @@
   </aside>
   <main class="theme-main">
     <div class="tools">
-      <span class="lbl">Face</span>
-      <span class="faces" id="faces"></span>
+      <span class="strip" id="strip"></span>
+      <select id="strip-more" title="Every moment of the popup"></select>
       <button id="reopen" title="As when Sluka opens the popup">Reopen</button>
       <div class="size"><span id="kb"></span><div class="meter"><i id="meter"></i></div></div>
     </div>
@@ -688,6 +692,7 @@ async function load() {
   state = await (await fetch('/api/state')).json();
   ver = Date.now();
   showStatus(state.status);
+  if (!$('strip').childElementCount) showStrip();
 }
 
 // ---- Her pictures
@@ -1747,7 +1752,7 @@ function showTheme(id, forChar, copy) {
   showSituations();
   showDirty();
   refresh();
-  setFace('', '');
+  showSit('');
   // A new one takes her colours, as long as it is still the one open
   if (who?.standing) {
     const fresh = theme;
@@ -2009,16 +2014,51 @@ function applyCss(css) {
   style.textContent = css;
 }
 
-$('view').onload = () => { if (theme) refresh(); setFace(face); };
+$('view').onload = () => { if (theme) refresh(); showSit(shownSit); };
 
-$('faces').innerHTML = FACES.map(([k, label]) => `<button data-face="${k}">${label}</button>`).join(' ');
 let shownPose = ''; // the pose shown by a situation's ▶, '' for none forced
+
+// ---- The moments to see her in, above the preview: the usual ones, and the rest in a list
+
+const STRIP = [['open', 'New word'], ['level-1', 'Level 1'], ['level-4', 'Level 4'], ['known', 'Known'], ['ignored', 'Ignored'],
+  ['reading', 'Reading'], ['hover-ignore', 'Pointer on Ignore'], ['listen', 'Listening'], ['ai', 'Asking the AI'], ['close', 'Closing']];
+// The word's level in the mock popup at each moment
+const LEVEL_AT = { 'level-1': '1', 'level-2': '2', 'level-3': '3', 'level-4': '4', known: '5', ignored: '6' };
+let shownSit = ''; // the moment shown, '' for live
+
+function showStrip() {
+  $('strip').innerHTML = [['', 'Live']].concat(STRIP).map(([id, name]) => `<button data-sit-show="${id}" title="${id ? esc(state.situations.find((s) => s.id === id)?.label ?? '') : 'As in Sluka: it follows your pointer'}">${name}</button>`).join('');
+  $('strip-more').innerHTML = '<option value="">More…</option>' + state.situations.filter((s) => !STRIP.some(([id]) => id === s.id))
+    .map((s) => `<option value="${s.id}">${esc(s.label)}</option>`).join('');
+}
+
+/** The preview at a moment of the popup ('' for live): the word's level, her face, pose and words then. */
+function showSit(id) {
+  shownSit = id;
+  document.querySelectorAll('[data-sit-show]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sitShow === id)));
+  const other = !!id && !STRIP.some(([x]) => x === id);
+  $('strip-more').value = other ? id : '';
+  $('strip-more').classList.toggle('on', other);
+  const d = doc();
+  const panel = d?.querySelector('.panel');
+  if (!panel || !theme) return;
+  const level = d.getElementById('level');
+  if (level) { level.value = LEVEL_AT[id] ?? ''; level.dispatchEvent(new Event('change')); }
+  const preview = d.getElementById('preview');
+  if (preview) { preview.checked = id === 'preview'; preview.dispatchEvent(new Event('change')); }
+  const s = state.situations.find((x) => x.id === id);
+  if (!s) { panel.style.removeProperty('--n-say'); return setFace('', ''); }
+  const mine = moments()[id] ?? {};
+  panel.style.setProperty('--n-say', s.say ? JSON.stringify(s.say) : 'none');
+  setFace(mine.face || s.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : '');
+}
+$('strip').onclick = (e) => { const b = e.target.closest('[data-sit-show]'); if (b) showSit(b.dataset.sitShow); };
+$('strip-more').onchange = () => showSit($('strip-more').value);
 
 /** Shows a face (and with a situation's ▶, a pose) on the preview, restarting her reaction. */
 function setFace(k, showPose = shownPose) {
   face = k;
   shownPose = showPose;
-  document.querySelectorAll('[data-face]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.face === k)));
   const panel = doc()?.querySelector('.panel');
   if (!panel) return;
   const st = panel.style;
@@ -2085,10 +2125,7 @@ $('sits').onchange = (e) => {
 };
 $('sits').onclick = (e) => {
   const b = e.target.closest('[data-see]');
-  if (!b) return;
-  const line = state.situations.find((s) => s.id === b.dataset.see);
-  const mine = moments()[line.id] ?? {};
-  setFace(mine.face || line.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : '');
+  if (b) showSit(b.dataset.see);
 };
 
 $('m-suggest').onclick = () => {
@@ -2128,8 +2165,6 @@ function suggestMoments(c, all) {
   }
   return n;
 }
-// Auto lets the theme choose again, pose included
-$('faces').onclick = (e) => { const b = e.target.closest('[data-face]'); if (b) setFace(b.dataset.face, b.dataset.face ? shownPose : ''); };
 $('reopen').onclick = () => doc()?.getElementById('reopen')?.click();
 
 // ---- Saving

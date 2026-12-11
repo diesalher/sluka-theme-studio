@@ -139,7 +139,8 @@ function characters() {
 }
 
 /** The situations a theme can give a face and a pose, from lines.mjs. */
-const situations = () => lines.map((l) => ({ id: l.id, label: l.label, face: l.face }));
+// What the editor shows of each: its name, its face, and the words she says when it is the pointer over something
+const situations = () => lines.map((l) => ({ id: l.id, label: l.label, face: l.face, say: l.when.includes(':hover') ? l.en ?? '' : '' }));
 
 /** A theme, or what can be said of one that doesn't load (a hand-written one with an error, say). */
 async function loadOrBroken(id) {

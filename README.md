@@ -158,8 +158,9 @@ on the moments of its face that have none as it is done.
 In the editor, Home shows the themes, each as it is (its own CSS file on the
 popup, small; ✕ removes it), and below them the unfinished ones: a theme
 left while drawing its character, with her last candidate, to go on where
-it was left. Starting another theme with the same name says so once (go on
-with it, or start a new one, with a character of its own). There is no page for a character: all of her is in her
+it was left. A new theme is never stopped by a name: another theme of the
+same character (Marin again) is drawn with a character of its own
+(marin-2), and Duplicate copies one with her drawings. There is no page for a character: all of her is in her
 theme. Removing a theme removes its character too, unless another theme has
 her; in the trash they are one row, restored or deleted together.
 

@@ -1474,17 +1474,8 @@ async function drawCandidates(seed) {
   const name = $('w-name').value.trim() || (wiz.known ? nameOf(wiz.known.tag) : '');
   if (!name) return void ($('w-note').textContent = 'Give it a name.');
   // One with that name already: a new one would be "giyuu-2", a second Giyuu. Asked once per name
-  // A theme for her left unfinished: go on with it, or start another. One finished has its theme,
-  // and this one is another, with a character of its own (marin-2)
-  const same = fresh && state.characters.find((x) => !x.drawn && !x.standing && !state.themes.some((t) => t.character === x.id)
-    && (x.name.toLowerCase() === name.toLowerCase() || x.id === slugOf(name)));
-  if (same && wiz.sameOk !== name.toLowerCase()) {
-    $('w-note').innerHTML = `<span class="warn">You left a theme for “${esc(same.name)}” unfinished.</span>
-      <button class="link" id="w-same-open">Go on with it</button> or <button class="link" id="w-same-new">start a new one</button>`;
-    $('w-same-open').onclick = () => { location.hash = `#/new/${same.id}`; };
-    $('w-same-new').onclick = () => { wiz.sameOk = name.toLowerCase(); drawCandidates(seed); };
-    return;
-  }
+  // Never stopped by a name: another theme of hers is another, with drawings of its own (marin-2),
+  // and one left unfinished waits on Home
   $('w-note').textContent = '';
   try {
     const out = await post('/api/character', { id: wiz.id || undefined, name, description, look, pose: '', clothes, gender: wiz.gender, fresh });

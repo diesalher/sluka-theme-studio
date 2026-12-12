@@ -439,6 +439,8 @@
   .zoom .said b { font-weight: 600; }
   .zoom .said p { margin: 0; color: var(--ink-2); }
   .clothes-row { display: flex; gap: 6px; }
+  .w-poses { display: grid; gap: 6px; margin: 10px 0; }
+  .w-poses .checks label small { color: var(--ink-3); margin-left: 2px; }
   .redraw { margin: 0; padding: 8px 11px; border: 1px solid var(--accent); border-radius: 9px; font-size: 12.5px; }
   .redraw[hidden] { display: none; }
   .usual { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); }
@@ -627,8 +629,11 @@
 
     <div id="w2" class="box"><div class="in">
       <p class="note">Pick the one you like best on the right: it becomes the reference. Its five faces, blink and mouth are made from it, and its other poses are drawn to look like it.</p>
-      <label class="tick" title="Happy, surprised, thinking, worried and explaining, each with its own words, which you can change later on the sheet. More versions of each are drawn from there."><input type="checkbox" id="w-poses" checked> And one version of each of its five poses</label>
-      <p class="note">A little over a minute, and a couple more with the poses; with Base, a good deal longer.</p>
+      <!-- Which of its poses to draw, one version each: each says in how many of a theme's moments she puts it on -->
+      <div class="w-poses"><b>And its poses</b> <span class="note">one version each, about 15 s with Turbo</span>
+        <div class="checks" id="w-poses"></div>
+        <p class="note">A moment whose pose isn’t drawn shows her reference pose with that moment’s face. More poses, or more versions of one, from her sheet.</p></div>
+      <p class="note">You can go on to its theme in a few seconds: its faces and poses are drawn after, while you make it.</p>
       <div class="row"><button id="w-again" data-gen>Another batch</button><button id="w-back">Change the description</button></div>
     </div></div>
 
@@ -640,6 +645,7 @@
     <div id="w4" class="box"><div class="in">
       <p style="margin:0;font-weight:600">Ready.</p>
       <p class="note">Saved in Characters. To use it in Sluka it needs a theme: its colours and its place in the window.</p>
+      <p class="note" id="w-bg" hidden></p>
       <button class="main" id="w-theme">Make a theme with it</button>
       <div class="row"><button id="w-sheet">Open its sheet</button><button id="w-another">Another character</button></div>
     </div></div>
@@ -1185,7 +1191,8 @@ $('v-home').addEventListener('keydown', (e) => {
 // words), then her four candidates big, then her faces, made from the one
 // chosen. An unfinished one goes on where it was left.
 
-const wiz = { id: '', mode: 'known', known: null, gender: '', step: 1, pick: '', doing: '' };
+const wiz = { id: '', mode: 'known', known: null, gender: '', step: 1, pick: '', doing: '', poses: null, bg: '', bgError: '' };
+// bg: what is being drawn for her after she is ready (her faces, her poses), '' when done
 
 // The poses a new character gets, one version each: what she does in the
 // situations of a theme. Generic words, changed in her sheet.
@@ -1247,6 +1254,18 @@ function showWizardStep() {
     $('w-tag').innerHTML = `<b>${esc(wiz.known.tag)}</b> · ${posts(wiz.known.posts)} pictures on Danbooru`;
   } else $('w-tag').hidden = true;
   $('w-draw').textContent = running && wiz.step === 1 ? 'Drawing…' : c?.versions.length ? 'Draw four more' : 'Draw candidates';
+  // Its poses to draw, each with how many moments put it on
+  wiz.poses ??= new Set(DEFAULT_POSES.map(([p]) => p));
+  $('w-poses').innerHTML = DEFAULT_POSES.map(([p, words, look]) => {
+    const n = state.situations.filter((s) => (EXPLAINING.includes(s.id) ? 'explaining' : s.face) === p).length;
+    return `<label title="${esc(`${words} · ${look}`)}"><input type="checkbox" value="${p}"${wiz.poses.has(p) ? ' checked' : ''}>${p} <small>${n} ${n === 1 ? 'moment' : 'moments'}</small></label>`;
+  }).join('');
+  // Still drawing for her after she is ready: say so, and that the theme can be made meanwhile
+  const bgFor = c && wiz.id === c.id;
+  $('w-bg').hidden = !(bgFor && (wiz.bg || wiz.bgError));
+  $('w-bg').innerHTML = !bgFor ? '' : wiz.bg
+    ? `<b class="spin">${esc(wiz.bg)}</b><br>Drawn in the background: you can make its theme now, and its faces and poses appear in it as they finish.`
+    : wiz.bgError ? `<span class="warn">${esc(wiz.bgError)}</span> What is done stays: the rest, from its sheet.` : '';
   showStatus(state.status);
 
   const main = $('w-main');
@@ -1264,7 +1283,7 @@ function showWizardStep() {
       <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div>`;
   } else if (wiz.step === 3) {
     main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
-      <div><p class="spin">${esc(wiz.doing || 'Making its faces')}</p><p class="note">Its figure without background, five faces, the blink and the talking mouth${$('w-poses').checked ? '; then, one version of each pose' : ''}.</p></div></div>`;
+      <div><p class="spin">${esc(wiz.doing || 'Cutting out the figure')}</p><p class="note">Its figure without background: then its faces and poses are drawn while you go on.</p></div></div>`;
   } else {
     main.innerHTML = `<div class="pics-head"><h2>${esc(c.name)}</h2><span class="note">Its poses. Press one to see it big on its sheet: there you change its words or clothes, draw more versions and add or remove their animation.</span></div>${galleryHtml(c, '', false)}`;
   }
@@ -1351,35 +1370,68 @@ $('w-main').onclick = async (e) => {
   if (!b || running || !canGenerate($('w-note'))) return;
   wiz.pick = b.dataset.n;
   wiz.step = 3;
-  const name = character(wiz.id).name;
-  const poses = $('w-poses').checked ? DEFAULT_POSES : [];
-  // One step after another, each shown as it goes
-  const step = async (doing, body) => {
-    wiz.doing = doing;
-    const job = generate(`${doing} (${name})…`, body, $('w-log'));
+  const id = wiz.id;
+  const name = character(id).name;
+  const poses = DEFAULT_POSES.filter(([p]) => wiz.poses.has(p));
+  const model = $('w-model').value;
+  Object.assign(wiz, { bg: '', bgError: '' });
+  try {
+    // Her figure cut out: then she is ready, in a few seconds
+    wiz.doing = 'Cutting out the figure';
+    const job = generate(`Cutting out the figure (${name})…`, { id, step: 'use', n: wiz.pick }, $('w-log'));
     if (view === 'new') showWizardStep();
     await job;
+  } catch (err) {
+    return wizardFail(err, 2);
+  }
+  wiz.step = 4;
+  if (view === 'new' && wiz.id === id) showWizardStep();
+  // Her faces and poses after, in the background: each shown where she is as it is done
+  const bg = async (doing, body) => {
+    wiz.bg = doing;
+    grew(id);
+    await generate(`${doing} (${name})…`, body, $('w-log'));
+    grew(id);
   };
   try {
-    await step('Cutting out the figure', { id: wiz.id, step: 'use', n: wiz.pick });
-    await step('Making its faces, blink and mouth', { id: wiz.id, step: 'faces' });
+    await bg('Making its faces, blink and mouth', { id, step: 'faces' });
     for (const [i, [pose, words, look]] of poses.entries()) {
-      await post('/api/pose', { character: wiz.id, name: pose, pose: words, expression: look });
+      await post('/api/pose', { character: id, name: pose, pose: words, expression: look });
       const label = `Pose ${i + 1} of ${poses.length}, ${pose}`;
-      await step(`${label}: drawing it`, { id: `${wiz.id}/${pose}`, step: 'versions', count: 1, model: $('w-model').value });
-      const v = poseOf(character(wiz.id), pose)?.versions.at(-1);
-      if (v) await step(`${label}: cutting it out`, { id: `${wiz.id}/${pose}`, step: 'use', n: v.n });
+      await bg(`${label}: drawing it`, { id: `${id}/${pose}`, step: 'versions', count: 1, model });
+      const v = poseOf(character(id), pose)?.versions.at(-1);
+      if (v) await bg(`${label}: cutting it out`, { id: `${id}/${pose}`, step: 'use', n: v.n });
     }
-    wiz.step = 4;
-    if (view === 'new') showWizardStep();
   } catch (err) {
-    // With her reference made, what is done stays: the rest, from her sheet
-    if (character(wiz.id)?.standing) {
-      wizardFail(err, 4);
-      $('w-note').innerHTML += '<br>What is done stays: the rest, from its sheet.';
-    } else wizardFail(err, 2);
+    wiz.bgError = err.message;
   }
+  wiz.bg = '';
+  grew(id);
 };
+
+/**
+ * Something drawn for her in the background (her faces, a pose): shown where
+ * she is. A new theme of hers, not saved yet, puts a pose just drawn on the
+ * moments of its face that have none; a saved one is left as it is.
+ */
+function grew(id) {
+  const c = character(id);
+  if (!c) return;
+  if (view === 'new' && wiz.id === id) showWizardStep();
+  if (view === 'char' && sheet.id === id) { showSheetThemes(c); showSheetPose(); }
+  if (view === 'theme' && theme?.character === id) {
+    if (tw?.fresh && suggestMoments(c, moments())) showSituations();
+    showTop();
+    showMoment();
+    showDirty();
+    refresh();
+    if (tw?.step === 4) showTw();
+  }
+}
+$('w-poses').addEventListener('change', (e) => {
+  if (!e.target.value) return;
+  if (e.target.checked) wiz.poses.add(e.target.value); else wiz.poses.delete(e.target.value);
+});
 $('w-theme').onclick = () => themeFor(character(wiz.id));
 $('w-sheet').onclick = () => { location.hash = `#/character/${wiz.id}`; };
 $('w-another').onclick = () => { wiz.id = ''; location.hash = '#/new'; };

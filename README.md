@@ -134,7 +134,17 @@ changes only that theme.
 
 A new theme starts with the character's `data/characters/<id>/moments.json`
 if she has one, or else with each of her poses where its face is (a pose
-called happy when she is happy…).
+called happy when she is happy…). A moment whose pose she doesn't have shows
+her reference pose with that moment's face.
+
+"+ New character" draws four candidates; the one chosen becomes her
+reference. Below them, the poses to draw with her (happy, surprised,
+thinking, worried, explaining), each saying in how many moments a theme puts
+it on: leave out the ones you don't want and the character is ready sooner,
+and her themes lighter. Once her figure is cut out (a few seconds) she is
+ready: her faces and the poses chosen are drawn in the background, shown at
+the top beside ComfyUI's state, and a theme of hers made meanwhile, not saved
+yet, takes each pose on the moments of its face as it is done.
 
 In the editor, Home shows the characters; each one's page has two tabs, her
 themes and her poses (each with its words, animation and versions).

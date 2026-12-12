@@ -441,11 +441,7 @@
   .clothes-row { display: flex; gap: 6px; }
   .w-poses { display: grid; gap: 6px; margin: 10px 0; }
   .w-poses .checks label small { color: var(--ink-3); margin-left: 2px; }
-  .redraw { margin: 0; padding: 8px 11px; border: 1px solid var(--accent); border-radius: 9px; font-size: 12.5px; }
-  .redraw[hidden] { display: none; }
-  .usual { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); }
-  .usual i { font-style: normal; color: var(--ink-2); }
-  .usual button.link { font-size: 12px; margin-left: 4px; }
+  #s-restore { font-size: 12px; font-weight: 400; margin-left: 6px; }
   .clothes-row input { flex: 1; min-width: 0; }
   /* Her outfits from Danbooru: a picture of each, and the clothes she is often drawn in */
   .outfits { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
@@ -708,30 +704,25 @@
             <div class="now" id="s-stage"></div>
             <div class="pose-side">
               <div class="part">
-                <h3 id="s-pose-title">Its words</h3>
+                <h3><span id="s-pose-title">Its words</span> <button class="link" id="s-restore" hidden title="Its pose and expression as they were at first, and her usual clothes">Restore defaults</button></h3>
                 <label class="f">Pose <em>empty = standing; her head at the top, in the middle</em>
                   <input type="text" id="s-pose" placeholder="standing"></label>
                 <label class="f">Expression <em id="s-look-hint">the face in this pose.</em>
                   <input type="text" id="s-look" placeholder="closed mouth, calm"></label>
                 <div class="f"><label for="s-clothes"><span id="s-clothes-name">Clothes</span> <em id="s-clothes-hint"></em></label>
                   <div class="clothes-row"><input type="text" id="s-clothes">
-                    <button class="none" id="s-find" aria-expanded="false" title="Her outfits, cosplays and the clothes she is often drawn in, from Danbooru: no need to know the tags">Her outfits…</button></div>
-                  <!-- Whose clothes it wears: her usual ones (and how to change them here), or its own -->
-                  <p class="usual" id="s-usual" hidden></p></div>
+                    <button class="none" id="s-find" aria-expanded="false" title="Her outfits, cosplays and the clothes she is often drawn in, from Danbooru: no need to know the tags">Her outfits…</button></div></div>
                 <!-- What she can wear, from Danbooru: choosing one writes it in Clothes -->
                 <div class="outfits" id="s-outfits" hidden>
                   <div class="row"><input type="text" id="s-outfit-tag" title="Her tag on Danbooru: another one shows what that one wears"><button class="none" id="s-outfit-go">Look</button></div>
                   <div id="s-outfit-list"></div>
                 </div>
-                <div class="back" id="s-back"></div>
               </div>
               <!-- Drawing it again with the words above, and its versions: always in sight -->
               <div class="part vers" id="s-vers">
                 <h3>Draw it again <small class="note" id="s-vers-sum"></small></h3>
-                <!-- Its clothes changed: the pose in use still wears the others until drawn again -->
-                <p class="redraw" id="s-redraw" hidden></p>
                 <div class="vers-acts">
-                  <button class="main" id="s-draw" data-gen>Draw 4 versions</button>
+                  <button class="main" id="s-draw" data-gen>Draw 4 candidates</button>
                   <select id="s-model" title="Turbo: Anima Turbo, bright and even. Aesthetic: Anima Aesthetic, which keeps closer to an invented description. Base: Anima Base, softer shading and a finer line; its faces are made with Base too, so the style doesn’t change, and take about 4 minutes instead of 1.">
                     <option value="turbo">Turbo (about 8 s)</option>
                     <option value="aesthetic">Aesthetic: closer to the words (about 45 s)</option>
@@ -739,9 +730,8 @@
                   </select>
                   <label class="tick" id="s-like-row" title="Each version is drawn again beside the reference, so it takes its details: hair, accessories, clothes. About 6 s more per version.">
                     <input type="checkbox" id="s-like" checked> Like the reference</label>
-                  <button class="none" id="s-prune" hidden>Delete the spare ones</button>
                 </div>
-                <p class="note">With the words above. They add up, none is replaced: press one to see it big, “Use” puts it in the themes.</p>
+                <p class="note">With the words above. Press one to see it big; “Keep” makes it the picture of this pose, in her themes too, and deletes the others.</p>
                 <div class="versions" id="s-versions"></div>
               </div>
               <div class="part">
@@ -1279,7 +1269,7 @@ function showWizardStep() {
       : `<div class="empty"><b>Tell me who</b><span>Search for one the model knows by name, or describe one yourself. Its four candidates show up here, large, to choose from.</span></div>`;
   } else if (wiz.step === 2) {
     // The last four drawn; the ones before stay as her versions, in her sheet
-    main.innerHTML = `<div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it. If none convinces you, “Another batch”: these aren’t lost.</span></div>
+    main.innerHTML = `<div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it, and the others are deleted. If none convinces you, “Another batch”: these aren’t lost.</span></div>
       <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div>`;
   } else if (wiz.step === 3) {
     main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
@@ -1384,6 +1374,9 @@ $('w-main').onclick = async (e) => {
   } catch (err) {
     return wizardFail(err, 2);
   }
+  // Chosen: the other candidates go
+  await post('/api/version', { id, all: true }).catch(() => {});
+  await load();
   wiz.step = 4;
   if (view === 'new' && wiz.id === id) showWizardStep();
   // Her faces and poses after, in the background: each shown where she is as it is done
@@ -1573,7 +1566,8 @@ function showSheetPose() {
     sheet.wordsKey = key;
     $('s-pose').value = p.pose;
     $('s-look').value = main ? c.look : p.expression;
-    $('s-clothes').value = p.clothes ?? '';
+    // A pose shows her usual clothes written in, ready to change a word
+    $('s-clothes').value = (main ? c.clothes : p.clothes || c.clothes) ?? '';
     $('s-model').value = p.model || 'turbo';
     $('s-outfits').hidden = true;
     $('s-find').setAttribute('aria-expanded', 'false');
@@ -1584,9 +1578,6 @@ function showSheetPose() {
   $('s-look-hint').textContent = main ? 'the face in the reference; the other faces are made apart.'
     : 'the face in this pose; empty, the reference’s.';
   $('s-like-row').hidden = main;
-  const reserve = p.versions.filter((v) => v.n !== p.inUse).length;
-  $('s-prune').hidden = !reserve;
-  $('s-prune').textContent = `Delete the spare ones (${reserve})`;
   $('s-layers').innerHTML = layersHtml(p);
   $('s-layers-of').textContent = p.inUse ? `of version ${p.inUse}` : '';
 
@@ -1609,12 +1600,13 @@ function showSheetPose() {
       <button data-toggle="blink" aria-pressed="${sheet.blink && p.blink}"${p.blink ? '' : ' disabled title="No blink"'}>Blinks</button>
       <button data-toggle="talk" aria-pressed="${sheet.talk && !!p.talk}"${p.talk ? '' : ' disabled title="No mouth"'}>Talks</button></div>` : '';
   $('s-stage').innerHTML = p.standing ? `${livePose(c, sheet.pose)}${play}`
-    : `<div class="fig whole"></div><span class="note">${p.versions.length ? 'Press “Use” on one of its versions' : 'Write its words and draw its versions'}</span>`;
+    : `<div class="fig whole"></div><span class="note">${p.versions.length ? 'Press “Keep” on one of its candidates' : 'Write its words and draw its candidates'}</span>`;
 
   // Its versions, folded: what matters is the one in use
   const cut = p.versions.filter((v) => v.edge).length;
+  const others = p.versions.filter((v) => v.n !== p.inUse).length;
   $('s-vers-sum').innerHTML = p.versions.length
-    ? `${p.versions.length} · ${p.inUse ? `using no. ${p.inUse}` : 'none in use'}${cut ? ` · <span class="cutoff" title="Their hair or feet touch the edge: open one to fix it">${cut} cut off</span>` : ''}`
+    ? `${others ? `${others} to choose from` : 'the one in use'}${cut ? ` · <span class="cutoff" title="Their hair or feet touch the edge: open one to fix it">${cut} cut off</span>` : ''}`
     : 'none yet';
   $('s-versions').innerHTML = p.versions.map((v) => {
     const on = v.n === p.inUse;
@@ -1624,7 +1616,7 @@ function showSheetPose() {
     return `<div class="version${on ? ' on' : ''}"><img src="${picUrl(c, sheet.pose, `versions/${v.n}/drawing.png`)}" alt="" data-zoom data-v="${v.n}">
       <span class="n">${v.n}</span><span class="marks">${marks}</span>
       <div class="acts">${on ? '<span class="using">In use</span>'
-        : `<button data-gen data-use="${v.n}">Use</button><button class="none" data-busy data-drop="${v.n}" title="Delete it for good">Delete</button>`}</div></div>`;
+        : `<button data-gen data-use="${v.n}" title="The picture of this pose, in her themes too: the other candidates are deleted">Keep</button><button class="none" data-busy data-drop="${v.n}" title="Delete it for good">Delete</button>`}</div></div>`;
   }).join('');
   // The one in use in sight, and the newest
   const strip = $('s-versions');
@@ -1635,7 +1627,7 @@ function showSheetPose() {
 /** The layers of the version in use, each to make, make again or take off. */
 function layersHtml(p) {
   if (!p.standing) {
-    return `<p class="note">${p.versions.length ? 'Press “Use” on one of its versions: the faces, blink and mouth go over it.' : 'Draw its versions first.'}</p>`;
+    return `<p class="note">${p.versions.length ? 'Press “Keep” on one of its candidates: the faces, blink and mouth go over it.' : 'Draw its candidates first.'}</p>`;
   }
   const made = (k) => !!p.faceFiles[k];
   const faces = `<div class="layer"><div class="head"><b>Faces</b><span>${p.faces.length ? 'changes face with the moment' : 'always shows the drawing’s'}</span>
@@ -1704,12 +1696,12 @@ async function saveSheet(force = false) {
       look: main ? $('s-look').value : c.look, pose: main ? $('s-pose').value : c.pose, gender,
       clothes: main ? $('s-clothes').value : c.clothes,
     });
-    if (!main) await post('/api/pose', { character: c.id, id: sheet.pose, pose: $('s-pose').value, expression: $('s-look').value, clothes: $('s-clothes').value });
+    if (!main) await post('/api/pose', { character: c.id, id: sheet.pose, pose: $('s-pose').value, expression: $('s-look').value, clothes: ownClothes() });
     // What is in memory, as it is now on disk
     Object.assign(c, { name: $('s-name').value.trim() || c.name, description: $('s-desc').value, gender });
     const p = poseOf(c, sheet.pose);
     p.pose = $('s-pose').value;
-    p.clothes = $('s-clothes').value;
+    p.clothes = main ? $('s-clothes').value : ownClothes();
     if (main) c.look = $('s-look').value; else p.expression = $('s-look').value;
     sheetWho(c);
     $('s-saved').textContent = 'Saved';
@@ -1734,38 +1726,45 @@ function sameWords(a, b) {
   const clothes = (w) => (sheet.pose === 'main' ? '' : norm(w.clothes, ''));
   return norm(a.pose, 'standing') === norm(b.pose, 'standing') && norm(a.expression, look) === norm(b.expression, look) && clothes(a) === clothes(b);
 }
-const fieldWords = () => ({ pose: $('s-pose').value, expression: $('s-look').value, clothes: $('s-clothes').value });
+const tagsOf = (t) => (t || '').split(',').map((w) => w.trim()).filter(Boolean).join(', ');
+/** A pose's clothes field: her usual ones, written in, are none of its own (''). */
+const ownClothes = () => {
+  const v = $('s-clothes').value;
+  return sheet.pose === 'main' || tagsOf(v) !== tagsOf(character(sheet.id)?.clothes) ? v : '';
+};
+const fieldWords = () => ({ pose: $('s-pose').value, expression: $('s-look').value, clothes: sheet.pose === 'main' ? $('s-clothes').value : ownClothes() });
 const wordsText = (w) => `<b>${esc(w.pose || 'standing')}</b> · ${esc(w.expression || '(the reference’s)')}${w.clothes && sheet.pose !== 'main' ? ` · ${esc(w.clothes)}` : ''}`;
 
-/** Under her words: the ones her first version and the one in use were drawn with, when they are not these. */
+/**
+ * Its first words: a default pose's (see DEFAULT_POSES), else those of its
+ * oldest version; with her usual clothes. Null for her reference, or a pose
+ * with none yet.
+ */
+function firstWords(c, p) {
+  if (sheet.pose === 'main') return null;
+  const d = DEFAULT_POSES.find(([id]) => id === sheet.pose);
+  const first = p.versions.find((v) => v.words)?.words;
+  const w = d ? { pose: d[1], expression: d[2] } : first;
+  return w && { pose: w.pose === 'standing' ? '' : w.pose, expression: w.expression, clothes: '' };
+}
+/** "Restore defaults", beside its words, when they are not those. */
 function showBack() {
   const c = character(sheet.id);
   const p = c && !c.drawn && poseOf(c, sheet.pose);
-  const box = $('s-back');
-  if (!p) { box.innerHTML = ''; return; }
-  const now = fieldWords();
-  const first = p.versions.find((v) => v.words);
-  const used = p.versions.find((v) => v.n === p.inUse && v.words);
-  const rows = [];
-  if (first && !sameWords(first.words, now)) rows.push(['The originals', `its first version, ${first.n}`, first]);
-  if (used && used !== first && !sameWords(used.words, now) && !(first && sameWords(used.words, first.words))) {
-    rows.push([`Version ${used.n}’s`, 'the one in use', used]);
-  }
-  box.innerHTML = rows.map(([name, why, v]) => `<div class="row"><span title="${esc(`${v.words.pose || 'standing'} · ${v.words.expression}`)}">${name}: ${wordsText(v.words)}</span>
-    <button class="none" data-words-of="${v.n}" title="Puts back in the fields the words ${why} was drawn with">Go back to them</button></div>`).join('');
-  // A pose in other clothes than the version in use: offer to draw it in them
-  const inUse = p.versions.find((v) => v.n === p.inUse);
-  const was = (inUse?.words?.clothes ?? '').trim();
-  const wears = now.clothes.trim();
-  const redraw = sheet.pose !== 'main' && !!inUse && was !== wears;
-  $('s-redraw').hidden = !redraw;
-  $('s-draw').textContent = !redraw ? 'Draw 4 versions' : wears ? 'Draw it in these clothes' : 'Draw it in her usual clothes';
-  if (redraw) {
-    $('s-redraw').textContent = wears
-      ? `The picture in use is drawn in ${was ? `“${was}”` : 'her usual clothes'}: draw versions in these, and “Use” the one you like.`
-      : `The picture in use is drawn in “${was}”: draw versions in her usual clothes, and “Use” the one you like.`;
-  }
+  const first = p && firstWords(c, p);
+  $('s-restore').hidden = !first || sameWords(first, fieldWords());
 }
+$('s-restore').onclick = async () => {
+  const c = character(sheet.id);
+  const w = firstWords(c, poseOf(c, sheet.pose));
+  if (!w) return;
+  $('s-pose').value = w.pose;
+  $('s-look').value = w.expression;
+  $('s-clothes').value = c.clothes ?? '';
+  showClothes(c);
+  await saveSheet(true);
+  showBack();
+};
 
 /** Puts a version's words back in her fields, and saves them. */
 async function backTo(n) {
@@ -1774,15 +1773,11 @@ async function backTo(n) {
   if (!v?.words) return;
   $('s-pose').value = v.words.pose === 'standing' ? '' : v.words.pose;
   $('s-look').value = v.words.expression;
-  if (sheet.pose !== 'main') $('s-clothes').value = v.words.clothes ?? '';
+  if (sheet.pose !== 'main') $('s-clothes').value = v.words.clothes || c.clothes || '';
   showClothes(c);
   await saveSheet(true);
   showBack();
 }
-$('s-back').onclick = (e) => {
-  const b = e.target.closest('[data-words-of]');
-  if (b) backTo(b.dataset.wordsOf);
-};
 
 // ---- What she wears: her usual clothes on her reference; a pose's own, which take their place
 
@@ -1790,33 +1785,17 @@ const LIKE_TITLE = $('s-like-row').title;
 function showClothes(c) {
   if (!c || c.drawn) return;
   const main = sheet.pose === 'main';
-  const own = !main && !!$('s-clothes').value.trim();
+  const own = !main && !!ownClothes().trim();
   $('s-clothes-name').textContent = main ? 'Usual clothes' : 'Clothes';
-  $('s-clothes-hint').textContent = main ? 'what she wears in every pose that doesn’t say otherwise.' : '';
+  // A pose: her usual ones written in, to change a word (brown hat → brown baseball cap); or its own
+  $('s-clothes-hint').textContent = main ? 'what she wears in every pose that doesn’t say otherwise.'
+    : own ? 'its own: drawn without her reference, which would put her usual ones back.' : 'her usual ones: change a word to dress this pose otherwise.';
   $('s-clothes').placeholder = main ? 'as her looks say' : 'her usual clothes';
-  // A pose: her usual clothes, said plainly and ready to change here; or its own
-  const usual = $('s-usual');
-  usual.hidden = main;
-  if (!main) {
-    usual.innerHTML = own
-      ? 'Its own clothes. It is drawn from its words alone, not beside her reference (that would put her usual ones back). <button class="link" data-clothes-to="usual">Her usual ones again</button>'
-      : `${c.clothes ? `Her usual clothes: <i>${esc(c.clothes)}</i>.` : 'Her usual clothes, as her looks say.'} <button class="link" data-clothes-to="own">${c.clothes ? 'Change them for this pose' : 'Other clothes for this pose'}</button>`;
-  }
   // Drawn again beside her reference, a pose takes its clothes: not in clothes of its own
   $('s-like').disabled = own;
   $('s-like-row').classList.toggle('off', own);
   $('s-like-row').title = own ? 'In clothes of its own, it is drawn from its words alone: beside her reference it would get her usual clothes back.' : LIKE_TITLE;
 }
-
-// Her usual clothes written in the pose's own, to change a word (brown hat → brown baseball cap); or emptied again
-$('s-usual').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-clothes-to]');
-  if (!b) return;
-  const f = $('s-clothes');
-  f.value = b.dataset.clothesTo === 'own' ? character(sheet.id)?.clothes ?? '' : '';
-  f.dispatchEvent(new Event('input'));
-  if (b.dataset.clothesTo === 'own') { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
-});
 
 // ---- Her outfits, from Danbooru (outfits.mjs): choosing one writes it in her clothes.
 // The same on her sheet (a pose's clothes) and when she is made (her usual ones).
@@ -1989,11 +1968,14 @@ const sheetOutfits = outfitFinder({
   list: $('s-outfit-list'), field: $('s-clothes'), tag: $('s-outfit-tag'),
   none: () => (sheet.pose === 'main' ? 'As her looks say' : 'Her usual clothes'),
   pick: () => {
-    showClothes(character(sheet.id)); showBack(); saveSheetSoon();
+    // Her usual ones chosen: written in, as ever
+    const c = character(sheet.id);
+    if (sheet.pose !== 'main' && !$('s-clothes').value.trim()) $('s-clothes').value = c?.clothes ?? '';
+    showClothes(c); showBack(); saveSheetSoon();
     // Chosen: the list folds away, and what to do next is in sight
     $('s-outfits').hidden = true;
     $('s-find').setAttribute('aria-expanded', 'false');
-    if (!$('s-redraw').hidden) $('s-redraw').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('s-draw').scrollIntoView({ behavior: 'smooth', block: 'center' });
   },
 });
 $('s-find').onclick = () => {
@@ -2021,13 +2003,16 @@ async function sheetGenerate(what, body, done = '') {
   const job = generate(`${what} (${c.name} · ${poseName(pose)})…`, { id: sheetId(), ...body }, $('s-log'));
   sheetNote('');
   showSheetPose();
+  let ok = false;
   try {
     await job;
     sheetNote(done);
+    ok = true;
   } catch (e) {
     sheetNote(`<span class="warn">${esc(e.message)}</span>`);
   }
   if (view === 'char' && sheet.id === c.id) showSheetPose();
+  return ok;
 }
 
 /** A change that needs no ComfyUI: a layer taken off, a version deleted. */
@@ -2045,14 +2030,8 @@ async function sheetChange(url, body, done) {
 
 $('s-draw').onclick = () => {
   const p = poseOf(character(sheet.id), sheet.pose);
-  sheetGenerate('Drawing 4 versions', { step: 'versions', count: 4, model: $('s-model').value, like: $('s-like').checked },
-    `New versions at the end${p.versions.length ? ': the earlier ones are still there' : ''}. Press “Use” on the one you want.`);
-};
-$('s-prune').onclick = () => {
-  const p = poseOf(character(sheet.id), sheet.pose);
-  const n = p.versions.filter((v) => v.n !== p.inUse).length;
-  if (!confirm(`Delete ${n === 1 ? 'the spare version' : `the ${n} spare versions`} of “${poseName(sheet.pose)}” for good?\n\nThe one in use (${p.inUse}) stays. This can’t be undone.`)) return;
-  sheetChange('/api/version', { id: sheetId(), all: true }, `${n === 1 ? 'Spare version deleted' : `${n} versions deleted`}.`);
+  sheetGenerate('Drawing 4 candidates', { step: 'versions', count: 4, model: $('s-model').value, like: $('s-like').checked },
+    `New candidates at the end${p.versions.length ? ', beside the one in use' : ''}. Press “Keep” on the one you like.`);
 };
 
 // The layers panel
@@ -2159,11 +2138,15 @@ $('s-main').onclick = async (e) => {
   if (toggle) { sheet[toggle.dataset.toggle] = toggle.getAttribute('aria-pressed') !== 'true'; return showSheetPose(); }
   const use = e.target.closest('[data-use]');
   if (use && !running) {
-    const p = poseOf(c, sheet.pose);
-    const to = p.versions.find((v) => v.n === use.dataset.use);
-    const before = p.inUse;
-    return sheetGenerate(`Putting version ${to.n} in use`, { step: 'use', n: to.n },
-      `Version ${to.n} in use${to.animated ? ', with the animation it had' : ': no faces, blink or mouth yet'}.${before ? ` Version ${before} keeps its own: going back to it is instant.` : ''}`);
+    // Kept: the picture of this pose, and the other candidates deleted
+    const id = sheetId();
+    const to = poseOf(c, sheet.pose).versions.find((v) => v.n === use.dataset.use);
+    const done = `Kept${to.animated ? ', with the animation it had' : ': no faces, blink or mouth yet'}.`;
+    if (!await sheetGenerate('Keeping this one', { step: 'use', n: to.n }, done)) return;
+    const left = poseOf(character(c.id), id.split('/')[1] ?? 'main')?.versions.length ?? 0;
+    if (left > 1) await sheetChange('/api/version', { id, all: true }, `${done} The other candidates are deleted.`);
+    if (view === 'char' && sheet.id === c.id) showSheetPose();
+    return;
   }
   const drop = e.target.closest('[data-drop]');
   if (drop && !running && confirm(`Delete version ${drop.dataset.drop} of “${poseName(sheet.pose)}” for good?\n\nThis can’t be undone.`)) {

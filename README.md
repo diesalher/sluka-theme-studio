@@ -189,10 +189,14 @@ pose or face", or "New pose for this moment…", which makes one on her page
 (with its own words and clothes) and, back in the theme, puts it at that
 moment once a version of it is in use.
 
-On her page, a pose shows its words, then "Draw it again" with its versions
-in a row, then its animation. A pose without clothes of its own says which
-her usual ones are; "Change them for this pose" writes them in its Clothes,
-to change a word (brown hat → brown baseball cap) and draw it again.
+On her page, a pose shows its words, then "Draw it again" with its
+candidates in a row, then its animation. Its Clothes show her usual ones
+written in: change a word (brown hat → brown baseball cap) and they are its
+own; left as they are, they are still her usual ones. "Restore defaults" puts
+back its first words and her usual clothes. "Draw 4 candidates" draws them
+beside the picture in use; "Keep" on one makes it the picture of the pose
+and deletes the others, so only what is used stays on disk. Choosing her
+reference in "+ New character" deletes the other candidates the same way.
 
 ## Using a theme in Sluka
 

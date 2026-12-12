@@ -160,22 +160,29 @@ usual clothes. It asks
 Danbooru (only her tag goes there); offline, only her outfits in
 `danbooru.csv` are shown.
 
-"+ New theme" (on Home, or on a character's Themes tab) makes one step by
-step: its character, its colours (hers, dark or light, or plain), her style
-and side, then her moments and a name, with the preview showing it as it is.
-"All the settings" leaves the steps for the whole editor. If the theme is
-over Sluka's size, "Make it fit" drops the poses used in the fewest moments.
-On the preview, click her to choose her pose at the moment shown, click
-anything else for its colours, drag her for her side and height, and turn
-the mouse wheel on her for her size.
+A theme is edited in four tabs: its character, its colours (hers, dark or
+light, or plain), where she goes (style, side, framing), and her moments.
+Each tab also has every setting of its own, folded: each colour, sizes and
+distances, each moment of the popup. "+ New theme" (on Home, or on a
+character's Themes tab) goes through them with Next; its name and "Save
+theme" are always at the bottom. If the theme is over Sluka's size, "Make it
+fit" drops the poses used in the fewest moments. On the preview, click her to
+choose her pose at the moment shown, click a word's level button (1–4, Known,
+Ignore) to show that moment, click anything else for its colours, drag her for
+her side and height, and turn the mouse wheel on her for her size.
 
 A theme opens as one more tab of her page, beside her Themes and Poses:
-going to those keeps it open as it is, unsaved changes and step included,
-and "Back to the theme" returns to it. The moment chosen on the strip shows
-in the side panel, with her pose and face then: "Change her pose or face",
-or "New pose for this moment…", which makes one on her page (with its own
-words and clothes) and, back in the theme, puts it at that moment once a
-version of it is in use.
+going to those keeps it open as it is, unsaved changes and tab included,
+and "Back to the theme" returns to it. The moment chosen shows at the top of
+the side panel, always in sight, with her pose and face then: "Change her
+pose or face", or "New pose for this moment…", which makes one on her page
+(with its own words and clothes) and, back in the theme, puts it at that
+moment once a version of it is in use.
+
+On her page, a pose shows its words, then "Draw it again" with its versions
+in a row, then its animation. A pose without clothes of its own says which
+her usual ones are; "Change them for this pose" writes them in its Clothes,
+to change a word (brown hat → brown baseball cap) and draw it again.
 
 ## Using a theme in Sluka
 

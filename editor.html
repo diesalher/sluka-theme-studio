@@ -136,6 +136,11 @@
   .char .count { font-size: 12px; color: var(--accent); }
   .char .count .none, .char .count .todo { color: #b9bfcc; }
   .char .count .todo { font-style: italic; }
+  .char-x { position: absolute; top: 6px; right: 6px; z-index: 2; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid rgb(0 0 0 / 15%);
+    background: rgb(255 255 255 / 85%); color: #555; font-size: 13px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .12s; }
+  .char:hover .char-x, .char:focus-within .char-x, .char-x:focus-visible { opacity: 1; }
+  .char-x:hover { background: #c94a4a; color: #fff; border-color: #c94a4a; }
+  @media (hover: none) { .char-x { opacity: 1; } }
   /* A head in a theme's little window, wide enough for a head drawn lower down */
   .hd .fig.head:not(.drawn) img { width: 200%; left: -50%; top: 0; }
   #h-lost .tiles { margin-top: 4px; }
@@ -265,6 +270,7 @@
   #tw h3 { margin: 0 0 4px; font-size: 17px; }
   #tw .lead { margin: 0 0 16px; }
   #tw .steps li[data-tw-step] { cursor: pointer; }
+  #tw .tw-who { margin: 0 0 6px; }
   #tw .steps li[data-tw-step]:not(.now):hover { color: var(--ink); }
   #tw-all { font-size: 12.5px; color: var(--ink-3); }
   #tw-all:hover { color: var(--ink); }
@@ -717,6 +723,7 @@
     <!-- A new theme, step by step: who is in it, its colours, where she goes, then her moments and its name -->
     <div id="tw" hidden>
       <ol class="steps" id="tw-steps"></ol>
+      <p class="note tw-who" id="tw-who" hidden></p>
       <h3 id="tw-title"></h3>
       <p class="note lead" id="tw-lead"></p>
       <div id="tw-body"></div>
@@ -1024,8 +1031,10 @@ async function showHome() {
     const go = p.done ? `#/character/${c.id}` : `#/new/${c.id}`;
     const n = state.themes.filter((t) => t.character === c.id).length;
     const what = !p.done ? '<span class="todo">Unfinished</span>' : n ? `${n} ${n === 1 ? 'theme' : 'themes'}` : '<span class="none">No themes yet</span>';
+    // One no theme uses can be removed from here: one with themes, from her page (Edit)
+    const x = n ? '' : `<button class="char-x" data-remove="character" data-id="${esc(c.id)}" data-name="${esc(label(c))}" title="Remove ${esc(label(c))}: to the trash, below, where it can be restored">✕</button>`;
     return `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? `Open ${esc(c.name)}: its themes and pictures` : 'Go on making it'}">
-      <div class="av">${figure(c, 'main', 'neutral', 'whole')}</div>
+      ${x}<div class="av">${figure(c, 'main', 'neutral', 'whole')}</div>
       <div class="label"><div class="name">${esc(label(c))}</div><div class="count">${what}</div></div></div>`;
   }).join('') || '<p class="note">No characters yet: make one with “+ New character”.</p>';
   // Themes whose character is gone (in the trash, say)
@@ -2890,6 +2899,9 @@ function showTw() {
   if (!tw) return;
   const c = current();
   $('tw-steps').innerHTML = TW_STEPS.map((name, i) => `<li class="${i + 1 === tw.step ? 'now' : i + 1 < tw.step ? 'done' : ''}"${c ? ` data-tw-step="${i + 1}"` : ''}>${name}</li>`).join('');
+  // After the first step: who it is for, and how to choose another
+  $('tw-who').hidden = !(c && tw.step > 1);
+  if (c && tw.step > 1) $('tw-who').innerHTML = `A theme for <b>${esc(label(c))}</b> · <button class="link" data-tw-step="1">Another character</button>`;
   $('tw-back').hidden = tw.step === 1;
   $('tw-next').textContent = tw.step === TW_STEPS.length ? 'Save theme' : 'Next';
   $('tw-next').disabled = !c;

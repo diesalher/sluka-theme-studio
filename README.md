@@ -138,7 +138,10 @@ if she has one, or else with each of her poses where its face is (a pose
 called happy when she is happy…). A moment whose pose she doesn't have shows
 her reference pose with that moment's face.
 
-"+ New character" draws four candidates; the one chosen becomes her
+"+ New character" needs no "girl or boy" chosen: one found by name is what
+Danbooru draws most (1girl or 1boy, asked with her outfits), an invented one
+a girl unless her looks say boy, man or male; the choice is still there to
+change. It draws four candidates; the one chosen becomes her
 reference. Below them, the poses to draw with her (happy, surprised,
 thinking, worried, explaining), each saying in how many moments a theme puts
 it on: leave out the ones you don't want and the character is ready sooner,

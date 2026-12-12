@@ -672,7 +672,7 @@
           <div class="known-card" id="w-tag" hidden></div>
         </div>
         <label class="f">Name<input type="text" id="w-name"></label>
-        <div class="row"><span class="note none">Is a</span><span></span>
+        <div class="row"><span class="note none">Is a</span><span class="note none" id="w-gender-why"></span>
           <div class="seg none"><button data-gender="girl">Girl</button><button data-gender="boy">Boy</button></div></div>
         <label class="f" id="w-clothes-row">Clothes <em>optional: what she usually wears. Empty, what the model draws her in.</em>
           <input type="text" id="w-clothes"></label>
@@ -1298,7 +1298,7 @@ function showWizard(id) {
   const c = id ? character(id) : null;
   // Back to one being generated: as it was
   if (!(running && wiz.id && wiz.id === (id ?? wiz.id))) {
-    Object.assign(wiz, { id: c?.id ?? '', mode: c ? 'invented' : 'known', known: null, gender: c ? c.gender : '', pick: '', sameOk: '' });
+    Object.assign(wiz, { id: c?.id ?? '', mode: c ? 'invented' : 'known', known: null, gender: c ? c.gender : 'girl', genderBy: c ? 'you' : '', pick: '', sameOk: '' });
     wiz.step = !c ? 1 : c.standing ? 4 : c.versions.length ? 2 : 1;
     $('w-name').value = c?.name ?? '';
     $('w-desc').value = c?.description ?? '';
@@ -1323,6 +1323,7 @@ function showWizardStep() {
   for (const n of [1, 2, 3, 4]) $(`w${n}`).hidden = n !== wiz.step;
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === wiz.mode)));
   document.querySelectorAll('[data-gender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gender === wiz.gender)));
+  $('w-gender-why').textContent = { danbooru: 'from Danbooru', words: 'from its looks' }[wiz.genderBy] ?? '';
   $('w-known').hidden = wiz.mode !== 'known';
   $('w-clothes-row').hidden = wiz.mode !== 'known' && !c?.clothes;
   $('w-invented').hidden = wiz.mode !== 'invented';
@@ -1367,10 +1368,26 @@ function showWizardStep() {
 }
 
 document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { wiz.mode = b.dataset.mode; showWizardStep(); });
-document.querySelectorAll('[data-gender]').forEach((b) => b.onclick = () => { wiz.gender = b.dataset.gender; $('w-note').textContent = ''; showWizardStep(); });
+document.querySelectorAll('[data-gender]').forEach((b) => b.onclick = () => { wiz.gender = b.dataset.gender; wiz.genderBy = 'you'; $('w-note').textContent = ''; showWizardStep(); });
+// An invented one: a boy if its looks say so (1boy, boy, man, male), until chosen by hand
+$('w-desc').addEventListener('input', () => {
+  if (wiz.genderBy === 'you' || wiz.mode !== 'invented') return;
+  const boy = /\b(1boy|boy|man|male|guy)\b/i.test($('w-desc').value);
+  wiz.gender = boy ? 'boy' : 'girl';
+  wiz.genderBy = boy ? 'words' : '';
+  showWizardStep();
+});
 
 function chooseKnown(t) {
   wiz.known = t;
+  // Girl or boy as Danbooru draws her most (asked with her outfits, once), unless chosen by hand
+  if (wiz.genderBy !== 'you') {
+    fetch(`/api/outfits?tag=${encodeURIComponent(t.tag)}`).then((r) => r.json()).then((o) => {
+      if (wiz.known !== t || wiz.genderBy === 'you' || !o.gender) return;
+      Object.assign(wiz, { gender: o.gender, genderBy: 'danbooru' });
+      if (view === 'new') showWizardStep();
+    }).catch(() => {});
+  }
   $('w-search').value = t.tag;
   if (!$('w-name').value.trim() || !wiz.id) $('w-name').value = nameOf(t.tag);
   showWizardStep();

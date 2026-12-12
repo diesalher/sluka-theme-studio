@@ -45,7 +45,7 @@ export function outfitsOf(query) {
 }
 
 async function lookFor(tag) {
-  if (!tag) return { tag, own: [], cosplays: [], often: [], online: false, note: 'No tag to look for.' };
+  if (!tag) return { tag, own: [], cosplays: [], often: [], gender: '', online: false, note: 'No tag to look for.' };
   // Her name and what tells her from others of that name: maomao_(kusuriya_no_hitorigoto)
   const [, base, qual = ''] = tag.match(/^(.*?)(_\([^()]*\))?$/);
   // houshou_marine_(summer), asuna_(bunny)_(blue_archive): hers with an outfit in brackets
@@ -56,6 +56,7 @@ async function lookFor(tag) {
 
   let cosplays = [];
   let often = [];
+  let gender = ''; // girl or boy, as Danbooru draws her most: 1girl or 1boy
   let online = true;
   let note = '';
   try {
@@ -66,6 +67,8 @@ async function lookFor(tag) {
     // Her wiki names her outfits, also those too new for danbooru.csv
     for (const t of hers.wiki_page_tags ?? []) if (t.category === 4 && isOutfit(t.name) && !own.has(t.name)) own.set(t.name, t.post_count ?? 0);
     const posts = (r, of) => Math.round(r.frequency * (of.post_count ?? 0));
+    const share = (name) => (hers.related_tags ?? []).find((r) => r.tag.name === name)?.frequency ?? 0;
+    if (share('1girl') || share('1boy')) gender = share('1boy') > share('1girl') ? 'boy' : 'girl';
     cosplays = (dressed.related_tags ?? [])
       .filter((r) => /_\(cosplay\)$/.test(r.tag.name) && r.tag.name !== `${tag}_(cosplay)`)
       .slice(0, 12)
@@ -85,7 +88,7 @@ async function lookFor(tag) {
   }
   const outfits = [...own].sort((a, b) => b[1] - a[1]).slice(0, 24)
     .map(([name, posts]) => ({ tag: name, label: label(name), posts, clothes: prompt(name), pic: name }));
-  return { tag, own: outfits, cosplays, often, online, note };
+  return { tag, own: outfits, cosplays, often, gender, online, note };
 }
 
 // ---- Their pictures, rated general (or also sensitive, as Danbooru rates

@@ -673,14 +673,16 @@ async function api(req, res, path) {
 }
 
 // What the page may ask for: itself, the popup mock and Sluka's stylesheet,
-// and the pictures of the characters (also those in the trash)
-const SERVED = [...['editor.html', 'preview.html', 'vendor'].map((p) => join(here, p)), CHARACTERS, TRASH];
+// the pictures of the characters (also those in the trash), and the themes'
+// CSS files (/out/…), shown small on Home
+const SERVED = [...['editor.html', 'preview.html', 'vendor'].map((p) => join(here, p)), CHARACTERS, TRASH, OUT];
 
 /** The page, and the mock and pictures it shows: /data/… is data/, wherever it is (paths.mjs). */
 function file(res, path) {
   const asked = decodeURIComponent(path);
   const target = path === '/' ? join(here, 'editor.html')
-    : asked.startsWith('/data/') ? normalize(join(DATA, asked.slice(6))) : normalize(join(here, asked));
+    : asked.startsWith('/data/') ? normalize(join(DATA, asked.slice(6)))
+    : asked.startsWith('/out/') ? normalize(join(OUT, asked.slice(5))) : normalize(join(here, asked));
   if (!SERVED.some((p) => target === p || target.startsWith(p + sep))) return json(res, { error: 'no' }, 403);
   if (!existsSync(target) || !statSync(target).isFile()) return json(res, { error: 'not found' }, 404);
   res.writeHead(200, { 'Content-Type': TYPES[extname(target).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });

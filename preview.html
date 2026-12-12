@@ -23,7 +23,16 @@
   }
   .bar label { display: flex; gap: 6px; align-items: center; }
   body[data-dark] { background: #1d1f24; color: #ddd; }
+  /* Small on Home: the theme alone, nothing to press */
+  html[data-mini] .bar { display: none; }
+  html[data-mini] body { overflow: hidden; pointer-events: none; }
 </style>
+<script>
+  // ?css=<file>: a theme's own CSS file, as Sluka loads it; ?mini: shown small on Home
+  const asked = new URLSearchParams(location.search);
+  if (asked.has('css')) document.write(`<link rel="stylesheet" href="/out/${encodeURIComponent(asked.get('css'))}">`);
+  if (asked.has('mini')) document.documentElement.dataset.mini = '';
+</script>
 </head>
 <body>
 <div class="bar">

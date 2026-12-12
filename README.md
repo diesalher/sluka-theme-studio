@@ -147,7 +147,8 @@ ready: her faces and the poses chosen are drawn in the background, shown at
 the top beside ComfyUI's state, and her theme, which opens then, takes each pose
 on the moments of its face that have none as it is done.
 
-In the editor, Home shows the themes, and below them any character in no
+In the editor, Home shows the themes, each as it is (its own CSS file on the
+popup, small; ✕ removes it), and below them any character in no
 theme: an unfinished one (to go on making her) or one whose theme is gone
 (to make her one). There is no page for a character: all of her is in her
 theme. Removing a theme removes its character too, unless another theme has

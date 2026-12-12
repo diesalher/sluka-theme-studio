@@ -150,6 +150,15 @@
   .tile .meta { font-size: 11.5px; color: var(--ink-3); line-height: 1.35; }
   .tile .meta .bad { color: var(--bad); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 14px; }
+  #h-themes { grid-template-columns: repeat(auto-fill, 230px); gap: 18px; }
+  /* A theme as it is: its own CSS on the popup mock, small */
+  .tile { position: relative; }
+  .mini.real { aspect-ratio: auto; height: 180px; background: #f4f1ea; }
+  .mini.real iframe { position: absolute; left: 0; top: 0; width: 1150px; height: 900px; border: 0; transform: scale(.2); transform-origin: 0 0; pointer-events: none; }
+  .tile .tile-x { position: absolute; top: 6px; right: 6px; z-index: 1; width: 26px; height: 26px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+    background: rgb(20 22 28 / 75%); color: #fff; border: 0; font-size: 13px; opacity: 0; }
+  .tile:hover .tile-x, .tile:focus-within .tile-x { opacity: 1; }
+  .tile .tile-x:hover { background: var(--bad); }
   .tile { display: grid; gap: 4px; align-content: start; cursor: pointer; min-width: 0; }
   .tile:focus-visible { outline: none; }
   .tile .name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1088,7 +1097,12 @@ function miniTheme(c, t) {
 function themeTile(t) {
   const c = character(t.character);
   const style = { sticker: 'Sticker', header: 'Header' }[t.layout?.style] ?? 'Classic';
-  return `<div class="tile" tabindex="0" role="link" data-go="#/theme/${t.id}" title="Edit the theme “${esc(t.name)}”">${miniTheme(c, t)}
+  // As it is, from its CSS file; drawn from its colours if it has none yet
+  const look = t.file && t.kb != null
+    ? `<div class="mini real"><iframe data-style="${esc(t.layout?.style ?? '')}" data-side="${t.layout?.side === 'right' ? 'right' : 'left'}" data-body="${Number(t.layout?.body) || 176}" src="/preview.html?mini&css=${encodeURIComponent(t.file)}&v=${ver}" loading="lazy" tabindex="-1" title="" aria-hidden="true"></iframe></div>`
+    : miniTheme(c, t);
+  const x = `<button class="tile-x" data-remove-theme="${esc(t.id)}" title="Remove “${esc(t.name)}”${c && !c.drawn ? ' and its character' : ''}: to the trash, below">✕</button>`;
+  return `<div class="tile" tabindex="0" role="link" data-go="#/theme/${t.id}" title="Edit the theme “${esc(t.name)}”">${x}${look}
     <span class="name">${esc(t.name)}</span>
     <span class="meta">${[style,
       t.kb != null ? `<span class="${t.kb > state.limit ? 'bad' : ''}">${t.kb.toFixed(0)} KB</span>` : '<span class="bad">no CSS</span>',
@@ -1208,7 +1222,30 @@ $('h-bin').addEventListener('click', (e) => {
   binDo(b.dataset.bin, state.bin[Number(b.dataset.i)]);
 });
 
+// Each small theme framed on its popup, and on her where she stands out of it (a sticker beside
+// it, her head above it): she is drawn by the theme's CSS, so where is known from its layout
+$('h-themes').addEventListener('load', (e) => {
+  const f = e.target;
+  const panel = f.tagName === 'IFRAME' && f.contentDocument?.querySelector('.panel');
+  if (!panel) return;
+  const p = panel.getBoundingClientRect();
+  const out = f.dataset.style === 'sticker' ? Number(f.dataset.body) : 0;
+  const box = { l: p.left - 12 - (f.dataset.side === 'left' ? out : 0), r: p.right + 12 + (f.dataset.side === 'right' ? out : 0), t: p.top - (f.dataset.style ? 50 : 12), b: p.bottom + 12 };
+  const w = f.parentElement.clientWidth;
+  const h = f.parentElement.clientHeight;
+  const k = Math.min(w / (box.r - box.l), h / (box.b - box.t));
+  const x = (w - (box.r - box.l) * k) / 2 - box.l * k;
+  const y = (h - (box.b - box.t) * k) / 2 - box.t * k;
+  f.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+}, true);
+
 $('v-home').addEventListener('click', async (e) => {
+  const gone = e.target.closest('[data-remove-theme]');
+  if (gone) {
+    e.stopPropagation();
+    if (await removeTheme(gone.dataset.removeTheme)) showHome();
+    return;
+  }
   const x = e.target.closest('[data-remove]');
   if (x) {
     e.stopPropagation();
@@ -3430,18 +3467,22 @@ $('t-duplicate').onclick = async () => {
   setHash('#/theme/new');
   showTheme('new', '', copy);
 };
+/** Removes a theme, and its character too unless another theme has her: one row in the trash. */
+async function removeTheme(id) {
+  const t = state.themes.find((x) => x.id === id);
+  if (!t) return false;
+  const c = character(t.character);
+  const alone = c && !c.drawn && !state.themes.some((x) => x.character === c.id && x.id !== id);
+  if (!alone) return removeIt('theme', id, t.name);
+  if (!confirm(`Remove the theme “${t.name}”?\n\nIts character and drawings go with it. It goes to the trash, at the bottom of Home: from there it can be restored or deleted for good.`)) return false;
+  try { await post('/api/remove', { kind: 'character', id: c.id, withThemes: true }); } catch (err) { alert(err.message); return false; }
+  await load();
+  return true;
+}
 $('t-remove').onclick = async () => {
   clearTimeout(saveTimer);
   saveTimer = 0;
-  const name = state.themes.find((x) => x.id === shownId)?.name ?? theme.name;
-  const c = current();
-  const alone = c && !c.drawn && !state.themes.some((x) => x.character === c.id && x.id !== shownId);
-  let gone = false;
-  if (!alone) gone = await removeIt('theme', shownId, name);
-  else if (confirm(`Remove the theme “${name}”?\n\nIts character and drawings go with it. It goes to the trash, at the bottom of Home: from there it can be restored or deleted for good.`)) {
-    try { await post('/api/remove', { kind: 'character', id: c.id, withThemes: true }); await load(); gone = true; } catch (err) { alert(err.message); }
-  }
-  if (gone) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = '#/'; }
+  if (await removeTheme(shownId)) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = '#/'; }
 };
 
 // ---- Danbooru's tags while describing her: the word being typed (since the

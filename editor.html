@@ -624,10 +624,14 @@
 <!-- ======================= Home ======================= -->
 <section class="view home" id="v-home">
   <div>
-    <div class="shelf-head"><h2>Characters</h2>
-      <p class="note">Open one to see its themes.</p>
-      <button class="main push" data-go="#/theme/new" title="Step by step: its character, colours and place, then her moments">+ New theme</button>
-      <button data-go="#/new">+ New character</button></div>
+    <div class="shelf-head"><h2>Themes</h2>
+      <p class="note">Each one is a CSS file to load in Sluka, with a character of its own. Open one to edit it.</p>
+      <button class="main push" data-go="#/theme/new" title="Whom it is for (one of the characters, or a new one), then the theme, ready to change">+ New theme</button></div>
+    <div class="tiles" id="h-themes"></div>
+  </div>
+  <div id="h-free" hidden>
+    <div class="shelf-head"><h2>Characters in no theme</h2>
+      <p class="note">Unfinished, or left without a theme: open one to go on, or to make its theme.</p></div>
     <div class="chars" id="h-chars"></div>
   </div>
   <div id="h-lost" hidden>
@@ -682,7 +686,7 @@
       <!-- Which of its poses to draw, one version each: each says in how many of a theme's moments she puts it on -->
       <div class="w-poses"><b>And its poses</b> <span class="note">one version each, about 15 s with Turbo</span>
         <div class="checks" id="w-poses"></div>
-        <p class="note">A moment whose pose isn’t drawn shows her reference pose with that moment’s face. More poses, or more versions of one, from her sheet.</p></div>
+        <p class="note">A moment whose pose isn’t drawn shows her reference pose with that moment’s face. More poses, or more versions of one, from her theme.</p></div>
       <p class="note">You can go on to its theme in a few seconds: its faces and poses are drawn after, while you make it.</p>
       <div class="row"><button id="w-again" data-gen>Another batch</button><button id="w-back">Change the description</button></div>
     </div></div>
@@ -696,8 +700,8 @@
       <p style="margin:0;font-weight:600">Ready.</p>
       <p class="note">Saved in Characters. To use it in Sluka it needs a theme: its colours and its place in the window.</p>
       <p class="note" id="w-bg" hidden></p>
-      <button class="main" id="w-theme">Make a theme with it</button>
-      <div class="row"><button id="w-sheet">Open its sheet</button><button id="w-another">Another character</button></div>
+      <button class="main" id="w-theme">Open its theme</button>
+      <div class="row"><button id="w-another">Another character</button></div>
     </div></div>
 
     <p class="note" id="w-note" style="margin-top:10px"></p>
@@ -730,7 +734,7 @@
           <textarea id="s-desc" rows="3"></textarea></label>
       </div>
       <p class="note" id="s-drawn" hidden>Drawn by hand (SVG): it can be used in a theme, but isn’t generated from here. Its faces are in its .mjs file.</p>
-      <div class="row"><span></span><button class="danger none" id="s-remove">Remove this character</button></div>
+      <div class="row" hidden><span></span><button class="danger none" id="s-remove">Remove this character</button></div>
     </div></div>
 
     <!-- A theme left open to come here: back to it as it was -->
@@ -1059,7 +1063,12 @@ function setHash(hash) {
 function route() {
   const [what, id, extra] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (what === 'new') return showWizard(id);
-  if (what === 'character' && character(id)) return showSheet(id, extra);
+  // Her page is gone: her theme (or a new one for her) in its place
+  if (what === 'character' && character(id)) {
+    const t = state.themes.find((x) => x.character === id);
+    location.replace(t ? `#/theme/${t.id}` : `#/theme/new/${id}`);
+    return;
+  }
   if (what === 'theme' && (id === 'new' || state.themes.some((t) => t.id === id))) return showTheme(id, extra);
   showHome();
 }
@@ -1090,19 +1099,22 @@ function themeTile(t) {
 async function showHome() {
   // What there is now, also what was made or taken away outside the editor
   await load();
-  setView('home', [['Characters']]);
-  // Each character: her portrait, her name and how many themes she has
-  $('h-chars').innerHTML = state.characters.map((c) => {
+  setView('home', [['Themes']]);
+  // Each theme, in its colours, with her head where it puts her
+  const mine = state.themes.filter((t) => character(t.character));
+  $('h-themes').innerHTML = mine.map(themeTile).join('') || '<p class="note">No themes yet: make one with “+ New theme”.</p>';
+  fitHeads($('h-themes'));
+  // Characters in no theme: unfinished (back to making her), or left without one (her theme made now)
+  const free = state.characters.filter((c) => !state.themes.some((t) => t.character === c.id));
+  $('h-free').hidden = !free.length;
+  $('h-chars').innerHTML = free.map((c) => {
     const p = progress(c);
-    const go = p.done ? `#/character/${c.id}` : `#/new/${c.id}`;
-    const n = state.themes.filter((t) => t.character === c.id).length;
-    const what = !p.done ? '<span class="todo">Unfinished</span>' : n ? `${n} ${n === 1 ? 'theme' : 'themes'}` : '<span class="none">No themes yet</span>';
-    // Any can be removed from here: one with themes, saying which before
-    const x = `<button class="char-x" data-remove="character" data-id="${esc(c.id)}" data-name="${esc(label(c))}" title="Remove ${esc(label(c))}${n ? ` and ${n === 1 ? 'her theme' : `her ${n} themes`}` : ''}: to the trash, below, where restoring her brings everything back">✕</button>`;
-    return `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? `Open ${esc(c.name)}: its themes and pictures` : 'Go on making it'}">
+    const go = p.done ? `#/theme/new/${c.id}` : `#/new/${c.id}`;
+    const x = `<button class="char-x" data-remove="character" data-id="${esc(c.id)}" data-name="${esc(label(c))}" title="Remove ${esc(label(c))}: to the trash, below">✕</button>`;
+    return `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? `Make a theme for ${esc(c.name)}` : 'Go on making it'}">
       ${x}<div class="av">${figure(c, 'main', 'neutral', 'whole')}</div>
-      <div class="label"><div class="name">${esc(label(c))}</div><div class="count">${what}</div></div></div>`;
-  }).join('') || '<p class="note">No characters yet: make one with “+ New character”.</p>';
+      <div class="label"><div class="name">${esc(label(c))}</div><div class="count">${p.done ? '<span class="none">Make its theme</span>' : '<span class="todo">Unfinished</span>'}</div></div></div>`;
+  }).join('');
   // Themes whose character is gone (in the trash, say)
   const lost = state.themes.filter((t) => !character(t.character));
   $('h-lost').hidden = !lost.length;
@@ -1152,8 +1164,12 @@ const bytes = (n) => (n >= 2 ** 20 ? `${(n / 2 ** 20).toLocaleString('en-GB', { 
 const whenText = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const binName = (t) => (t.kind === 'theme' ? `the theme “${t.name}”` : t.kind === 'pose' ? `the pose ${t.name}` : t.name);
 
+/** Themes that went to the trash with their character, at the same moment: shown, restored and deleted with her. */
+const wentWith = (c, items = state.bin ?? []) => items.filter((t) => t.kind === 'theme' && c.kind === 'character' && t.character === c.id && t.entry.slice(0, 20) === c.entry.slice(0, 20));
 function showBin() {
-  const items = state.bin ?? [];
+  const all = state.bin ?? [];
+  const tagAlong = new Set(all.flatMap((c) => wentWith(c, all)));
+  const items = all.filter((t) => !tagAlong.has(t));
   $('h-bin-wrap').hidden = !items.length;
   const size = bytes(items.reduce((sum, t) => sum + t.bytes, 0));
   $('h-bin-sum').textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} · ${size}`;
@@ -1162,9 +1178,10 @@ function showBin() {
     const thumb = t.kind === 'theme' ? '<div class="thumb theme">CSS</div>'
       : t.body ? `<div class="thumb"><img src="/data/trash/${t.kind === 'pose' ? 'poses' : 'characters'}/${encodeURIComponent(t.entry)}/${encodeURIComponent(t.body)}?v=${ver}" alt=""></div>`
       : `<div class="thumb">${esc(t.name.charAt(0))}</div>`;
+    const themes = wentWith(t, all);
     return `<div class="trash-row">${thumb}
-      <div class="what"><b>${esc(t.name)}</b><span>${{ theme: 'Theme', pose: 'Pose', character: 'Character' }[t.kind]} · removed ${esc(whenText(t.when))} · ${bytes(t.bytes)}</span></div>
-      <div class="acts"><button data-bin="restore" data-i="${i}">Restore</button><button class="danger" data-bin="delete" data-i="${i}">Delete for good</button></div>
+      <div class="what"><b>${esc(themes.length ? themes.map((x) => x.name).join(', ') : t.name)}</b><span>${themes.length ? `${themes.length === 1 ? 'Theme' : 'Themes'} with ${esc(t.name)}` : { theme: 'Theme', pose: 'Pose', character: 'Character' }[t.kind]} · removed ${esc(whenText(t.when))} · ${bytes(t.bytes)}</span></div>
+      <div class="acts"><button data-bin="restore" data-i="${all.indexOf(t)}">Restore</button><button class="danger" data-bin="delete" data-i="${all.indexOf(t)}">Delete for good</button></div>
     </div>`;
   }).join('');
 }
@@ -1175,6 +1192,8 @@ async function binDo(action, t) {
   if (action === 'empty' && !confirm(`Empty the trash?\n\n${items.length === 1 ? 'One item is' : `${items.length} items are`} deleted for good (${bytes(items.reduce((sum, x) => sum + x.bytes, 0))}). This can’t be undone.`)) return;
   try {
     await post('/api/bin', { action, kind: t?.kind, entry: t?.entry });
+    // Her themes that went with her go for good with her
+    if (action === 'delete') for (const x of wentWith(t, items)) await post('/api/bin', { action, kind: x.kind, entry: x.entry });
   } catch (e) {
     alert(e.message);
   }
@@ -1209,7 +1228,6 @@ $('v-home').addEventListener('keydown', (e) => {
 // chosen. An unfinished one goes on where it was left.
 
 const wiz = { id: '', mode: 'known', known: null, gender: '', step: 1, pick: '', doing: '', poses: null, bg: '', bgError: '' };
-let wizForTheme = false; // started from a new theme's "+ New character": back to it once she is ready
 // bg: what is being drawn for her after she is ready (her faces, her poses), '' when done
 
 // The poses a new character gets, one version each: what she does in the
@@ -1249,7 +1267,7 @@ function showWizard(id) {
     $('w-note').textContent = '';
     $('w-log').textContent = '';
   }
-  setView('new', [['Characters', '#/'], [c ? `${c.name} (unfinished)` : 'New character']]);
+  setView('new', [['Themes', '#/'], [c ? `${c.name} (unfinished)` : 'New character']]);
   showWizardStep();
 }
 
@@ -1289,7 +1307,7 @@ function showWizardStep() {
   const main = $('w-main');
   if (wiz.step === 1 && !running && wiz.mode === 'known' && wiz.known) {
     // One known by name: what she can wear, to choose her usual clothes from
-    main.innerHTML = `<div class="pics-head"><h2>What she wears</h2><span class="note">Optional: press one and it goes in Clothes, on the left. Her poses can wear others later, from her sheet.</span></div>`;
+    main.innerHTML = `<div class="pics-head"><h2>What she wears</h2><span class="note">Optional: press one and it goes in Clothes, on the left. Her poses can wear others later, from her theme.</span></div>`;
     main.append(wizOutfitList);
   } else if (wiz.step === 1) {
     main.innerHTML = running
@@ -1377,11 +1395,11 @@ $('w-draw').onclick = () => drawCandidates();
 $('w-again').onclick = () => drawCandidates(Math.floor(Math.random() * 2 ** 31));
 $('w-back').onclick = () => { wiz.step = 1; showWizardStep(); };
 $('w-main').onclick = async (e) => {
-  // Ready: a pose opens on her sheet, big, to change its words or draw it again
+  // Ready: a pose opens in her theme, big, to change its words or draw it again
   const card = e.target.closest('[data-pose]');
   if (card && wiz.id) {
     openPose = card.dataset.pose;
-    location.hash = `#/character/${wiz.id}/poses`;
+    location.hash = `#/character/${wiz.id}`;
     return;
   }
   const b = e.target.closest('#w-cands button');
@@ -1406,8 +1424,8 @@ $('w-main').onclick = async (e) => {
   await post('/api/version', { id, all: true }).catch(() => {});
   await load();
   wiz.step = 4;
-  // Made for a theme: it opens now, while her faces and poses are drawn
-  if (wizForTheme && view === 'new' && wiz.id === id) { wizForTheme = false; themeFor(character(id)); }
+  // Her theme opens now, while her faces and poses are drawn
+  if (view === 'new' && wiz.id === id) themeFor(character(id));
   else if (view === 'new' && wiz.id === id) showWizardStep();
   // Her faces and poses after, in the background: each shown where she is as it is done
   const bg = async (doing, body) => {
@@ -1453,8 +1471,8 @@ $('w-poses').addEventListener('change', (e) => {
   if (!e.target.value) return;
   if (e.target.checked) wiz.poses.add(e.target.value); else wiz.poses.delete(e.target.value);
 });
-$('w-theme').onclick = () => themeFor(character(wiz.id));
-$('w-sheet').onclick = () => { location.hash = `#/character/${wiz.id}`; };
+// Her theme, or a new one for her if she has none (her old page's address leads there)
+$('w-theme').onclick = () => { location.hash = `#/character/${wiz.id}`; };
 $('w-another').onclick = () => { wiz.id = ''; location.hash = '#/new'; };
 
 // ======================= A character's sheet =======================
@@ -2368,6 +2386,7 @@ function showTheme(id, forChar, copy) {
   showSit('');
   showTw();
   $('t-aside').scrollTop = 0;
+  if (openPose && current()) { const p = openPose; openPose = ''; editPose(p); }
   // A new one takes her colours, as long as it is still the one open
   if (who?.standing) {
     const fresh = theme;
@@ -2384,7 +2403,7 @@ function showTheme(id, forChar, copy) {
 /** The theme open, on the page: its header, name, and each of its sections (not its moment or steps). */
 function paintTheme(crumb, copy) {
   const c = current();
-  setView('theme', [['Characters', '#/'], ...(c ? [[label(c), `#/character/${c.id}`]] : []), [crumb]]);
+  setView('theme', [['Themes', '#/'], [crumb]]);
   $('theme-name').value = theme.name;
   $('t-kind').textContent = fromHand ? 'hand-written' : '';
   $('theme-note').textContent = fromHand
@@ -2902,6 +2921,14 @@ function editPose(pose) {
   const c = current();
   if (!c || c.drawn) return;
   Object.assign(sheet, { id: c.id, pose, adding: false, wordsKey: '', versKey: '' });
+  // Her reference is her: her name and looks above it
+  if (pose === 'main') {
+    $('s-name').value = c.name;
+    $('s-desc').value = c.description;
+    document.querySelectorAll('[data-sgender]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sgender === c.gender)));
+    $('t-posepane').append($('s-who'));
+  } else $('s-poses').before($('s-who'));
+  $('s-who').hidden = pose !== 'main';
   $('t-posepane').append(document.querySelector('.pose-panel'));
   $('t-posepane').hidden = false;
   $('v-theme').classList.add('posing');
@@ -2919,6 +2946,7 @@ function editPose(pose) {
 function closePose() {
   const panel = document.querySelector('.pose-panel');
   if (panel && panel.parentElement !== $('s-poses')) $('s-poses').append(panel);
+  if ($('s-who').parentElement.id === 't-posepane') { $('s-poses').before($('s-who')); $('s-who').hidden = true; }
   $('t-posepane').hidden = true;
   $('v-theme').classList.remove('posing');
   if (tpCat === 'pose') tpCat = 'states';
@@ -3375,7 +3403,7 @@ $('t-nav').addEventListener('click', async (e) => {
     return showTheme('new', who);
   }
   // A new character first: once her figure is cut out, her theme opens
-  if (d.twNew != null) { wizForTheme = true; location.hash = '#/new'; return; }
+  if (d.twNew != null) { location.hash = '#/new'; return; }
   if (d.twSet) { Object.assign(theme.palette, twSets[Number(d.twSet)][1]); showColors(); refresh(); return twColours(c); }
   if (d.twDecor != null) { theme.palette.decor = d.twDecor; showColors(); refresh(); return twColours(c); }
   if (d.twStyle != null) { setStyle(d.twStyle); twColours(c); return twPlace(c); }
@@ -3405,7 +3433,15 @@ $('t-duplicate').onclick = async () => {
 $('t-remove').onclick = async () => {
   clearTimeout(saveTimer);
   saveTimer = 0;
-  if (await removeIt('theme', shownId, state.themes.find((x) => x.id === shownId)?.name ?? theme.name)) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = character(theme.character) ? `#/character/${theme.character}` : '#/'; }
+  const name = state.themes.find((x) => x.id === shownId)?.name ?? theme.name;
+  const c = current();
+  const alone = c && !c.drawn && !state.themes.some((x) => x.character === c.id && x.id !== shownId);
+  let gone = false;
+  if (!alone) gone = await removeIt('theme', shownId, name);
+  else if (confirm(`Remove the theme “${name}”?\n\nIts character and drawings go with it. It goes to the trash, at the bottom of Home: from there it can be restored or deleted for good.`)) {
+    try { await post('/api/remove', { kind: 'character', id: c.id, withThemes: true }); await load(); gone = true; } catch (err) { alert(err.message); }
+  }
+  if (gone) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = '#/'; }
 };
 
 // ---- Danbooru's tags while describing her: the word being typed (since the

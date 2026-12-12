@@ -144,12 +144,14 @@ thinking, worried, explaining), each saying in how many moments a theme puts
 it on: leave out the ones you don't want and the character is ready sooner,
 and her themes lighter. Once her figure is cut out (a few seconds) she is
 ready: her faces and the poses chosen are drawn in the background, shown at
-the top beside ComfyUI's state, and her theme being edited meanwhile (open
-or parked, saved or not) takes each pose on the moments of its face that
-have none as it is done.
+the top beside ComfyUI's state, and her theme, which opens then, takes each pose
+on the moments of its face that have none as it is done.
 
-In the editor, Home shows the characters; each one's page has two tabs, her
-themes and her poses (each with its words, animation and versions).
+In the editor, Home shows the themes, and below them any character in no
+theme: an unfinished one (to go on making her) or one whose theme is gone
+(to make her one). There is no page for a character: all of her is in her
+theme. Removing a theme removes its character too, unless another theme has
+her; in the trash they are one row, restored or deleted together.
 
 Each pose can wear something else: its Clothes take the place of her usual
 ones (the reference's "Usual clothes", `clothes.txt`), and it is drawn from
@@ -162,7 +164,7 @@ outfit to see up to 24 of its pictures, and "Wear this" writes it in Clothes
 (the clothes she is often drawn in can also be worn at once). Press one of
 the pictures to wear what she wears in that one: Danbooru's tags for its
 clothes (black bikini, open jacket, brown hat…), each of which can be left
-out, so the model draws that outfit and not just any bikini. On her sheet, a
+out, so the model draws that outfit and not just any bikini. In her theme, a
 pose whose clothes are not those of the picture in use offers to draw it in
 them. Danbooru rates
 most swimsuits "sensitive", a step above general: a tick in the list shows
@@ -182,8 +184,7 @@ which opens that pose. The preview shows only the popup, in the middle. On the p
 colours, drag her for her side and height, and turn the mouse wheel on her
 for her size.
 
-On the left, its name and its parts, one line each, as her poses on her
-page. Colours, Placement and Theme file unfold under their line, so the
+On the left, its name and its parts, one line each. Colours, Placement and Theme file unfold under their line, so the
 preview keeps its size:
 
 - **Colours**: hers (dark, light, the other way round) or plain, and the
@@ -192,8 +193,8 @@ preview keeps its size:
 - **Theme file**: its size against Sluka's limit ("Make it fit" drops the
   poses used in the fewest states), where its CSS file is, Duplicate, Remove.
 - **Her poses**, each with how many states show it: one opens big in place
-  of the preview, as on her page (its words, clothes, candidates and
-  animation); "Preview" brings the preview back. "+ New pose" adds one; from
+  of the preview (its words, clothes, candidates and animation; her
+  Reference also her name and looks, used for all her poses); "Preview" brings the preview back. "+ New pose" adds one; from
   the pose list above the preview, "+ New pose…" makes one that goes on that
   state once one of its candidates is kept. Poses of hers in no state (drawn
   after the theme was made, say) can be put on theirs from here.
@@ -203,7 +204,7 @@ as soon as her figure is cut out, while her faces and poses are drawn) and
 opens the theme, saved at once, with her colours and her poses in their
 states.
 
-On her page, a pose shows its words, then "Draw it again" with its
+Open, a pose shows its words, then "Draw it again" with its
 candidates in a row, then its animation. Its Clothes show her usual ones
 written in: change a word (brown hat → brown baseball cap) and they are its
 own; left as they are, they are still her usual ones. "Restore defaults" puts

@@ -169,6 +169,14 @@ On the preview, click her to choose her pose at the moment shown, click
 anything else for its colours, drag her for her side and height, and turn
 the mouse wheel on her for her size.
 
+A theme opens as one more tab of her page, beside her Themes and Poses:
+going to those keeps it open as it is, unsaved changes and step included,
+and "Back to the theme" returns to it. The moment chosen on the strip shows
+in the side panel, with her pose and face then: "Change her pose or face",
+or "New pose for this moment…", which makes one on her page (with its own
+words and clothes) and, back in the theme, puts it at that moment once a
+version of it is in use.
+
 ## Using a theme in Sluka
 
 Save it in the editor (or run `node build-novel.mjs`), then in Sluka:

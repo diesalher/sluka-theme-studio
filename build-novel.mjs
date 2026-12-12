@@ -69,7 +69,7 @@ function layoutCss(layout, name = '') {
     let css = `\n/* ---- This theme's layout: a header */\n.panel {\n  --n-col: 0px;\n  --n-banner: ${l.col}px;\n  --n-body-w: ${l.body}px;\n  --n-body-y: ${l.top}px;\n`
       + `  --n-side: ${right ? 'right' : 'left'};\n  --n-x: ${l.x ?? 18}px;\n  --n-cut: ${right ? '110deg' : '290deg'};\n  --n-name: ${JSON.stringify(name)};\n`
       + (right ? '' : '  --n-tag-left: auto;\n  --n-tag-right: 14px;\n  --n-say-left: 14px;\n  --n-say-right: auto;\n')
-      + `}\n\n.panel[data-preview] {\n  --n-banner: ${small(l.col)}px;\n  --n-body-w: ${small(l.body)}px;\n  --n-body-y: ${small(l.top)}px;\n  --n-x: ${small(l.x ?? 18)}px;\n}\n`;
+      + `}\n\n.panel[data-preview] {\n  --n-k: 0.77;\n  --n-banner: ${small(l.col)}px;\n  --n-body-w: ${small(l.body)}px;\n  --n-body-y: ${small(l.top)}px;\n  --n-x: ${small(l.x ?? 18)}px;\n}\n`;
     if (right) css += readFileSync(join(here, 'body-right.src.css'), 'utf8');
     css += readFileSync(join(here, 'body-header.src.css'), 'utf8');
     if (!l.motion) {
@@ -79,7 +79,7 @@ function layoutCss(layout, name = '') {
     return css;
   }
   let css = `\n/* ---- This theme's layout */\n.panel {\n  --n-col: ${l.col}px;\n  --n-body-w: ${l.body}px;\n  --n-body-y: ${l.top}px;\n  --n-shift: ${l.shift ?? 0}px;\n}\n\n`
-    + `.panel[data-preview] {\n  --n-col: ${small(l.col)}px;\n  --n-body-w: ${small(l.body)}px;\n  --n-shift: ${small(l.shift ?? 0)}px;\n}\n`;
+    + `.panel[data-preview] {\n  --n-k: 0.77;\n  --n-col: ${small(l.col)}px;\n  --n-body-w: ${small(l.body)}px;\n  --n-shift: ${small(l.shift ?? 0)}px;\n}\n`;
   if (l.side === 'right') css += readFileSync(join(here, 'body-right.src.css'), 'utf8');
   // Sticker: out of the window, outlined (body-sticker.src.css)
   if (l.style === 'sticker') {
@@ -135,6 +135,24 @@ function pictureVars(character) {
     ...EXPRESSIONS.map((e) => `--n-talk-${e}: var(--n-talk-main-${e});`)];
 }
 
+/**
+ * Where she is in a pose with a place of its own (layout.poses), as the
+ * declarations its situations set; the theme's own place for the others.
+ * The hover preview scales them by --n-k, as the layout above does.
+ */
+function placeOf(l, own = {}) {
+  const k = (v) => `calc(${v}px * var(--n-k, 1))`;
+  const p = { ...l, ...own };
+  const header = l.style === 'header';
+  return [`--n-body-w: ${k(p.body)};`, `--n-body-y: ${header ? k(p.top) : `${p.top}px`};`,
+    header ? `--n-x: ${k(p.x ?? 18)};` : `--n-shift: ${k(p.shift ?? 0)};`].join(' ');
+}
+function placesOf(layout, character) {
+  const l = { ...LAYOUT, ...layout };
+  const own = Object.entries(l.poses ?? {}).filter(([name]) => character.poses?.[name]);
+  return own.length ? Object.fromEntries([['main', placeOf(l)], ...own.map(([name, o]) => [name, placeOf(l, o)])]) : null;
+}
+
 /** The poses with no faces that blink with their own face: main if she is one. */
 const blinks = (p) => p.own && p.blink !== 'none';
 const ownPoses = (character) => [...(blinks(character) ? ['main'] : []),
@@ -160,7 +178,7 @@ export async function buildCss(theme, who, alsoPoses = []) {
     .replace('{{palette}}', palette)
     .replace('{{facevars}}', faceVars)
     .replace('{{layout}}', layout)
-    .replace('{{lines}}', lineRules('n', situations, Object.keys(character.poses ?? {}), ownPoses(character)));
+    .replace('{{lines}}', lineRules('n', situations, Object.keys(character.poses ?? {}), ownPoses(character), character.body ? placesOf(theme.layout, character) : null));
   return { css, character };
 }
 

@@ -92,7 +92,7 @@ function rhythmFrames(p) {
  * not by language, and only from the first line with a pose on: those before
  * it leave her in her main pose.
  */
-export function lineRules(prefix, situations = {}, poses = [], own = []) {
+export function lineRules(prefix, situations = {}, poses = [], own = [], places = null) {
   const p = prefix;
   const faceOf = (l) => (FACES.includes(situations[l.id]?.face) ? situations[l.id].face : l.face);
   const poseOf = (l) => (poses.includes(situations[l.id]?.pose) ? situations[l.id].pose : 'main');
@@ -118,7 +118,7 @@ export function lineRules(prefix, situations = {}, poses = [], own = []) {
   if (first >= 0 || own.length) {
     const used = ['main', ...new Set(lines.map(poseOf).filter((x) => x !== 'main'))];
     const poseRule = (when, pose) => `${when} { --${p}-body: var(--${p}-body-${pose}); --${p}-blink: var(--${p}-blink-${pose}); ${own.length ? `--${p}-blink-own: ${own.includes(pose) ? `var(--${p}-blink-${pose})` : 'none'}; ` : ''}${FACES
-      .map((e) => `--${p}-face-${e}: var(--${p}-face-${pose}-${e}); --${p}-talk-${e}: var(--${p}-talk-${pose}-${e});`).join(' ')} --${p}-pose: ${p}-pose-${pose}; }`;
+      .map((e) => `--${p}-face-${e}: var(--${p}-face-${pose}-${e}); --${p}-talk-${e}: var(--${p}-talk-${pose}-${e});`).join(' ')} --${p}-pose: ${p}-pose-${pose};${places ? ` ${places[pose] ?? places.main}` : ''} }`;
     out.push('', '/* Her poses, by situation */',
       ...used.map((x) => `@keyframes ${p}-pose-${x} { from { opacity: .3; transform: translateY(4px) scale(.985); } to { opacity: 1; transform: none; } }`),
       poseRule(lines[0].when, 'main'),

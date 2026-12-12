@@ -882,6 +882,7 @@
     <details class="sec" id="layout-sec">
       <summary>Sizes and distances <small id="layout-kind"></small></summary>
       <div class="in" id="layout">
+        <p class="note" id="l-pose" hidden></p>
         <div class="row" style="justify-content:space-between"><span class="note none">Side</span>
           <div class="seg none"><button data-side="left">Left</button><button data-side="right">Right</button></div></div>
         <div class="row" style="justify-content:space-between"><span class="note none">Style</span>
@@ -2748,8 +2749,56 @@ const themeFor = (c) => { location.hash = `#/theme/new/${c.id}`; };
 
 // ---- Layout
 
+/** The pose the preview shows: the shown state's, the one a ▶ shows, or her main one. */
+function placedPose() {
+  const pose = shownSit ? moments()[shownSit]?.pose : shownPose;
+  return pose && madePoses().includes(pose) ? pose : 'main';
+}
+/**
+ * A pose shown by force (a state, a ▶) is placed by force too, where it is:
+ * the CSS places her by the popup's situation, which the preview only mimics.
+ */
+function placeShown() {
+  const st = doc()?.querySelector('.panel')?.style;
+  if (!st || !theme?.layout) return;
+  const vars = ['--n-body-w', '--n-body-y', '--n-shift', '--n-x'];
+  if (!shownPose || !madePoses().includes(shownPose)) return vars.forEach((v) => st.removeProperty(v));
+  const l = theme.layout, p = { ...l, ...l.poses?.[shownPose] }, header = l.style === 'header';
+  const k = (v) => `calc(${v}px * var(--n-k, 1))`;
+  st.setProperty('--n-body-w', k(p.body));
+  st.setProperty('--n-body-y', header ? k(p.top) : `${p.top}px`);
+  st.setProperty(header ? '--n-x' : '--n-shift', k(header ? p.x ?? 18 : p.shift ?? 0));
+}
+/**
+ * Where she is in the pose shown: its own place (size, height, across), or
+ * the theme's, which her main pose and the poses without one share. With
+ * make, the pose shown gets its own, from where she is now.
+ */
+function place(make) {
+  const l = theme.layout, pose = placedPose();
+  if (pose === 'main' || !current()?.standing) return l;
+  if (make && !l.poses?.[pose]) (l.poses ??= {})[pose] = { top: l.top, body: l.body, ...(l.style === 'header' ? { x: l.x ?? 18 } : { shift: l.shift ?? 0 }) };
+  return l.poses?.[pose] ?? l;
+}
+$('l-pose').onclick = (e) => {
+  if (!e.target.closest('[data-place-same]')) return;
+  delete theme.layout.poses?.[placedPose()];
+  if (theme.layout.poses && !Object.keys(theme.layout.poses).length) delete theme.layout.poses;
+  showLayout();
+  refresh();
+};
+
 function showLayout() {
-  const l = theme.layout;
+  const l = { ...theme.layout, ...place() };
+  // Whose place the sliders and dragging her change
+  const pose = placedPose();
+  const owns = Object.keys(theme.layout.poses ?? {}).filter((p) => madePoses().includes(p));
+  $('l-pose').innerHTML = pose !== 'main'
+    ? (theme.layout.poses?.[pose]
+      ? `Size, height and across are “${esc(poseName(pose))}”’s own: the other poses don’t move with it. <button class="none" data-place-same>Back where the others are</button>`
+      : `Moving her here gives “${esc(poseName(pose))}” a place of its own; until then she is where “${esc(poseName('main'))}” is.`)
+    : owns.length ? `Here you place “${esc(poseName('main'))}” and every pose without a place of its own (${owns.map((p) => `“${esc(poseName(p))}”`).join(', ')} ${owns.length > 1 ? 'have' : 'has'} one).` : '';
+  $('l-pose').hidden = !$('l-pose').innerHTML;
   document.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.side === l.side)));
   document.querySelectorAll('[data-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === (l.style ?? ''))));
   // In the header style that slider is the header's height
@@ -2772,14 +2821,18 @@ function showLayout() {
 $('layout').oninput = (e) => {
   const k = e.target.id?.replace('l-', '');
   if (!k) return;
-  theme.layout[k] = k === 'motion' ? e.target.checked : Number(e.target.value);
+  (['body', 'top', 'x'].includes(k) ? place(true) : theme.layout)[k] = k === 'motion' ? e.target.checked : Number(e.target.value);
+  if (k === 'body' || k === 'top' || k === 'x') showLayout();
   if (k !== 'motion') e.target.nextElementSibling.value = `${e.target.value} px`;
   refresh();
 };
 /** Her side, her style or her framing changed: here and in the wizard's step. */
 function setSide(side) {
   // On the other side, from its own edge again
-  if (side !== theme.layout.side) delete theme.layout.shift;
+  if (side !== theme.layout.side) {
+    delete theme.layout.shift;
+    for (const o of Object.values(theme.layout.poses ?? {})) delete o.shift;
+  }
   theme.layout.side = side;
   showLayout();
   refresh();
@@ -2792,7 +2845,9 @@ const STYLES = { sticker: { body: 250, col: 140, top: -62 }, header: { body: 230
 document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => setStyle(b.dataset.style));
 function setStyle(style) {
   if (style === (theme.layout.style ?? '')) return;
+  // Another style has other sizes: the poses go back where the theme puts her
   delete theme.layout.shift;
+  delete theme.layout.poses;
   if (style) Object.assign(theme.layout, { style, ...STYLES[style] });
   else { delete theme.layout.style; delete theme.layout.x; Object.assign(theme.layout, { body: 176, col: 124, top: 12 }); }
   // A bust stays a bust in the new style
@@ -2861,6 +2916,7 @@ function applyCss(css) {
   // A colour or a place shown at once while it was being chosen is in the CSS now
   const panel = d.querySelector('.panel');
   for (const k of [...Object.keys(theme?.palette ?? {}), 'body-y', 'body-w', 'x', 'shift']) panel.style.removeProperty(`--n-${k}`);
+  placeShown();
 }
 
 $('view').onload = () => { if (theme) refresh(); showSit(shownSit); hookPreview(); };
@@ -2900,6 +2956,7 @@ function showSit(id) {
   shownSit = id;
   showStrip();
   showPick();
+  if (theme?.layout && current()) showLayout();
   if (theme && current()) showNav();
   const d = doc();
   const panel = d?.querySelector('.panel');
@@ -2974,8 +3031,9 @@ function hookPreview() {
   d.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !onHer(e)) return;
     e.preventDefault();
-    const l = theme.layout;
-    drag = { x: e.clientX, y: e.clientY, top: l.top, lx: l.x ?? 18, shift: l.shift ?? 0, side: l.side, moved: false };
+    const l = { ...theme.layout, ...place() };
+    // Her side changes only for the theme's place: a pose's own stays on it
+    drag = { x: e.clientX, y: e.clientY, top: l.top, lx: l.x ?? 18, shift: l.shift ?? 0, side: l.side, swap: placedPose() === 'main', moved: false };
   });
   const endDrag = () => {
     if (drag?.moved) {
@@ -2996,27 +3054,29 @@ function hookPreview() {
     $('tint').hidden = true;
     d.documentElement.style.cursor = 'grabbing';
     const l = theme.layout;
+    // The pose shown: its own place, or the theme's
+    const p = place(true);
     const r = panel().getBoundingClientRect();
     const across = (e.clientX - r.left) / r.width;
     const was = l.side;
-    l.top = clamp(drag.top + dy, $('l-top'));
-    now('--n-body-y', l.top);
+    p.top = clamp(drag.top + dy, $('l-top'));
+    now('--n-body-y', p.top);
     if (l.style === 'header') {
       // Far into the other side's edge she goes there; before that, only nearer the middle
-      const other = drag.side === 'left' ? across > 0.85 : across < 0.15;
+      const other = drag.swap && (drag.side === 'left' ? across > 0.85 : across < 0.15);
       l.side = other ? (drag.side === 'left' ? 'right' : 'left') : drag.side;
       // On the other side, under the pointer: her picture is her size wide, from x off her side's edge
       const fromEdge = l.side === 'left' ? e.clientX - r.left : r.right - e.clientX;
-      l.x = clamp(other ? fromEdge - l.body / 2 : drag.lx + (drag.side === 'left' ? dx : -dx), $('l-x'));
-      if (!other) now('--n-x', l.x);
+      p.x = clamp(other ? fromEdge - p.body / 2 : drag.lx + (drag.side === 'left' ? dx : -dx), $('l-x'));
+      if (!other) now('--n-x', p.x);
     } else if (l.style === 'sticker') {
       // Sideways too: her side changes only far into the other one
-      const other = drag.side === 'left' ? across > 0.8 : across < 0.2;
+      const other = drag.swap && (drag.side === 'left' ? across > 0.8 : across < 0.2);
       l.side = other ? (drag.side === 'left' ? 'right' : 'left') : drag.side;
       const [lo, hi] = l.side === 'left' ? [-80, 220] : [-220, 80];
-      l.shift = other ? 0 : Math.max(lo, Math.min(hi, Math.round(drag.shift + dx)));
-      if (!other) now('--n-shift', l.shift);
-    } else l.side = across > 0.5 ? 'right' : 'left';
+      p.shift = other ? 0 : Math.max(lo, Math.min(hi, Math.round(drag.shift + dx)));
+      if (!other) now('--n-shift', p.shift);
+    } else if (drag.swap) l.side = across > 0.5 ? 'right' : 'left';
     if (l.side !== was) refresh();
   });
   // The wheel on her: her size (whole, the window's height gives it)
@@ -3026,8 +3086,9 @@ function hookPreview() {
     if (l.frame === 'whole' && l.style !== 'header') return;
     e.preventDefault();
     // 8 px a notch of the wheel (a touchpad sends many small ones)
-    l.body = clamp(l.body - Math.sign(e.deltaY) * 8 * Math.max(1, Math.round(Math.abs(e.deltaY) / 100)), $('l-body'));
-    now('--n-body-w', l.body);
+    const p = place(true);
+    p.body = clamp(p.body - Math.sign(e.deltaY) * 8 * Math.max(1, Math.round(Math.abs(e.deltaY) / 100)), $('l-body'));
+    now('--n-body-w', p.body);
     showLayout();
     refresh();
   }, { passive: false });
@@ -3241,6 +3302,7 @@ function setFace(k, showPose = shownPose) {
       }
       st.setProperty('--n-pose', `n-pose-${shownPose}`);
     } else st.removeProperty('--n-pose');
+    placeShown();
     if (!k) return st.removeProperty('--n-move');
     st.setProperty('--n-face', `var(--n-face-${k})`);
     // She blinks only with her calm face, or always with a pose's own

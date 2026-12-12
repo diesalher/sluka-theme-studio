@@ -555,6 +555,14 @@ function themeFrom(t) {
   if (layout.style === 'header') layout.x = n(l.x, 18, -80, 260);
   // The sticker: how far sideways she is moved from her place (dragging her)
   if (layout.style === 'sticker' && Number.isFinite(+l.shift) && +l.shift) layout.shift = n(l.shift, 0, -220, 220);
+  // A pose's own place: its size, height and how far across, apart from the others
+  const own = Object.entries(l.poses && typeof l.poses === 'object' ? l.poses : {})
+    .filter(([name, o]) => /^[a-z0-9-]+$/i.test(name) && name !== 'main' && o && typeof o === 'object')
+    .map(([name, o]) => [name, {
+      top: n(o.top, layout.top, -100, 120), body: n(o.body, layout.body, 80, 560),
+      ...(layout.style === 'header' ? { x: n(o.x, layout.x, -80, 260) } : layout.style === 'sticker' ? { shift: n(o.shift, 0, -220, 220) } : {}),
+    }]);
+  if (own.length) layout.poses = Object.fromEntries(own);
   const character = String(t.character ?? '');
   if (!/^[a-z0-9-]+$/i.test(character)) throw new Error('Choose a character.');
   // Its moments: another face or pose by situation, only what differs from lines.mjs. A page

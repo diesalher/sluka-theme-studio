@@ -209,6 +209,9 @@ preview keeps its size:
   sticker style she is never cut at her room's edge: what of her reaches the
   popup's content goes under it (the bubble covers her, the definition's box
   lets her show through).
+  Size, height and how far across are the pose's on the preview: placing her
+  in a state whose pose isn't her main one gives that pose a place of its
+  own, and the others don't move ("Back where the others are" undoes it).
 - **Theme file**: its size against Sluka's limit ("Make it fit" drops the
   poses used in the fewest states), where its CSS file is, Duplicate, Remove.
 - **Her poses**, each with how many states show it: one opens big in place

@@ -428,9 +428,10 @@
   .ov-top { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
   .ov-top b { font-size: 17px; }
   .ov-top button { margin-left: auto; }
-  .ov-pics { overflow-y: auto; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; align-content: start; }
-  .ov-pics a { display: block; border-radius: 10px; overflow: hidden; background: var(--card-2); }
-  .ov-pics img { width: 100%; height: 320px; object-fit: contain; display: block; }
+  /* Each row as tall as its pictures: squeezed into the window, they would be cut */
+  .ov-pics { overflow-y: auto; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: max-content; gap: 12px; align-content: start; }
+  .ov-pics a { display: block; border-radius: 10px; background: var(--card-2); }
+  .ov-pics img { width: 100%; height: 320px; object-fit: contain; display: block; border-radius: 10px; }
   .ov-bottom { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
   .ov-bottom .note { margin-right: auto; }
   .outfit-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }

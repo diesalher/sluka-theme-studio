@@ -173,29 +173,30 @@ Danbooru (only her tag goes there); offline, only her outfits in
 `danbooru.csv` are shown.
 
 A theme is edited on one screen, and saves itself as you change it (its name
-too: renaming it renames its CSS file). The preview is in the middle, and
-under it each state of the popup with her pose and face there: press one to
-see it. On the preview, click her for her pose at the state shown, click a
-word's level button (1–4, Known, Ignore) to show that state, click anything
-else for its colours, drag her for her side and height, and turn the mouse
-wheel on her for her size.
+too: renaming it renames its CSS file). The preview takes the whole right
+side, with each state of the popup under it, her pose and face there: press
+one to see it. Above the preview, the state shown: her pose there (in that
+state only, or in every state of the same face), her face, and "Edit this
+pose ›". On the preview, click her for that bar, click a word's level button
+(1–4, Known, Ignore) to show that state, click anything else for its
+colours, drag her for her side and height, and turn the mouse wheel on her
+for her size.
 
 On the left, its name and its parts, one line each, as her poses on her
-page; the one chosen opens beside it:
+page. Colours, Placement and Theme file unfold under their line, so the
+preview keeps its size:
 
-- **States**: her at the state shown, which pose and face, there or every
-  time she makes that face; "Edit the pose …" opens it, and "+ New pose"
-  makes one for that state, which goes there once one of its candidates is
-  kept. Poses of hers in no state (drawn after the theme was made, say) can
-  be put on theirs from here.
 - **Colours**: hers (dark, light, the other way round) or plain, and the
   drawing on the background; under it, every colour one by one.
 - **Placement**: style and side; under it, sizes and distances.
 - **Theme file**: its size against Sluka's limit ("Make it fit" drops the
   poses used in the fewest states), where its CSS file is, Duplicate, Remove.
-- **Her poses**, each with how many states show it: one opens big, as on her
-  page (its words, clothes, candidates and animation); "States" shows it in
-  the theme again. "+ New pose" adds one.
+- **Her poses**, each with how many states show it: one opens big in place
+  of the preview, as on her page (its words, clothes, candidates and
+  animation); "Preview" brings the preview back. "+ New pose" adds one; from
+  the pose list above the preview, "+ New pose…" makes one that goes on that
+  state once one of its candidates is kept. Poses of hers in no state (drawn
+  after the theme was made, say) can be put on theirs from here.
 
 "+ New theme" asks whom it is for (or "+ New character", whose theme opens
 as soon as her figure is cut out, while her faces and poses are drawn) and

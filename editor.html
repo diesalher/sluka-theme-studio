@@ -250,7 +250,8 @@
   input[type=range] { accent-color: var(--accent); }
   details.sec[data-off] .in { opacity: .45; pointer-events: none; }
   /* A theme's column is wider: the situations need room for their face and pose */
-  #v-theme.split { grid-template-columns: 230px 400px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #v-theme.split { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #v-theme > #t-aside { display: none; }
   .t-nav { background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px 10px 30px; min-height: 0; display: grid; align-content: start; gap: 12px; }
   .t-nav .pose-list { position: static; }
   .t-nav h4 { margin: 12px 8px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); font-weight: 600; }
@@ -298,22 +299,28 @@
   .tp-head input { font-size: 14px; font-weight: 600; }
   .tp-head .dirty { font-size: 11.5px; color: var(--ink-3); min-height: 14px; }
   .tp-head .dirty.bad { color: var(--bad); }
-  .tp-sec { padding: 14px 0; border-top: 1px solid var(--line); }
+  /* A part unfolded under its line in the list */
+  .tp-sec { margin: 2px 0 8px 14px; padding: 4px 4px 10px 12px; border-left: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); }
   .tp-sec[hidden] { display: none; }
-  .tp-sec > h3 { margin: 0 0 4px; font-size: 15px; }
-  .tp-sec > .note { margin: 0 0 10px; }
-  .tp-sec { border-top: 0; padding-top: 0; }
-  #tp-her.flash { animation: flash 1s; }
-  @keyframes flash { 30% { background: color-mix(in srgb, var(--accent) 18%, transparent); } }
-  #tw .pick { position: static; width: auto; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
-  #tw .pick-top b { font-size: 15px; }
+  .tp-sec > .note { margin: 0 0 8px; font-size: 12px; }
+  .t-nav .tw-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+  .t-nav .tw-card { font-size: 12px; }
+  .t-nav .tw-label { margin: 12px 0 6px; }
+  .t-nav .tw-opts > .row { flex-wrap: wrap; gap: 6px; }
+  .t-nav .tw-chars { grid-template-columns: repeat(auto-fill, 86px); }
+  .t-nav .tw-idle { margin: 2px 8px 4px; }
+  /* The state shown, above the preview */
+  .t-here { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--ink-2); min-width: 0; padding: 2px 6px; border-radius: 8px; }
+  .t-here b { color: var(--ink); }
+  .t-here label { display: flex; align-items: center; gap: 6px; }
+  .t-here select { width: auto; padding: 3px 6px; font-size: 13px; }
+  .t-here .tick { font-size: 12.5px; }
+  .t-here.flash { animation: flash 1s; }
+  @keyframes flash { 30% { background: color-mix(in srgb, var(--accent) 22%, transparent); } }
   .tp-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .tp-acts input { flex: 1; min-width: 0; }
   .tp-live { margin: 0; color: var(--ink-2); font-size: 13px; }
   #tp-colours-more, #tp-place-more, #tp-theme-more { margin-top: 10px; }
-  #tw .tw-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
-  #tw .tw-card { font-size: 12px; }
-  #tw .tw-label { margin: 12px 0 6px; }
   .states { display: flex; gap: 6px; padding: 8px 14px 10px; border-top: 1px solid var(--line); overflow-x: auto; background: var(--side); }
   .states button { flex: none; display: grid; justify-items: center; gap: 2px; width: 74px; padding: 4px 3px 5px; border: 1px solid transparent; border-radius: 8px; background: var(--card); font: inherit; color: var(--ink-2); }
   .states button:hover { border-color: var(--line); }
@@ -807,12 +814,9 @@
          there, and the pose itself to edit), its colours, where she goes. It saves itself. -->
     <div id="tw" hidden>
       <div id="tp-who" hidden></div>
-      <section class="tp-sec" id="tp-her">
-        <div id="tp-her-in"></div>
-      </section>
-      <section class="tp-sec" id="tp-colours-sec"><h3>Colours</h3><p class="note">From her picture, or plain. Click anything on the preview to change just its colour.</p><div id="tp-colours"></div><div id="tp-colours-more"></div></section>
-      <section class="tp-sec" id="tp-place-sec"><h3>Placement</h3><p class="note" id="tp-place-note"></p><div id="tp-place"></div><div id="tp-place-more"></div></section>
-      <section class="tp-sec" id="tp-theme"><h3>Theme file</h3><div class="tw-size" id="tw-size"></div><div id="saved"></div><div id="tp-theme-more"></div></section>
+      <section class="tp-sec" id="tp-colours-sec"><p class="note">From her picture, or plain. Click anything on the preview to change just its colour.</p><div id="tp-colours"></div><div id="tp-colours-more"></div></section>
+      <section class="tp-sec" id="tp-place-sec"><p class="note" id="tp-place-note"></p><div id="tp-place"></div><div id="tp-place-more"></div></section>
+      <section class="tp-sec" id="tp-theme"><div class="tw-size" id="tw-size"></div><div id="saved"></div><div id="tp-theme-more"></div></section>
     </div>
 
     <div class="box" id="t-theme-box">
@@ -864,20 +868,13 @@
   <main class="theme-main">
     <div class="tools">
       <button id="reopen" title="As when Sluka opens the popup">Reopen</button>
-      <span class="lbl" id="pick-hint" title="Click her: her pose at this moment. Click anything else in the popup: its colours. Drag her: her side and height. Mouse wheel on her: her size.">Click her or a colour · drag her · wheel on her for size</span>
+      <!-- The state shown: her pose and face there, and the pose to edit -->
+      <div class="t-here" id="t-here" title="Click her: this bar. Click anything else in the popup: its colours. Drag her: her side and height. Mouse wheel on her: her size."></div>
       <div class="size"><span id="kb"></span><div class="meter"><i id="meter"></i></div></div>
     </div>
     <iframe id="view" src="/preview.html"></iframe>
     <!-- Each state of the popup, with her pose and face there: press one to see it -->
     <div class="states" id="strip"></div>
-    <!-- Her at the moment shown: which pose and face, here or every time she makes that face -->
-    <div class="pick" id="pick" hidden role="dialog" aria-labelledby="pick-title">
-      <div class="pick-top"><b id="pick-title"></b></div>
-      <div class="seg wide" id="pick-scope"><button data-scope="face"></button><button data-scope="one">Only at this moment</button></div>
-      <div class="pick-poses" id="pick-poses"></div>
-      <div class="pick-face"><span class="lbl">Face</span><span class="seg" id="pick-face"></span></div>
-      <p class="note" id="pick-note"></p>
-    </div>
     <!-- The theme's colours where the preview was clicked -->
     <div class="pick" id="tint" hidden role="dialog" aria-labelledby="tint-title">
       <div class="pick-top"><b id="tint-title">Colours here</b><button class="none" id="tint-close" title="Close (Esc)">✕</button></div>
@@ -2408,7 +2405,6 @@ function showWho() {
   $('layout-kind').textContent = c?.standing ? '' : 'only for full-figure characters';
   $('layout-sec').toggleAttribute('data-off', !c?.standing);
   $('from-art').disabled = !c?.standing;
-  $('pick-hint').hidden = !c?.standing || !!c.drawn;
 }
 
 $('theme-name').oninput = () => { theme.name = $('theme-name').value; saveError = ''; saveSoon(); };
@@ -2848,65 +2844,58 @@ function hookPreview() {
     }
     // Live has no state of its own: as the popup opens. Her pose here, in the panel
     if (!shownSit) showSit('open');
-    if (tpCat !== 'states') setCat('states');
-    $('tp-her').classList.remove('flash');
-    requestAnimationFrame(() => $('tp-her').classList.add('flash'));
+    $('t-here').classList.remove('flash');
+    requestAnimationFrame(() => $('t-here').classList.add('flash'));
   }, true);
   d.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tint').hidden = true; });
 }
 
-let newPose = null; // { sit } while naming a new pose for a state; { id, sit } once made, until it has a picture
-/** In the panel: her at the state shown, which pose and face, here or every time she makes that face; and the pose itself to edit. */
+let newPose = null; // { naming, sit } while naming a new pose (sit: for a state); { id, sit } once made, until it has a picture
+/** Above the preview: the state shown, her pose and face there (there or in every state of that face), and the pose to edit. */
 function showPick() {
   const c = theme && current();
   const id = shownSit;
-  const box = $('tp-her-in');
-  if (!c) return;
-  if ($('pick').parentElement !== box) box.append($('pick'));
-  // Poses of hers in no state that could go on theirs (drawn after it was made, or left out)
-  const used = posesUsed();
-  const idle = c.drawn ? [] : c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id);
-  const could = idle.length && suggestMoments(c, structuredClone(moments()), idle);
-  let extra = box.querySelector('.tp-extra');
-  if (!extra) { extra = document.createElement('div'); extra.className = 'tp-extra'; box.append(extra); }
-  let top = box.querySelector('.tp-top');
-  if (!top) { top = document.createElement('div'); top.className = 'tp-top'; box.prepend(top); }
-  top.innerHTML = could ? `<p class="tw-idle">Poses of hers in no state: <b>${idle.map(esc).join(', ')}</b> <button class="none" data-tw-idle>Put them on their states</button></p>` : '';
-  if (!id || c.drawn || !c.standing) {
-    $('pick').hidden = !(id && c.drawn);
-    extra.innerHTML = id ? '' : '<p class="tp-live"><b>Live</b>: as in Sluka, she follows your pointer. Press a state under the preview, or click her, to see and change her pose there.</p>';
-    if (!(id && c.drawn)) return;
-  }
+  const bar = $('t-here');
+  if (!c) { bar.innerHTML = ''; return; }
+  if (!id) { bar.innerHTML = '<span><b>Live</b>: as in Sluka. Press a state below, or click her, to change her pose there.</span>'; return; }
   const mine = moments()[id] ?? {};
   const pose = mine.pose && madePoses().includes(mine.pose) ? mine.pose : 'main';
   const face = faceAt(id);
-  const shownFace = face || 'neutral';
   const same = momentsWith(face);
-  const scope = same.length > 1 ? pickScope : 'one';
-  $('pick-title').textContent = `At “${sitName(id)}”`;
-  const faceBtn = document.querySelector('[data-scope=face]');
-  faceBtn.textContent = face ? `Every time she is ${FACE_NAMES[face].toLowerCase()} (${same.length})` : 'Every time she is like this';
-  faceBtn.disabled = same.length < 2;
-  document.querySelectorAll('[data-scope]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === scope)));
-  // What each pose would add: nothing if the theme already shows it somewhere else
-  const others = posesUsed(scope === 'face' ? same : [id]);
-  $('pick-poses').innerHTML = ['main', ...madePoses()].map((p) => {
-    const kb = p === 'main' || others.has(p) ? '' : `+${Math.round(poseBytes(poseOf(c, p)) * 4 / 3 / 1024)} KB`;
-    return `<button data-pick-pose="${p}" aria-pressed="${p === pose}" title="${p === 'main' ? 'Her reference pose' : esc(p)}">${figure(c, p, ownFace(c, p) ? 'neutral' : shownFace, 'whole')}
-      <b>${p === 'main' ? 'Reference' : esc(p)}</b><small>${p === pose ? 'now' : p === 'main' ? '&nbsp;' : kb || 'in the theme'}</small></button>`;
-  }).join('') + (c.drawn ? '' : `<button class="draw" data-pick-draw title="Another pose, with its own words and clothes, for this state">+ New<br>pose</button>`);
   const fixed = ownFace(c, pose);
   const usual = state.situations.find((s) => s.id === id)?.face;
-  $('pick-face').innerHTML = [['', usual ? `Usual` : 'None'], ...EXPR.map((e) => [e, FACE_NAMES[e]])]
-    .map(([k, n]) => `<button data-pick-face="${k}" aria-pressed="${(mine.face ?? '') === k}"${fixed ? ' disabled' : ''} title="${k ? '' : usual ? `${FACE_NAMES[usual]}, as Sluka has it` : 'No face of its own'}">${n}</button>`).join('');
-  $('pick-note').textContent = `${fixed ? 'This pose has the drawing’s own face. ' : ''}${
-    scope === 'face' ? `The ${same.length} states she is ${FACE_NAMES[face].toLowerCase()} in.` : 'Only this state.'}`;
-  $('pick').hidden = false;
-  // The pose she has here, to change its words, clothes or drawing; or a new one being named
-  extra.innerHTML = c.drawn ? '' : newPose?.sit && !newPose.id
-    ? `<div class="tp-acts"><input type="text" id="tp-new-name" placeholder="Its name: angry, waving…"><button class="main" data-new-pose>Create</button><button class="none" data-new-cancel>Cancel</button></div>`
-    : `<div class="tp-acts"><button data-edit-pose="${pose}">${pose === 'main' ? 'Edit her reference pose' : `Edit the pose “${esc(pose)}”`}: words, clothes, drawing</button></div>`;
+  const opt = (v, name, now) => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(name)}</option>`;
+  bar.innerHTML = `<b>${esc(sitName(id))}</b>
+    ${c.drawn || !c.standing ? '' : `<label>Pose <select data-here="pose">${['main', ...madePoses()].map((p) => opt(p, poseName(p), pose)).join('')}<option value="+">+ New pose…</option></select></label>
+      ${same.length > 1 ? `<label class="tick" title="The pose chosen goes on every state she is ${FACE_NAMES[face].toLowerCase()} in"><input type="checkbox" data-here="all"${pickScope === 'face' ? ' checked' : ''}> in all ${same.length} ${FACE_NAMES[face].toLowerCase()} states</label>` : ''}`}
+    <label>Face <select data-here="face"${fixed ? ' disabled title="This pose has the drawing’s own face"' : ''}>${[['', usual ? `Usual (${FACE_NAMES[usual].toLowerCase()})` : 'None'], ...EXPR.map((e) => [e, FACE_NAMES[e]])].map(([k, n]) => opt(k, n, mine.face ?? '')).join('')}</select></label>
+    ${c.drawn || !c.standing ? '' : `<button class="link" data-here-edit="${pose}">Edit this pose ›</button>`}`;
 }
+$('t-here').addEventListener('change', (e) => {
+  const what = e.target.dataset.here;
+  const id = shownSit;
+  if (!what || !id) return;
+  if (what === 'all') { pickScope = e.target.checked ? 'face' : 'one'; return; }
+  if (what === 'pose' && e.target.value === '+') {
+    // A new pose for this state: named in the list, drawn big, here once one is kept
+    newPose = { naming: true, sit: id };
+    showPick();
+    showNav();
+    return $('t-nav-name')?.focus();
+  }
+  if (what === 'pose') {
+    const same = momentsWith(faceAt(id));
+    const which = pickScope === 'face' && same.length > 1 ? same : [id];
+    for (const k of which) setMoment(moments(), k, 'pose', e.target.value === 'main' ? '' : e.target.value);
+  } else setMoment(moments(), id, 'face', e.target.value);
+  showSituations();
+  refresh();
+  showSit(id);
+});
+$('t-here').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-here-edit]');
+  if (b) editPose(b.dataset.hereEdit);
+});
 
 /** One of her poses, open beside the list as on her page: big, its words, candidates and animation. */
 function editPose(pose) {
@@ -3011,46 +3000,6 @@ $('tint-all').onclick = (e) => {
   $('colors-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
-$('pick').onclick = (e) => {
-  const scope = e.target.closest('[data-scope]');
-  if (scope && !scope.disabled) { pickScope = scope.dataset.scope; return showPick(); }
-  if (e.target.closest('[data-pick-draw]')) { newPose = { sit: shownSit }; showPick(); return $('tp-new-name')?.focus(); }
-  const pose = e.target.closest('[data-pick-pose]');
-  const face = e.target.closest('[data-pick-face]');
-  if (!pose && !face) return;
-  const id = shownSit;
-  if (pose) {
-    const same = momentsWith(faceAt(id));
-    const which = pickScope === 'face' && same.length > 1 ? same : [id];
-    const p = pose.dataset.pickPose === 'main' ? '' : pose.dataset.pickPose;
-    for (const k of which) setMoment(moments(), k, 'pose', p);
-  } else setMoment(moments(), id, 'face', face.dataset.pickFace);
-  showSituations();
-  refresh();
-  showSit(id);
-};
-// Under her pose here: edit it, or name a new one for this state (drawn in the panel, it goes here once kept)
-$('tp-her-in').addEventListener('click', async (e) => {
-  const edit = e.target.closest('[data-edit-pose]');
-  if (edit) return editPose(edit.dataset.editPose);
-  if (e.target.closest('[data-new-cancel]')) { newPose = null; return showPick(); }
-  if (e.target.closest('[data-tw-idle]')) {
-    const c = current();
-    const used = posesUsed();
-    suggestMoments(c, moments(), c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id));
-    showSituations(); refresh(); return showSit(shownSit);
-  }
-  if (!e.target.closest('[data-new-pose]')) return;
-  try {
-    const out = await post('/api/pose', { character: theme.character, name: $('tp-new-name').value, pose: '', expression: '' });
-    await load();
-    newPose = { id: out.id, sit: newPose.sit };
-    editPose(out.id);
-    sheetNote('Write how she stands and what she wears, draw its candidates and keep one: she has it at this state then.');
-    $('s-pose').focus();
-  } catch (err) { $('pick-note').textContent = err.message; }
-});
-$('tp-her-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'tp-new-name') e.target.parentElement.querySelector('[data-new-pose]').click(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tint').hidden = true; });
 document.addEventListener('mousedown', (e) => {
   if (!$('tint').hidden && !e.target.closest('#tint')) $('tint').hidden = true;
@@ -3177,10 +3126,13 @@ $('reopen').onclick = () => doc()?.getElementById('reopen')?.click();
 let tpCat = 'states'; // the part open: states, colours, place, theme, or pose
 
 /** The list on the left. */
+const PARTS = { colours: 'tp-colours-sec', place: 'tp-place-sec', theme: 'tp-theme' };
 function showNav() {
   const c = theme && current();
   const list = $('t-nav-list');
-  if (!c) { list.innerHTML = ''; return; }
+  // The parts' settings back in their hold before the list is drawn again
+  for (const id of ['tp-who', ...Object.values(PARTS)]) $('tw').append($(id));
+  if (!c) { list.innerHTML = ''; list.append($('tp-who')); return; }
   const pal = theme.palette;
   const l = theme.layout;
   const item = (cat, hd, name, small, extra = '') => `<div class="pose-item" role="button" tabindex="0" ${extra || `data-cat="${cat}"`} aria-pressed="${cat === tpCat && !extra}">
@@ -3188,12 +3140,16 @@ function showNav() {
   const shown = shownSit && state.situations.find((x) => x.id === shownSit);
   const style = { sticker: 'Sticker', header: 'Header' }[l.style] ?? 'Classic';
   const uses = (pose) => state.situations.filter((x) => (moments()[x.id]?.pose && madePoses().includes(moments()[x.id].pose) ? moments()[x.id].pose : 'main') === pose).length;
-  let html = item('states', figure(c, 'main', 'neutral', 'head'), 'States', shown ? `at “${esc(sitName(shownSit))}”` : 'her pose and face in each')
+  let html = item('states', figure(c, 'main', 'neutral', 'head'), 'Preview', shown ? `at “${esc(sitName(shownSit))}”` : 'live')
     + item('colours', `<span class="dots">${['ground', 'accent', 'second', 'bubble'].map((k) => `<i style="background:${esc(pal[k] ?? '#888')}"></i>`).join('')}</span>`, 'Colours', 'and the background')
     + (c.standing ? item('place', '↔', 'Placement', `${style} · ${l.side === 'right' ? 'right' : 'left'}`) : '')
     + item('theme', '▤', 'Theme file', twKb ? `${twKb.toFixed(0)} KB · duplicate, remove` : 'duplicate, remove');
+  // Poses of hers in no state that could go on theirs (drawn after it was made, or left out)
+  const used = posesUsed();
+  const idle = c.drawn ? [] : c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id);
+  const could = idle.length && suggestMoments(c, structuredClone(moments()), idle);
   if (!c.drawn) {
-    html += '<h4>Her poses</h4>' + ['main', ...c.poses.map((p) => p.id)].map((id) => {
+    html += '<h4>Her poses</h4>' + (could ? `<p class="tw-idle">In no state: <b>${idle.map(esc).join(', ')}</b> <button class="none" data-tw-idle>Put them on their states</button></p>` : '') + ['main', ...c.poses.map((p) => p.id)].map((id) => {
       const p = poseOf(c, id);
       const n = p.standing ? uses(id) : 0;
       return `<div class="pose-item" role="button" tabindex="0" data-nav-pose="${id}" aria-pressed="${tpCat === 'pose' && sheet.pose === id}">
@@ -3205,12 +3161,16 @@ function showNav() {
         : '<div class="pose-item add" role="button" tabindex="0" data-nav-new><span class="hd">+</span><span>New pose</span></div>');
   }
   list.innerHTML = html;
+  // The part open, unfolded under its line
+  const open = PARTS[tpCat];
+  if (open) { $(open).hidden = false; list.querySelector(`[data-cat="${tpCat}"]`)?.after($(open)); }
   fitHeads(list);
 }
 /** Opens a part of the theme beside the list. */
 function setCat(cat) {
   if (cat !== 'pose') closePose();
-  tpCat = cat;
+  // A part open, pressed again, folds
+  tpCat = PARTS[cat] && tpCat === cat ? 'states' : cat;
   showTw();
   $('t-aside').scrollTop = 0;
 }
@@ -3219,15 +3179,22 @@ $('t-nav-list').addEventListener('click', async (e) => {
   if (cat) return setCat(cat.dataset.cat);
   const pose = e.target.closest('[data-nav-pose]');
   if (pose) return editPose(pose.dataset.navPose);
+  if (e.target.closest('[data-tw-idle]')) {
+    const c = current();
+    const used = posesUsed();
+    suggestMoments(c, moments(), c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id));
+    showSituations(); refresh(); return showSit(shownSit);
+  }
   if (e.target.closest('[data-nav-new]')) { newPose = { naming: true, sit: '' }; showNav(); return $('t-nav-name').focus(); }
   if (e.target.closest('[data-nav-cancel]')) { newPose = null; return showNav(); }
   if (!e.target.closest('[data-nav-create]')) return;
   try {
     const out = await post('/api/pose', { character: theme.character, name: $('t-nav-name').value, pose: '', expression: '' });
     await load();
-    newPose = null;
+    const sit = newPose?.sit;
+    newPose = sit ? { id: out.id, sit } : null;
     editPose(out.id);
-    sheetNote('Write how she stands and what she wears, draw its candidates and keep one.');
+    sheetNote(`Write how she stands and what she wears, draw its candidates and keep one${sit ? `: she has it at “${esc(sitName(sit))}” then` : ''}.`);
     $('s-pose').focus();
   } catch (err) { $('t-nav-name').title = err.message; $('t-nav-name').setCustomValidity(err.message); $('t-nav-name').reportValidity(); }
 });
@@ -3249,10 +3216,9 @@ async function showTw() {
   $('tw').hidden = !theme;
   if (!theme) return;
   const c = current();
-  // Without a character yet: only whom it is for. Else the part open
+  // Without a character yet: only whom it is for. Else the part open, unfolded in the list
   $('tp-who').hidden = !!c;
-  const open = { states: 'tp-her', colours: 'tp-colours-sec', place: 'tp-place-sec', theme: 'tp-theme' }[tpCat];
-  for (const id of ['tp-her', 'tp-colours-sec', 'tp-place-sec', 'tp-theme']) $(id).hidden = !c || id !== open;
+  for (const id of Object.values(PARTS)) $(id).hidden = true;
   $('theme-name').hidden = !c;
   showNav();
   if (!c) return twCharacter(c);
@@ -3264,7 +3230,7 @@ async function showTw() {
   twPlace(c);
   twSize();
   await twColours(c);
-  fitHeads($('tw'));
+  fitHeads($('t-nav'));
 }
 
 // ---- 1. Who is in it

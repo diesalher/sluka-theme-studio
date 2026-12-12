@@ -180,20 +180,22 @@ word's level button (1–4, Known, Ignore) to show that state, click anything
 else for its colours, drag her for her side and height, and turn the mouse
 wheel on her for her size.
 
-The side panel has it all, each part with every setting of its own folded
-under it:
+On the left, its name and its parts, one line each, as her poses on her
+page; the one chosen opens beside it:
 
-- **Her at the state shown**: which pose and face, there or every time she
-  makes that face; "Edit the pose …" brings the pose itself into the panel
-  (its words, clothes, candidates and animation, as on her page), and the
-  preview shows each change; "+ New pose" makes one for that state, which
-  goes there once one of its candidates is kept. Poses of hers in no state
-  (drawn after the theme was made, say) can be put on theirs from here.
+- **States**: her at the state shown, which pose and face, there or every
+  time she makes that face; "Edit the pose …" opens it, and "+ New pose"
+  makes one for that state, which goes there once one of its candidates is
+  kept. Poses of hers in no state (drawn after the theme was made, say) can
+  be put on theirs from here.
 - **Colours**: hers (dark, light, the other way round) or plain, and the
   drawing on the background; under it, every colour one by one.
 - **Placement**: style and side; under it, sizes and distances.
-- Its size against Sluka's limit ("Make it fit" drops the poses used in the
-  fewest states), where its CSS file is, Duplicate and Remove.
+- **Theme file**: its size against Sluka's limit ("Make it fit" drops the
+  poses used in the fewest states), where its CSS file is, Duplicate, Remove.
+- **Her poses**, each with how many states show it: one opens big, as on her
+  page (its words, clothes, candidates and animation); "States" shows it in
+  the theme again. "+ New pose" adds one.
 
 "+ New theme" asks whom it is for (or "+ New character", whose theme opens
 as soon as her figure is cut out, while her faces and poses are drawn) and

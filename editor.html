@@ -250,7 +250,17 @@
   input[type=range] { accent-color: var(--accent); }
   details.sec[data-off] .in { opacity: .45; pointer-events: none; }
   /* A theme's column is wider: the situations need room for their face and pose */
-  #v-theme.split { grid-template-columns: 460px 1fr; grid-template-rows: minmax(0, 1fr); }
+  #v-theme.split { grid-template-columns: 230px 400px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .t-nav { background: var(--side); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px 10px 30px; min-height: 0; display: grid; align-content: start; gap: 12px; }
+  .t-nav .pose-list { position: static; }
+  .t-nav h4 { margin: 12px 8px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); font-weight: 600; }
+  .t-nav .pose-item .hd.icon { display: grid; place-items: center; background: var(--card-2); color: var(--ink-2); font-size: 18px; }
+  .t-nav .dots { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 7px; }
+  .t-nav .dots i { display: block; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 25%); }
+  #v-theme.posing #t-aside, #v-theme.posing .theme-main { display: none; }
+  .t-posepane { grid-column: 2 / -1; overflow-y: auto; padding: 16px 18px 30px; min-height: 0; }
+  .t-posepane[hidden] { display: none; }
+  .t-posepane > .note { margin: 0 0 10px; }
   .t-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px 18px 0; border-bottom: 1px solid var(--line); background: var(--side); }
   .t-top[hidden] { display: none; }
   .t-top .hd { flex: none; width: 34px; height: 34px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); margin-bottom: 7px; }
@@ -284,15 +294,15 @@
   /* ---- A new theme, step by step: its column takes the settings' place; the preview stays */
   /* Only the tabs and the moment shown: the other boxes go into a tab when it is open */
   #t-aside > :not(#tw) { display: none; }
-  .tp-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-  .tp-head input { flex: 1; font-size: 15px; font-weight: 600; }
-  .tp-head .dirty { flex: none; font-size: 12px; color: var(--ink-3); }
+  .tp-head { display: grid; gap: 3px; padding: 0 4px; }
+  .tp-head input { font-size: 14px; font-weight: 600; }
+  .tp-head .dirty { font-size: 11.5px; color: var(--ink-3); min-height: 14px; }
   .tp-head .dirty.bad { color: var(--bad); }
   .tp-sec { padding: 14px 0; border-top: 1px solid var(--line); }
   .tp-sec[hidden] { display: none; }
   .tp-sec > h3 { margin: 0 0 4px; font-size: 15px; }
   .tp-sec > .note { margin: 0 0 10px; }
-  #tp-her { border-top: 0; padding-top: 4px; }
+  .tp-sec { border-top: 0; padding-top: 0; }
   #tp-her.flash { animation: flash 1s; }
   @keyframes flash { 30% { background: color-mix(in srgb, var(--accent) 18%, transparent); } }
   #tw .pick { position: static; width: auto; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
@@ -300,9 +310,6 @@
   .tp-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .tp-acts input { flex: 1; min-width: 0; }
   .tp-live { margin: 0; color: var(--ink-2); font-size: 13px; }
-  .tp-pose-top { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; }
-  .tp-pose-top b { font-size: 15px; }
-  #tp-pose-body .pose-side { display: grid; gap: 14px; }
   #tp-colours-more, #tp-place-more, #tp-theme-more { margin-top: 10px; }
   #tw .tw-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
   #tw .tw-card { font-size: 12px; }
@@ -790,24 +797,22 @@
 
 <!-- ======================= A theme ======================= -->
 <section class="view split" id="v-theme">
+  <!-- The theme's parts, one line each, as her poses on her page: the one chosen opens beside it -->
+  <nav class="t-nav" id="t-nav">
+    <div class="tp-head"><input type="text" id="theme-name" placeholder="Its name" title="Its name, and its CSS file’s"><span class="dirty" id="t-dirty"></span></div>
+    <div class="pose-list" id="t-nav-list"></div>
+  </nav>
   <aside id="t-aside">
     <!-- The theme, all on one panel: its name, her at the state shown (which pose and face
          there, and the pose itself to edit), its colours, where she goes. It saves itself. -->
     <div id="tw" hidden>
-      <div class="tp-head"><input type="text" id="theme-name" placeholder="Its name" title="Its name, and its CSS file’s"><span class="dirty" id="t-dirty"></span></div>
       <div id="tp-who" hidden></div>
       <section class="tp-sec" id="tp-her">
         <div id="tp-her-in"></div>
-        <!-- The pose itself, to change its words, clothes and drawing: her page's, brought here -->
-        <div id="tp-pose" hidden>
-          <div class="tp-pose-top"><button class="link" data-close-pose>← Her pose here</button><b id="tp-pose-title"></b></div>
-          <p class="note" id="tp-pose-note"></p>
-          <div id="tp-pose-body"></div>
-        </div>
       </section>
       <section class="tp-sec" id="tp-colours-sec"><h3>Colours</h3><p class="note">From her picture, or plain. Click anything on the preview to change just its colour.</p><div id="tp-colours"></div><div id="tp-colours-more"></div></section>
       <section class="tp-sec" id="tp-place-sec"><h3>Placement</h3><p class="note" id="tp-place-note"></p><div id="tp-place"></div><div id="tp-place-more"></div></section>
-      <section class="tp-sec" id="tp-theme"><div class="tw-size" id="tw-size"></div><div id="saved"></div><div id="tp-theme-more"></div></section>
+      <section class="tp-sec" id="tp-theme"><h3>Theme file</h3><div class="tw-size" id="tw-size"></div><div id="saved"></div><div id="tp-theme-more"></div></section>
     </div>
 
     <div class="box" id="t-theme-box">
@@ -880,6 +885,8 @@
       <p class="note"><a href="#" id="tint-all">All the colours</a>, in Colours on the left.</p>
     </div>
   </main>
+  <!-- One of her poses, as on her page: big, with its words, candidates and animation -->
+  <div class="t-posepane" id="t-posepane" hidden><p class="note" id="tp-pose-note"></p></div>
 </section>
 
 <!-- An outfit's pictures from Danbooru, to see it before wearing it -->
@@ -2045,12 +2052,13 @@ function sheetShown(c) {
   if (view === 'char' && sheet.id === c.id) return showSheetPose();
   if (view !== 'theme' || theme?.character !== c.id) return;
   const fresh = character(c.id);
-  if (newPose?.id && poseOf(fresh, newPose.id)?.standing) {
+  if (newPose?.id && newPose.sit && poseOf(fresh, newPose.id)?.standing) {
     setMoment(moments(), newPose.sit, 'pose', newPose.id);
     newPose = null;
   }
-  if (!$('tp-pose').hidden) showSheetPose();
+  if (tpCat === 'pose') showSheetPose();
   showSituations();
+  showNav();
   refresh();
   showSit(shownSit);
 }
@@ -2118,7 +2126,7 @@ $('s-layers').onclick = (e) => {
 
 // The pictures side: her poses, her versions, the preview
 $('s-main').onclick = (e) => sheetClick(e);
-$('tp-pose-body').onclick = (e) => sheetClick(e);
+$('t-posepane').onclick = (e) => sheetClick(e);
 async function sheetClick(e) {
   const c = character(sheet.id);
   const zoom = e.target.closest('[data-zoom]');
@@ -2171,7 +2179,11 @@ async function sheetClick(e) {
     return;
   }
   if (e.target.closest('#s-pose-remove')) {
-    if (await removeIt('pose', `${c.id}/${sheet.pose}`, sheet.pose)) { sheet.pose = 'main'; showSheetPose(); }
+    if (await removeIt('pose', `${c.id}/${sheet.pose}`, sheet.pose)) {
+      sheet.pose = 'main';
+      // In a theme: back to its states, without it
+      if (view === 'theme') { setCat('states'); showSituations(); refresh(); } else showSheetPose();
+    }
     return;
   }
   const face = e.target.closest('[data-face-show]');
@@ -2350,6 +2362,7 @@ function showTheme(id, forChar, copy) {
   snapshot = themeId || fromHand ? JSON.stringify(theme) : '';
   saveError = '';
   closePose();
+  tpCat = 'states';
   showSituations();
   twKb = 0;
   refresh();
@@ -2696,6 +2709,7 @@ function showSit(id) {
   shownSit = id;
   showStrip();
   showPick();
+  if (theme && current()) showNav();
   const d = doc();
   const panel = d?.querySelector('.panel');
   if (!panel || !theme) return;
@@ -2834,8 +2848,7 @@ function hookPreview() {
     }
     // Live has no state of its own: as the popup opens. Her pose here, in the panel
     if (!shownSit) showSit('open');
-    closePose();
-    $('tp-her').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (tpCat !== 'states') setCat('states');
     $('tp-her').classList.remove('flash');
     requestAnimationFrame(() => $('tp-her').classList.add('flash'));
   }, true);
@@ -2848,7 +2861,7 @@ function showPick() {
   const c = theme && current();
   const id = shownSit;
   const box = $('tp-her-in');
-  if (!c || !$('tp-pose').hidden) return;
+  if (!c) return;
   if ($('pick').parentElement !== box) box.append($('pick'));
   // Poses of hers in no state that could go on theirs (drawn after it was made, or left out)
   const used = posesUsed();
@@ -2890,36 +2903,37 @@ function showPick() {
     scope === 'face' ? `The ${same.length} states she is ${FACE_NAMES[face].toLowerCase()} in.` : 'Only this state.'}`;
   $('pick').hidden = false;
   // The pose she has here, to change its words, clothes or drawing; or a new one being named
-  extra.innerHTML = c.drawn ? '' : newPose && !newPose.id
+  extra.innerHTML = c.drawn ? '' : newPose?.sit && !newPose.id
     ? `<div class="tp-acts"><input type="text" id="tp-new-name" placeholder="Its name: angry, waving…"><button class="main" data-new-pose>Create</button><button class="none" data-new-cancel>Cancel</button></div>`
     : `<div class="tp-acts"><button data-edit-pose="${pose}">${pose === 'main' ? 'Edit her reference pose' : `Edit the pose “${esc(pose)}”`}: words, clothes, drawing</button></div>`;
 }
 
-/** Her pose brought into the panel, as on her page: its words, clothes, candidates and animation. */
+/** One of her poses, open beside the list as on her page: big, its words, candidates and animation. */
 function editPose(pose) {
   const c = current();
   if (!c || c.drawn) return;
   Object.assign(sheet, { id: c.id, pose, adding: false, wordsKey: '', versKey: '' });
-  $('tp-pose-body').append(document.querySelector('.pose-side'));
-  $('tp-pose').hidden = false;
-  $('tp-her-in').hidden = true;
-  $('tp-pose-title').textContent = pose === 'main' ? 'Her reference pose' : `The pose “${pose}”`;
-  const uses = state.situations.filter((s) => (moments()[s.id]?.pose || 'main') === pose).length;
-  $('tp-pose-note').textContent = uses ? `Its drawing, in the ${uses === 1 ? 'state' : `${uses} states`} that show it here. The preview shows each change.` : 'Not in any state yet.';
+  $('t-posepane').append(document.querySelector('.pose-panel'));
+  $('t-posepane').hidden = false;
+  $('v-theme').classList.add('posing');
+  tpCat = 'pose';
+  const uses = state.situations.filter((s) => (moments()[s.id]?.pose && madePoses().includes(moments()[s.id].pose) ? moments()[s.id].pose : 'main') === pose).length;
+  $('tp-pose-note').textContent = uses
+    ? `In this theme, she has it in ${uses === 1 ? 'one state' : `${uses} states`}: “States” shows them on the preview.`
+    : 'In no state of this theme yet: in “States”, choose it for one.';
   sheetNote('');
   showSheetPose();
-  $('tp-her').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  showNav();
+  $('t-posepane').scrollTop = 0;
 }
-/** Back to her pose at the state shown; the pose's panel goes home, to her page. */
+/** The pose screen goes home, to her page; the panel and preview come back. */
 function closePose() {
-  const side = document.querySelector('.pose-side');
-  const home = document.querySelector('#s-poses .pose-body');
-  if (side && side.parentElement !== home) home.append(side);
-  $('tp-pose').hidden = true;
-  $('tp-her-in').hidden = false;
-  if (theme && view === 'theme') showPick();
+  const panel = document.querySelector('.pose-panel');
+  if (panel && panel.parentElement !== $('s-poses')) $('s-poses').append(panel);
+  $('t-posepane').hidden = true;
+  $('v-theme').classList.remove('posing');
+  if (tpCat === 'pose') tpCat = 'states';
 }
-$('tp-pose').addEventListener('click', (e) => { if (e.target.closest('[data-close-pose]')) closePose(); });
 
 /** Shows a box beside (x, y) on the page, on the side away from it, so what was clicked stays in sight. */
 function placeBeside(box, x, y) {
@@ -2992,6 +3006,7 @@ $('tint-close').onclick = () => { $('tint').hidden = true; };
 $('tint-all').onclick = (e) => {
   e.preventDefault();
   $('tint').hidden = true;
+  setCat('colours');
   $('colors-sec').open = true;
   $('colors-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
@@ -3154,6 +3169,73 @@ function suggestMoments(c, all, only = null) {
 }
 $('reopen').onclick = () => doc()?.getElementById('reopen')?.click();
 
+// ======================= The theme's parts =======================
+// On the left, one line each: her at each state, colours, placement, its file,
+// then her poses. The one chosen opens beside it: the first four next to the
+// preview, a pose as on her page, big.
+
+let tpCat = 'states'; // the part open: states, colours, place, theme, or pose
+
+/** The list on the left. */
+function showNav() {
+  const c = theme && current();
+  const list = $('t-nav-list');
+  if (!c) { list.innerHTML = ''; return; }
+  const pal = theme.palette;
+  const l = theme.layout;
+  const item = (cat, hd, name, small, extra = '') => `<div class="pose-item" role="button" tabindex="0" ${extra || `data-cat="${cat}"`} aria-pressed="${cat === tpCat && !extra}">
+    <span class="hd${hd.startsWith('<') ? '' : ' icon'}">${hd}</span><span style="min-width:0"><b>${name}</b><small>${small}</small></span></div>`;
+  const shown = shownSit && state.situations.find((x) => x.id === shownSit);
+  const style = { sticker: 'Sticker', header: 'Header' }[l.style] ?? 'Classic';
+  const uses = (pose) => state.situations.filter((x) => (moments()[x.id]?.pose && madePoses().includes(moments()[x.id].pose) ? moments()[x.id].pose : 'main') === pose).length;
+  let html = item('states', figure(c, 'main', 'neutral', 'head'), 'States', shown ? `at “${esc(sitName(shownSit))}”` : 'her pose and face in each')
+    + item('colours', `<span class="dots">${['ground', 'accent', 'second', 'bubble'].map((k) => `<i style="background:${esc(pal[k] ?? '#888')}"></i>`).join('')}</span>`, 'Colours', 'and the background')
+    + (c.standing ? item('place', '↔', 'Placement', `${style} · ${l.side === 'right' ? 'right' : 'left'}`) : '')
+    + item('theme', '▤', 'Theme file', twKb ? `${twKb.toFixed(0)} KB · duplicate, remove` : 'duplicate, remove');
+  if (!c.drawn) {
+    html += '<h4>Her poses</h4>' + ['main', ...c.poses.map((p) => p.id)].map((id) => {
+      const p = poseOf(c, id);
+      const n = p.standing ? uses(id) : 0;
+      return `<div class="pose-item" role="button" tabindex="0" data-nav-pose="${id}" aria-pressed="${tpCat === 'pose' && sheet.pose === id}">
+        <span class="hd">${p.body ? figure(c, id, 'neutral', 'head') : `<div class="noart">${p.versions.length ? '?' : '+'}</div>`}</span>
+        <span style="min-width:0"><b>${esc(poseName(id))}</b><small>${p.standing ? (n ? `${n} ${n === 1 ? 'state' : 'states'}` : 'in no state') : 'no picture yet'}</small></span></div>`;
+    }).join('')
+      + (newPose?.naming
+        ? `<div class="newpose"><input type="text" id="t-nav-name" placeholder="Name: angry, waving…"><div class="row"><button class="none" data-nav-create>Create</button><button class="none" data-nav-cancel>Cancel</button></div></div>`
+        : '<div class="pose-item add" role="button" tabindex="0" data-nav-new><span class="hd">+</span><span>New pose</span></div>');
+  }
+  list.innerHTML = html;
+  fitHeads(list);
+}
+/** Opens a part of the theme beside the list. */
+function setCat(cat) {
+  if (cat !== 'pose') closePose();
+  tpCat = cat;
+  showTw();
+  $('t-aside').scrollTop = 0;
+}
+$('t-nav-list').addEventListener('click', async (e) => {
+  const cat = e.target.closest('[data-cat]');
+  if (cat) return setCat(cat.dataset.cat);
+  const pose = e.target.closest('[data-nav-pose]');
+  if (pose) return editPose(pose.dataset.navPose);
+  if (e.target.closest('[data-nav-new]')) { newPose = { naming: true, sit: '' }; showNav(); return $('t-nav-name').focus(); }
+  if (e.target.closest('[data-nav-cancel]')) { newPose = null; return showNav(); }
+  if (!e.target.closest('[data-nav-create]')) return;
+  try {
+    const out = await post('/api/pose', { character: theme.character, name: $('t-nav-name').value, pose: '', expression: '' });
+    await load();
+    newPose = null;
+    editPose(out.id);
+    sheetNote('Write how she stands and what she wears, draw its candidates and keep one.');
+    $('s-pose').focus();
+  } catch (err) { $('t-nav-name').title = err.message; $('t-nav-name').setCustomValidity(err.message); $('t-nav-name').reportValidity(); }
+});
+$('t-nav-list').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 't-nav-name') return e.target.closest('.newpose').querySelector('[data-nav-create]').click();
+  if (e.key === 'Enter' && e.target.matches('.pose-item')) e.target.click();
+});
+
 // ======================= The theme's panel =======================
 // Everything of the theme on one panel, beside its preview: her at the state
 // shown (and her pose itself), its colours, where she goes; each with every
@@ -3167,10 +3249,12 @@ async function showTw() {
   $('tw').hidden = !theme;
   if (!theme) return;
   const c = current();
-  // Without a character yet: only whom it is for
+  // Without a character yet: only whom it is for. Else the part open
   $('tp-who').hidden = !!c;
-  for (const id of ['tp-her', 'tp-colours-sec', 'tp-place-sec', 'tp-theme']) $(id).hidden = !c;
+  const open = { states: 'tp-her', colours: 'tp-colours-sec', place: 'tp-place-sec', theme: 'tp-theme' }[tpCat];
+  for (const id of ['tp-her', 'tp-colours-sec', 'tp-place-sec', 'tp-theme']) $(id).hidden = !c || id !== open;
   $('theme-name').hidden = !c;
+  showNav();
   if (!c) return twCharacter(c);
   // Every setting of each, folded under it
   $('tp-colours-more').append($('colors-sec'));

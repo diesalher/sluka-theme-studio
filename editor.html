@@ -246,6 +246,14 @@
   .zoom[hidden] { display: none; }
   .zoom img { max-width: 100%; max-height: calc(100vh - 80px); border-radius: 10px; }
   .zoom a { font-size: 13px; }
+  /* A candidate big beside the picture her clothes came from, and her words to change */
+  .zoom.cand.compare { grid-template-columns: auto auto minmax(260px, 340px); gap: 16px; }
+  .zoom.cand figure { margin: 0; display: grid; gap: 6px; justify-items: center; }
+  .zoom.cand figure img { max-width: 34vw; max-height: calc(94vh - 30px); }
+  .zoom.cand.compare figure img { max-width: 30vw; }
+  .zoom.cand figcaption { font-size: 12.5px; color: #c9ccd3; }
+  .zoom.cand .said .f { margin: 0; }
+  .zoom.cand .said textarea { min-height: 0; }
   .working { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center; }
   .working .fig.whole { height: calc(100vh - 160px); }
   .working p { font-size: 15px; color: var(--ink-2); }
@@ -1516,14 +1524,26 @@ function viewCand(n) {
   const v = vs[i];
   document.querySelector('.zoom.cand')?.remove();
   const z = document.createElement('div');
-  z.className = 'zoom worded cand';
-  z.innerHTML = `<img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt="">
+  z.className = `zoom worded cand${wiz.refPic ? ' compare' : ''}`;
+  // Her words, as above the four: changed here, four more are drawn with them
+  const known = wiz.mode === 'known' && wiz.known;
+  const words = (known
+    ? `<label class="f">Also <em>not clothes: red hair…</em><input type="text" data-w2="w-extra" value="${esc($('w-extra').value)}"></label>`
+    : `<label class="f">Looks<textarea rows="3" data-w2="w-desc">${esc($('w-desc').value)}</textarea></label>`)
+    + (known || !$('w-clothes-row').hidden ? `<label class="f">Clothes<textarea rows="3" data-w2="w-clothes">${esc($('w-clothes').value)}</textarea></label>` : '');
+  z.innerHTML = `<figure><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><figcaption>Candidate ${v.n}</figcaption></figure>
+    ${wiz.refPic ? `<figure><img src="${esc(wiz.refPic)}" alt="" onerror="this.parentElement.remove()"><figcaption>The picture her clothes came from</figcaption></figure>` : ''}
     <div class="said"><b>Candidate ${v.n}</b><span class="note">${i + 1} of ${vs.length} · ← → for the others</span>
       ${v.edge ? '<p class="warn-line">Its hair or feet touch the edge: it is probably cut off there.</p>' : ''}
       <button class="main" data-use="${v.n}"${running ? ' disabled' : ''}>Use this one as her reference</button>
       <p>Its faces, blink and mouth are made from it, and its poses drawn to look like it; the other candidates are deleted.</p>
-      <div class="row"><button class="none" data-cand-step="-1"${i ? '' : ' disabled'}>‹ Previous</button><button class="none" data-cand-step="1"${i < vs.length - 1 ? '' : ' disabled'}>Next ›</button><button class="none" data-cand-close>Close</button></div></div>`;
+      <div class="row"><button class="none" data-cand-step="-1"${i ? '' : ' disabled'}>‹ Previous</button><button class="none" data-cand-step="1"${i < vs.length - 1 ? '' : ' disabled'}>Next ›</button><button class="none" data-cand-close>Close</button></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <b>Not quite? Her words</b>${words}
+      <button data-cand-draw${running ? ' disabled' : ''}>Draw 4 more with these words</button></div>`;
+  z.addEventListener('input', (ev) => { const to = ev.target.dataset.w2; if (to) $(to).value = ev.target.value; });
   z.onclick = (ev) => {
+    if (ev.target.closest('[data-cand-draw]')) { z.remove(); return drawCandidates(Math.floor(Math.random() * 2 ** 31)); }
     const step = ev.target.closest('[data-cand-step]');
     if (step) return viewCand(vs[i + Number(step.dataset.candStep)]?.n);
     const use = ev.target.closest('[data-use]');
@@ -1537,6 +1557,7 @@ document.addEventListener('keydown', (e) => {
   const z = document.querySelector('.zoom.cand');
   if (!z) return;
   if (e.key === 'Escape') z.remove();
+  if (e.target.matches?.('input, textarea')) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') z.querySelector(`[data-cand-step="${e.key === 'ArrowLeft' ? -1 : 1}"]:not(:disabled)`)?.click();
 });
 

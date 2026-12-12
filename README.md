@@ -143,8 +143,10 @@ Danbooru draws most (1girl or 1boy, asked with her outfits), an invented one
 a girl unless her looks say boy, man or male; the choice is still there to
 change. One found by name can also take "Also" words, not clothes (red
 hair, short hair…), kept in her looks for all her poses. It draws four
-candidates. Pressing one shows it big, with the others a key away (← →),
-and "Use this one as her reference" there chooses it. While choosing, her
+candidates. Pressing one shows it big, beside the picture her clothes came
+from if there is one, with the others a key away (← →), "Use this one as
+her reference" (which chooses it), and her words, to change a detail and
+draw four more from there. While choosing, her
 words are above them, to change and "Draw 4
 more with these words" until one convinces you (the ones before aren't
 lost); and if her clothes were taken from one of Danbooru's pictures, that

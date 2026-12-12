@@ -975,9 +975,13 @@ async function generate(what, body, log) {
 /** Takes a character or a theme to the bin, after asking. */
 async function removeIt(kind, id, name) {
   const what = kind === 'theme' ? `the theme “${name}”` : kind === 'pose' ? `the pose “${name}”` : name;
-  if (!confirm(`Remove ${what}?\n\nIt goes to the trash, at the bottom of Home: from there it can be restored or deleted for good.`)) return false;
+  // A character's themes stay, but without her: said before
+  const uses = kind === 'character' ? state.themes.filter((t) => t.character === id).map((t) => `“${t.name}”`) : [];
+  const themes = !uses.length ? ''
+    : `\n\n${uses.length === 1 ? `Her theme ${uses[0]} goes too` : `Her ${uses.length} themes go too: ${uses.join(', ')}`}. Restoring her brings ${uses.length === 1 ? 'it' : 'them'} back with her.`;
+  if (!confirm(`Remove ${what}?${themes}\n\nIt goes to the trash, at the bottom of Home: from there it can be restored or deleted for good.`)) return false;
   try {
-    await post('/api/remove', { kind, id });
+    await post('/api/remove', { kind, id, withThemes: uses.length > 0 });
   } catch (e) {
     alert(e.message);
     return false;
@@ -1058,8 +1062,8 @@ async function showHome() {
     const go = p.done ? `#/character/${c.id}` : `#/new/${c.id}`;
     const n = state.themes.filter((t) => t.character === c.id).length;
     const what = !p.done ? '<span class="todo">Unfinished</span>' : n ? `${n} ${n === 1 ? 'theme' : 'themes'}` : '<span class="none">No themes yet</span>';
-    // One no theme uses can be removed from here: one with themes, from her page (Edit)
-    const x = n ? '' : `<button class="char-x" data-remove="character" data-id="${esc(c.id)}" data-name="${esc(label(c))}" title="Remove ${esc(label(c))}: to the trash, below, where it can be restored">✕</button>`;
+    // Any can be removed from here: one with themes, saying which before
+    const x = `<button class="char-x" data-remove="character" data-id="${esc(c.id)}" data-name="${esc(label(c))}" title="Remove ${esc(label(c))}${n ? ` and ${n === 1 ? 'her theme' : `her ${n} themes`}` : ''}: to the trash, below, where restoring her brings everything back">✕</button>`;
     return `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? `Open ${esc(c.name)}: its themes and pictures` : 'Go on making it'}">
       ${x}<div class="av">${figure(c, 'main', 'neutral', 'whole')}</div>
       <div class="label"><div class="name">${esc(label(c))}</div><div class="count">${what}</div></div></div>`;

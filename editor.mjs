@@ -253,9 +253,9 @@ function removeVersions({ id, n, all }) {
  * the time, to bring it back by hand. Not one written by hand, nor a
  * character a theme still uses.
  */
-async function remove({ kind, id }) {
+async function remove({ kind, id, withThemes = false }, stampGiven = '') {
   if (!/^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(id ?? '') || (kind !== 'pose' && id.includes('/'))) throw new Error('bad id');
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+  const stamp = stampGiven || new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
   const away = (from, name) => {
     mkdirSync(join(bin, kind === 'theme' ? 'themes' : 'characters'), { recursive: true });
     renameSync(from, join(bin, kind === 'theme' ? 'themes' : 'characters', `${stamp}-${name}`));
@@ -283,8 +283,10 @@ async function remove({ kind, id }) {
   // A folder of pictures, or a drawing written by hand (<id>.mjs)
   const folder = existsSync(join(people, id)) ? join(people, id) : join(people, `${id}.mjs`);
   if (!existsSync(folder)) throw new Error('That character is gone.');
-  const users = (await themes()).filter((t) => t.character === id).map((t) => `“${t.name}”`);
-  if (users.length) throw new Error(`Used by ${users.join(', ')}: remove those themes first, or give them another character.`);
+  const used = (await themes()).filter((t) => t.character === id);
+  if (used.length && !withThemes) throw new Error(`Used by ${used.map((t) => `“${t.name}”`).join(', ')}: remove those themes first, or give them another character.`);
+  // Her themes go with her, at the same moment: restoring her brings them back too
+  for (const t of used) await remove({ kind: 'theme', id: t.id }, stamp);
   away(folder, folder.endsWith('.mjs') ? `${id}.mjs` : id);
 }
 
@@ -358,13 +360,13 @@ function trash() {
         // A hand-written one isn't run from the bin: its name and file are read off it
         const text = readFileSync(path, 'utf8');
         if (entry.endsWith('.json')) t = JSON.parse(text);
-        else for (const k of ['name', 'file']) t[k] = text.match(new RegExp(`export const ${k} = '([^']*)'`))?.[1];
+        else for (const k of ['name', 'file', 'character']) t[k] = text.match(new RegExp(`export const ${k} = '([^']*)'`))?.[1];
       } catch { /* shown by its file name */ }
       const stamp = entry.slice(0, 20);
       const css = t.file && all.includes(stamp + t.file) ? join(themesDir, stamp + t.file) : '';
       const paths = css ? [path, css] : [path];
       out.push({
-        kind: 'theme', entry, id: m[5].replace(/\.(json|mjs)$/, ''), ext: m[5].split('.').pop(), name: t.name || m[5], file: t.file ?? '',
+        kind: 'theme', entry, id: m[5].replace(/\.(json|mjs)$/, ''), ext: m[5].split('.').pop(), name: t.name || m[5], file: t.file ?? '', character: t.character ?? '',
         when: `${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`, bytes: paths.reduce((sum, p) => sum + sizeOf(p), 0), paths,
       });
     }
@@ -400,6 +402,10 @@ function binAction({ action, kind, entry }) {
     const to = join(people, t.id);
     if (existsSync(to) || existsSync(`${to}.mjs`)) throw new Error(`There is already a character “${t.id}”: remove it first, or restore it by hand under another name.`);
     renameSync(t.paths[0], t.drawn ? `${to}.mjs` : to);
+    // The themes that went with her (at the same moment) come back with her, those that can
+    for (const x of all.filter((y) => y.kind === 'theme' && y.character === t.id && y.entry.slice(0, 20) === t.entry.slice(0, 20))) {
+      try { binAction({ action: 'restore', kind: 'theme', entry: x.entry }); } catch { /* one in the way stays in the bin */ }
+    }
     return;
   }
   const to = join(THEMES, `${t.id}.${t.ext}`);

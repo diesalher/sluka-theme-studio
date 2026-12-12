@@ -141,7 +141,12 @@ her reference pose with that moment's face.
 "+ New character" needs no "girl or boy" chosen: one found by name is what
 Danbooru draws most (1girl or 1boy, asked with her outfits), an invented one
 a girl unless her looks say boy, man or male; the choice is still there to
-change. It draws four candidates; the one chosen becomes her
+change. One found by name can also take "Also" words, not clothes (red
+hair, short hair…), kept in her looks for all her poses. It draws four
+candidates. While choosing, her words are above them, to change and "Draw 4
+more with these words" until one convinces you (the ones before aren't
+lost); and if her clothes were taken from one of Danbooru's pictures, that
+picture is beside them, to compare; the one chosen becomes her
 reference. Below them, the poses to draw with her (happy, surprised,
 thinking, worried, explaining), each saying in how many moments a theme puts
 it on: leave out the ones you don't want and the character is ready sooner,

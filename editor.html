@@ -228,6 +228,17 @@
   .grid4 span { position: absolute; left: 9px; top: 6px; font-size: 15px; font-weight: 800; color: #333; }
   .grid4 em { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px; font-style: normal; font-size: 12px; font-weight: 600;
     background: var(--accent); color: #22190a; }
+  /* Choosing her reference: her words, to change and draw again, and the picture her clothes came from */
+  .w2-words { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 10px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .w2-words .f { flex: 1 1 220px; margin: 0; }
+  .w2-words .f.tag { flex: 0 1 auto; }
+  .w2-words .f.tag b { display: block; padding: 7px 0; font-weight: 600; }
+  .w2-words textarea { min-height: 0; }
+  .w2 .grid4 { height: calc(100vh - 290px); }
+  .grid4 .w-ref { position: relative; display: grid; place-items: center; min-height: 0; border: 2px dashed var(--ink-3); border-radius: 12px; overflow: hidden; background: #fff; }
+  .grid4 .w-ref img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .grid4 .w-ref b { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 8px; font-size: 12px; font-weight: 600; background: rgb(20 22 28 / 80%); color: #fff; }
+  .grid4 .w-ref a { position: absolute; right: 8px; top: 6px; font-size: 12px; }
   .working { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center; }
   .working .fig.whole { height: calc(100vh - 160px); }
   .working p { font-size: 15px; color: var(--ink-2); }
@@ -670,6 +681,8 @@
           <label class="f">Search by name <em>the characters the model knows, with how many pictures it has of each</em>
             <input type="text" id="w-search" placeholder="a name, or a series…"></label>
           <div class="known-card" id="w-tag" hidden></div>
+          <label class="f">Also <em>optional: anything to change from how the model draws her, not clothes (red hair, short hair…). Kept for all her poses.</em>
+            <input type="text" id="w-extra" placeholder="red hair"></label>
         </div>
         <label class="f">Name<input type="text" id="w-name"></label>
         <div class="row"><span class="note none">Is a</span><span class="note none" id="w-gender-why"></span>
@@ -1298,7 +1311,9 @@ function showWizard(id) {
   const c = id ? character(id) : null;
   // Back to one being generated: as it was
   if (!(running && wiz.id && wiz.id === (id ?? wiz.id))) {
-    Object.assign(wiz, { id: c?.id ?? '', mode: c ? 'invented' : 'known', known: null, gender: c ? c.gender : 'girl', genderBy: c ? 'you' : '', pick: '', sameOk: '' });
+    Object.assign(wiz, { id: c?.id ?? '', mode: c ? 'invented' : 'known', known: null, gender: c ? c.gender : 'girl', genderBy: c ? 'you' : '', pick: '', sameOk: '',
+      refPic: c ? localStorage.getItem(`ref-pic:${c.id}`) ?? '' : '' });
+    $('w-extra').value = '';
     wiz.step = !c ? 1 : c.standing ? 4 : c.versions.length ? 2 : 1;
     $('w-name').value = c?.name ?? '';
     $('w-desc').value = c?.description ?? '';
@@ -1356,9 +1371,19 @@ function showWizardStep() {
       ? `<div class="empty"><b class="spin">Drawing four candidates</b><span>${DRAW_TIME[$('w-model').value] || ''}</span></div>`
       : `<div class="empty"><b>Tell me who</b><span>Search for one the model knows by name, or describe one yourself. Its four candidates show up here, large, to choose from.</span></div>`;
   } else if (wiz.step === 2) {
-    // The last four drawn; the ones before stay as her versions, in her sheet
-    main.innerHTML = `<div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it, and the others are deleted. If none convinces you, “Another batch”: these aren’t lost.</span></div>
-      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div>`;
+    // The last four drawn; the ones before stay as her versions. Above, her words, to change and
+    // draw four more; beside, the picture her clothes were taken from, to compare
+    const known = wiz.mode === 'known' && wiz.known;
+    const words = known
+      ? `<div class="f tag"><span class="note">Her tag</span><b>${esc(wiz.known.tag)}</b></div>
+        <label class="f">Also <em>not clothes: red hair, short hair…</em><input type="text" data-w2="w-extra" value="${esc($('w-extra').value)}" placeholder="red hair"></label>`
+      : `<label class="f">Looks <em>Danbooru tags or sentences</em><textarea rows="2" data-w2="w-desc">${esc($('w-desc').value)}</textarea></label>`;
+    const clothes = known || !$('w-clothes-row').hidden
+      ? `<label class="f">Clothes <em>empty, what the model draws her in</em><input type="text" data-w2="w-clothes" value="${esc($('w-clothes').value)}"></label>` : '';
+    main.innerHTML = `<div class="w2"><div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it, and the others are deleted. None convinces you? Change her words and draw four more: these aren’t lost.</span></div>
+      <div class="w2-words">${words}${clothes}<button class="main" data-w2-draw data-gen${running ? ' disabled' : ''}>${running ? 'Drawing…' : 'Draw 4 more with these words'}</button></div>
+      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}
+        ${wiz.refPic ? `<div class="w-ref"><img src="${esc(wiz.refPic)}" alt="" onerror="this.parentElement.remove()"><b>Her clothes came from this picture</b>${wiz.refPost ? `<a href="https://danbooru.donmai.us/posts/${wiz.refPost}" target="_blank" rel="noopener">Danbooru ↗</a>` : ''}</div>` : ''}</div></div>`;
   } else if (wiz.step === 3) {
     main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
       <div><p class="spin">${esc(wiz.doing || 'Cutting out the figure')}</p><p class="note">Its figure without background: then its faces and poses are drawn while you go on.</p></div></div>`;
@@ -1379,6 +1404,7 @@ $('w-desc').addEventListener('input', () => {
 });
 
 function chooseKnown(t) {
+  if (wiz.known?.tag !== t.tag) Object.assign(wiz, { refPic: '', refPost: '' });
   wiz.known = t;
   // Girl or boy as Danbooru draws her most (asked with her outfits, once), unless chosen by hand
   if (wiz.genderBy !== 'you') {
@@ -1396,7 +1422,16 @@ function chooseKnown(t) {
 // Her outfits, cosplays and usual clothes, beside the steps once she is chosen by name: kept
 // while the big pane shows something else, so it isn't asked for again
 const wizOutfitList = Object.assign(document.createElement('div'), { className: 'outfits wide' });
-const wizOutfits = outfitFinder({ list: wizOutfitList, field: $('w-clothes'), none: () => 'As the model knows her' });
+// Worn from one of its pictures (or its card): that picture, to compare her candidates with
+const wizOutfits = outfitFinder({
+  list: wizOutfitList, field: $('w-clothes'), none: () => 'As the model knows her',
+  pick: () => {
+    const o = ovShown;
+    wiz.refPic = !o ? '' : o.at != null ? o.pics[o.at].big
+      : `/api/outfit-cover?tags=${encodeURIComponent(o.x.pic)}&of=${encodeURIComponent(wiz.known?.tag ?? '')}&r=${outfitRating}`;
+    wiz.refPost = o?.at != null ? o.pics[o.at].id : '';
+  },
+});
 
 function wizardFail(e, step) {
   wiz.step = step;
@@ -1414,7 +1449,8 @@ async function drawCandidates(seed) {
     if (!wiz.known) return void ($('w-note').textContent = 'Search for the name and pick it from the list.');
     // Her clothes apart from her tag: her usual ones, which a pose can change
     clothes = $('w-clothes').value.trim().replace(/,\s*$/, '');
-    description = wiz.known.tag.replace(/([()])/g, '\\$1');
+    const also = $('w-extra').value.trim().replace(/^,\s*|,\s*$/g, '');
+    description = wiz.known.tag.replace(/([()])/g, '\\$1') + (also ? `, ${also}` : '');
   } else {
     description = $('w-desc').value.trim();
     look = $('w-look').value.trim();
@@ -1440,6 +1476,7 @@ async function drawCandidates(seed) {
     const out = await post('/api/character', { id: wiz.id || undefined, name, description, look, pose: '', clothes, gender: wiz.gender, fresh });
     wiz.id = out.id;
     setHash(`#/new/${out.id}`);
+    if (wiz.refPic) localStorage.setItem(`ref-pic:${out.id}`, wiz.refPic); else localStorage.removeItem(`ref-pic:${out.id}`);
     const model = $('w-model').value;
     const job = generate(`Drawing ${name}…`, { id: wiz.id, step: 'versions', count: 4, model, ...(seed ? { seed } : {}) }, $('w-log'));
     showWizardStep();
@@ -1452,7 +1489,12 @@ async function drawCandidates(seed) {
 $('w-draw').onclick = () => drawCandidates();
 $('w-again').onclick = () => drawCandidates(Math.floor(Math.random() * 2 ** 31));
 $('w-back').onclick = () => { wiz.step = 1; showWizardStep(); };
+$('w-main').addEventListener('input', (e) => {
+  const to = e.target.dataset.w2;
+  if (to) $(to).value = e.target.value;
+});
 $('w-main').onclick = async (e) => {
+  if (e.target.closest('[data-w2-draw]')) return drawCandidates(Math.floor(Math.random() * 2 ** 31));
   // Ready: a pose opens in her theme, big, to change its words or draw it again
   const card = e.target.closest('[data-pose]');
   if (card && wiz.id) {
@@ -3564,7 +3606,7 @@ function pickTag(i) {
 // The fields that suggest tags: the search for a known character offers only
 // characters and takes the whole field; the others, any tag, word by word
 const TAG_FIELDS = {
-  'w-desc': {}, 'w-look': {}, 'w-clothes': {}, 's-desc': {}, 's-look': {}, 's-pose': {},
+  'w-desc': {}, 'w-extra': {}, 'w-look': {}, 'w-clothes': {}, 's-desc': {}, 's-look': {}, 's-pose': {},
   'w-search': { kind: 'character', pick: (t) => chooseKnown(t) },
 };
 

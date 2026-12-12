@@ -235,10 +235,15 @@
   .w2-words .f.tag b { display: block; padding: 7px 0; font-weight: 600; }
   .w2-words textarea { min-height: 0; }
   .w2 .grid4 { height: calc(100vh - 290px); }
-  .grid4 .w-ref { position: relative; display: grid; place-items: center; min-height: 0; border: 2px dashed var(--ink-3); border-radius: 12px; overflow: hidden; background: #fff; }
-  .grid4 .w-ref img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .grid4 .w-ref b { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 8px; font-size: 12px; font-weight: 600; background: rgb(20 22 28 / 80%); color: #fff; }
-  .grid4 .w-ref a { position: absolute; right: 8px; top: 6px; font-size: 12px; }
+  /* The picture her clothes came from, at the head of her words: pressed, big */
+  .w2-words .w2-pic { flex: none; align-self: stretch; display: grid; grid-template-columns: auto auto; gap: 10px; align-items: center; padding: 0; border: 0; background: none; text-align: left; cursor: zoom-in; }
+  .w2-words .w2-pic img { height: 96px; width: auto; max-width: 120px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid var(--line); }
+  .w2-words .w2-pic span { font-size: 12px; color: var(--ink-3); max-width: 110px; line-height: 1.35; }
+  .w2-words .w2-pic:hover img { border-color: var(--accent); }
+  .zoom { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; gap: 8px; padding: 24px; background: rgb(8 9 12 / 88%); cursor: zoom-out; }
+  .zoom[hidden] { display: none; }
+  .zoom img { max-width: 100%; max-height: calc(100vh - 80px); border-radius: 10px; }
+  .zoom a { font-size: 13px; }
   .working { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center; }
   .working .fig.whole { height: calc(100vh - 160px); }
   .working p { font-size: 15px; color: var(--ink-2); }
@@ -1385,9 +1390,8 @@ function showWizardStep() {
     const clothes = known || !$('w-clothes-row').hidden
       ? `<label class="f">Clothes <em>empty, what the model draws her in</em><input type="text" data-w2="w-clothes" value="${esc($('w-clothes').value)}"></label>` : '';
     main.innerHTML = `<div class="w2"><div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it, and the others are deleted. None convinces you? Change her words and draw four more: these aren’t lost.</span></div>
-      <div class="w2-words">${words}${clothes}<button class="main" data-w2-draw data-gen${running ? ' disabled' : ''}>${running ? 'Drawing…' : 'Draw 4 more with these words'}</button></div>
-      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}
-        ${wiz.refPic ? `<div class="w-ref"><img src="${esc(wiz.refPic)}" alt="" onerror="this.parentElement.remove()"><b>Her clothes came from this picture</b>${wiz.refPost ? `<a href="https://danbooru.donmai.us/posts/${wiz.refPost}" target="_blank" rel="noopener">Danbooru ↗</a>` : ''}</div>` : ''}</div></div>`;
+      <div class="w2-words">${wiz.refPic ? `<button class="w2-pic" data-w2-pic title="See it big"><img src="${esc(wiz.refPic)}" alt="" onerror="this.parentElement.remove()"><span>Her clothes came from this picture. Press it to see it big.</span></button>` : ''}${words}${clothes}<button class="main" data-w2-draw data-gen${running ? ' disabled' : ''}>${running ? 'Drawing…' : 'Draw 4 more with these words'}</button></div>
+      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div></div>`;
   } else if (wiz.step === 3) {
     main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
       <div><p class="spin">${esc(wiz.doing || 'Cutting out the figure')}</p><p class="note">Its figure without background: then its faces and poses are drawn while you go on.</p></div></div>`;
@@ -1500,8 +1504,18 @@ $('w-main').addEventListener('input', (e) => {
   const to = e.target.dataset.w2;
   if (to) $(to).value = e.target.value;
 });
+// A picture big over everything: pressed again, or Escape, it goes
+const zoom = Object.assign(document.createElement('div'), { className: 'zoom', hidden: true });
+document.body.append(zoom);
+zoom.onclick = (e) => { if (!e.target.closest('a')) zoom.hidden = true; };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') zoom.hidden = true; });
+function zoomIn(src, link = '') {
+  zoom.innerHTML = `<img src="${esc(src)}" alt="">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">On Danbooru ↗</a>` : ''}`;
+  zoom.hidden = false;
+}
 $('w-main').onclick = async (e) => {
   if (e.target.closest('[data-w2-draw]')) return drawCandidates(Math.floor(Math.random() * 2 ** 31));
+  if (e.target.closest('[data-w2-pic]')) return zoomIn(wiz.refPic, wiz.refPost ? `https://danbooru.donmai.us/posts/${wiz.refPost}` : '');
   // Ready: a pose opens in her theme, big, to change its words or draw it again
   const card = e.target.closest('[data-pose]');
   if (card && wiz.id) {

@@ -2762,7 +2762,7 @@ function placeShown() {
   const st = doc()?.querySelector('.panel')?.style;
   if (!st || !theme?.layout) return;
   const vars = ['--n-body-w', '--n-body-y', '--n-shift', '--n-x'];
-  if (!shownPose || !madePoses().includes(shownPose)) return vars.forEach((v) => st.removeProperty(v));
+  if (shownPose !== 'main' && !madePoses().includes(shownPose)) return vars.forEach((v) => st.removeProperty(v));
   const l = theme.layout, p = { ...l, ...l.poses?.[shownPose] }, header = l.style === 'header';
   const k = (v) => `calc(${v}px * var(--n-k, 1))`;
   st.setProperty('--n-body-w', k(p.body));
@@ -2921,7 +2921,7 @@ function applyCss(css) {
 
 $('view').onload = () => { if (theme) refresh(); showSit(shownSit); hookPreview(); };
 
-let shownPose = ''; // the pose shown by a situation's ▶, '' for none forced
+let shownPose = ''; // the pose a chosen state (or a ▶) shows by force, '' for none forced
 
 // ---- The moments to see her in, above the preview: the usual ones, and the rest in a list
 
@@ -2969,7 +2969,9 @@ function showSit(id) {
   if (!s) { panel.style.removeProperty('--n-say'); return setFace('', ''); }
   const mine = moments()[id] ?? {};
   panel.style.setProperty('--n-say', s.say ? JSON.stringify(s.say) : 'none');
-  setFace(mine.face || s.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : '');
+  // Its pose by force, her main one too: else pointing at the popup (its
+  // meanings, a key) would show another state's pose while this one is chosen
+  setFace(mine.face || s.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : madePoses().length ? 'main' : '');
 }
 $('strip').onclick = (e) => {
   if (e.target.closest('[data-strip-more]')) { stripAll = !stripAll; return showStrip(); }

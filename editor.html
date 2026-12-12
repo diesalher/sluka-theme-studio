@@ -250,7 +250,7 @@
   input[type=range] { accent-color: var(--accent); }
   details.sec[data-off] .in { opacity: .45; pointer-events: none; }
   /* A theme's column is wider: the situations need room for their face and pose */
-  #v-theme.split { grid-template-columns: 460px 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  #v-theme.split { grid-template-columns: 460px 1fr; grid-template-rows: minmax(0, 1fr); }
   .t-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px 18px 0; border-bottom: 1px solid var(--line); background: var(--side); }
   .t-top[hidden] { display: none; }
   .t-top .hd { flex: none; width: 34px; height: 34px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); margin-bottom: 7px; }
@@ -258,8 +258,6 @@
   .t-top > b { font-size: 15px; margin: 0 10px 7px 0; }
   .t-top .tabs { border-bottom: 0; align-self: stretch; align-items: end; }
   .t-top .tabs button { padding: 8px 0 9px; }
-  #t-tab-now { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
-  #t-tab-now::before { content: '◆ '; color: var(--accent); font-size: 10px; }
   .t-moment .in { display: grid; gap: 9px; }
   .t-moment .m-row { display: flex; gap: 11px; align-items: center; }
   .t-moment .m-row .hd { flex: none; width: 46px; height: 46px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #ffffff, #e7e3da); }
@@ -285,8 +283,40 @@
 
   /* ---- A new theme, step by step: its column takes the settings' place; the preview stays */
   /* Only the tabs and the moment shown: the other boxes go into a tab when it is open */
-  #t-aside > :not(#tw, #t-moment) { display: none; }
-  #tw-body > .box, #tw-body > .sec { margin-top: 14px; }
+  #t-aside > :not(#tw) { display: none; }
+  .tp-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .tp-head input { flex: 1; font-size: 15px; font-weight: 600; }
+  .tp-head .dirty { flex: none; font-size: 12px; color: var(--ink-3); }
+  .tp-head .dirty.bad { color: var(--bad); }
+  .tp-sec { padding: 14px 0; border-top: 1px solid var(--line); }
+  .tp-sec[hidden] { display: none; }
+  .tp-sec > h3 { margin: 0 0 4px; font-size: 15px; }
+  .tp-sec > .note { margin: 0 0 10px; }
+  #tp-her { border-top: 0; padding-top: 4px; }
+  #tp-her.flash { animation: flash 1s; }
+  @keyframes flash { 30% { background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+  #tw .pick { position: static; width: auto; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
+  #tw .pick-top b { font-size: 15px; }
+  .tp-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tp-acts input { flex: 1; min-width: 0; }
+  .tp-live { margin: 0; color: var(--ink-2); font-size: 13px; }
+  .tp-pose-top { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; }
+  .tp-pose-top b { font-size: 15px; }
+  #tp-pose-body .pose-side { display: grid; gap: 14px; }
+  #tp-colours-more, #tp-place-more, #tp-theme-more { margin-top: 10px; }
+  #tw .tw-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+  #tw .tw-card { font-size: 12px; }
+  #tw .tw-label { margin: 12px 0 6px; }
+  .states { display: flex; gap: 6px; padding: 8px 14px 10px; border-top: 1px solid var(--line); overflow-x: auto; background: var(--side); }
+  .states button { flex: none; display: grid; justify-items: center; gap: 2px; width: 74px; padding: 4px 3px 5px; border: 1px solid transparent; border-radius: 8px; background: var(--card); font: inherit; color: var(--ink-2); }
+  .states button:hover { border-color: var(--line); }
+  .states button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  .states .fig.whole { height: 64px; width: auto; background: none; border-radius: 0; }
+  .states .fig.drawn img { height: 64px; width: auto; position: static; }
+  .states .live { height: 64px; display: grid; place-items: center; font-size: 11px; color: var(--ink-3); }
+  .states b { font-size: 11px; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+  .states small { font-size: 10.5px; color: var(--ink-3); }
+  .states .more { align-content: center; color: var(--ink-3); border-style: dashed; border-color: var(--line); }
   .tw-save { gap: 8px; margin-top: 8px; }
   .tw-save input { flex: 1; }
   .savebar .dirty { display: block; font-size: 12px; margin-top: 4px; }
@@ -295,7 +325,6 @@
   #tw h3 { margin: 0 0 4px; font-size: 17px; }
   #tw .lead { margin: 0 0 16px; }
   #tw .steps li[data-tw-step] { cursor: pointer; }
-  #tw .tw-who { margin: 0 0 6px; }
   #tw .steps li[data-tw-step]:not(.now):hover { color: var(--ink); }
   .tw-chars { grid-template-columns: repeat(auto-fill, 98px); gap: 10px; }
   .tw-chars .char { height: 178px; width: 100%; padding: 0; text-align: left; font: inherit; }
@@ -337,15 +366,13 @@
   .tw-size.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--ink); }
   .tw-size button { justify-self: start; }
   .dirty.on { color: var(--accent); }
-  .theme-main { display: grid; grid-template-rows: auto 1fr; }
+  .theme-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
   .tools { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .tools .lbl { color: var(--ink-3); font-size: 12.5px; }
   /* The moments of the popup to see her in: Live lets the preview follow the pointer */
   .strip { display: flex; gap: 5px; flex-wrap: wrap; }
   .strip button { padding: 4px 10px; font-size: 12.5px; border-radius: 999px; }
   .strip button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
-  #strip-more { width: auto; padding: 4px 6px; font-size: 12.5px; }
-  #strip-more.on { border-color: var(--accent); color: var(--accent); }
   .theme-main { position: relative; }
   /* Her at this moment: her poses to choose from, over the preview by where she was clicked */
   .pick { position: fixed; z-index: 15; width: 360px; max-width: calc(100vw - 24px); display: grid; gap: 10px; padding: 12px 14px 14px;
@@ -693,7 +720,6 @@
     </div></div>
 
     <!-- A theme left open to come here: back to it as it was -->
-    <div class="t-return" id="s-return" hidden></div>
     <!-- Her three sides: only one shown; the numbers say what the others have -->
     <nav class="tabs" id="s-tabs" role="tablist">
       <button role="tab" data-tab="themes">Themes <span id="s-n-themes"></span></button>
@@ -764,28 +790,24 @@
 
 <!-- ======================= A theme ======================= -->
 <section class="view split" id="v-theme">
-  <!-- Her page's header and tabs: a theme is one more tab of hers, beside her themes and poses -->
-  <header class="t-top" id="t-top" hidden>
-    <span class="hd" id="t-av"></span><b id="t-char"></b>
-    <nav class="tabs" id="t-tabs"><button data-t-tab="themes">Themes <span id="t-n-themes"></span></button><button data-t-tab="poses">Poses <span id="t-n-poses"></span></button><button aria-selected="true" id="t-tab-now"></button></nav>
-  </header>
   <aside id="t-aside">
-    <!-- The moment shown on the strip: her pose and face then, to change them or draw a pose for it -->
-    <div class="box t-moment" id="t-moment" hidden></div>
-    <!-- The theme, in four tabs: who is in it, its colours, where she goes, her moments. A new
-         one goes through them with Next; each also has every setting of its own, folded -->
+    <!-- The theme, all on one panel: its name, her at the state shown (which pose and face
+         there, and the pose itself to edit), its colours, where she goes. It saves itself. -->
     <div id="tw" hidden>
-      <ol class="steps" id="tw-steps"></ol>
-      <p class="note tw-who" id="tw-who" hidden></p>
-      <h3 id="tw-title"></h3>
-      <p class="note lead" id="tw-lead"></p>
-      <div id="tw-body"></div>
-      <div class="savebar">
-        <div class="row" id="tw-nav"><button class="none" id="tw-back">Back</button><span></span><button class="main" id="tw-next">Next</button></div>
-        <div class="row tw-save"><input type="text" id="theme-name" placeholder="Its name" title="Its name, and its CSS file’s"><button class="main none" id="save">Save theme</button></div>
-        <span class="dirty" id="t-dirty"></span>
-        <div id="saved"></div>
-      </div>
+      <div class="tp-head"><input type="text" id="theme-name" placeholder="Its name" title="Its name, and its CSS file’s"><span class="dirty" id="t-dirty"></span></div>
+      <div id="tp-who" hidden></div>
+      <section class="tp-sec" id="tp-her">
+        <div id="tp-her-in"></div>
+        <!-- The pose itself, to change its words, clothes and drawing: her page's, brought here -->
+        <div id="tp-pose" hidden>
+          <div class="tp-pose-top"><button class="link" data-close-pose>← Her pose here</button><b id="tp-pose-title"></b></div>
+          <p class="note" id="tp-pose-note"></p>
+          <div id="tp-pose-body"></div>
+        </div>
+      </section>
+      <section class="tp-sec" id="tp-colours-sec"><h3>Colours</h3><p class="note">From her picture, or plain. Click anything on the preview to change just its colour.</p><div id="tp-colours"></div><div id="tp-colours-more"></div></section>
+      <section class="tp-sec" id="tp-place-sec"><h3>Placement</h3><p class="note" id="tp-place-note"></p><div id="tp-place"></div><div id="tp-place-more"></div></section>
+      <section class="tp-sec" id="tp-theme"><div class="tw-size" id="tw-size"></div><div id="saved"></div><div id="tp-theme-more"></div></section>
     </div>
 
     <div class="box" id="t-theme-box">
@@ -794,13 +816,6 @@
         <p class="note" id="theme-note"></p>
         <div class="row" id="t-acts"><button class="none" id="t-duplicate" title="A copy of it as it is now, to try something else: this one stays as it was saved">Duplicate</button>
           <span></span><button class="danger none" id="t-remove">Remove</button></div>
-      </div>
-    </div>
-
-    <div class="box">
-      <div class="box-head">Character</div>
-      <div class="in">
-        <div class="who" id="t-who"></div>
       </div>
     </div>
 
@@ -843,16 +858,16 @@
   </aside>
   <main class="theme-main">
     <div class="tools">
-      <span class="strip" id="strip"></span>
-      <select id="strip-more" title="Every moment of the popup"></select>
       <button id="reopen" title="As when Sluka opens the popup">Reopen</button>
       <span class="lbl" id="pick-hint" title="Click her: her pose at this moment. Click anything else in the popup: its colours. Drag her: her side and height. Mouse wheel on her: her size.">Click her or a colour · drag her · wheel on her for size</span>
       <div class="size"><span id="kb"></span><div class="meter"><i id="meter"></i></div></div>
     </div>
     <iframe id="view" src="/preview.html"></iframe>
+    <!-- Each state of the popup, with her pose and face there: press one to see it -->
+    <div class="states" id="strip"></div>
     <!-- Her at the moment shown: which pose and face, here or every time she makes that face -->
     <div class="pick" id="pick" hidden role="dialog" aria-labelledby="pick-title">
-      <div class="pick-top"><b id="pick-title"></b><button class="none" id="pick-close" title="Close (Esc)">✕</button></div>
+      <div class="pick-top"><b id="pick-title"></b></div>
       <div class="seg wide" id="pick-scope"><button data-scope="face"></button><button data-scope="one">Only at this moment</button></div>
       <div class="pick-poses" id="pick-poses"></div>
       <div class="pick-face"><span class="lbl">Face</span><span class="seg" id="pick-face"></span></div>
@@ -1024,17 +1039,12 @@ let lastHash = location.hash;
 let ignoreHash = false;
 window.addEventListener('hashchange', () => {
   if (ignoreHash) { ignoreHash = false; return; }
-  if (leaving() && !confirm(`The theme “${$('theme-name').value}” has unsaved changes. Leave without saving them?`)) {
-    ignoreHash = true;
-    location.hash = lastHash;
-    return;
-  }
+  if (saveTimer) saveNow();
   lastHash = location.hash;
   route();
 });
-window.addEventListener('beforeunload', (e) => { if (leaving()) e.preventDefault(); });
-/** Whether going elsewhere loses a theme's changes: not a new one whose character isn't even chosen yet. */
-const leaving = () => view === 'theme' && dirty() && !(tw?.fresh && tw.step === 1) && !parked; // parked: kept, to come back to
+// Closing the page with a change waiting: sent anyway
+window.addEventListener('beforeunload', () => { if (saveTimer) saveNow(true); });
 
 /** Changes the address without going anywhere (the view already shows it). */
 function setHash(hash) {
@@ -1195,6 +1205,7 @@ $('v-home').addEventListener('keydown', (e) => {
 // chosen. An unfinished one goes on where it was left.
 
 const wiz = { id: '', mode: 'known', known: null, gender: '', step: 1, pick: '', doing: '', poses: null, bg: '', bgError: '' };
+let wizForTheme = false; // started from a new theme's "+ New character": back to it once she is ready
 // bg: what is being drawn for her after she is ready (her faces, her poses), '' when done
 
 // The poses a new character gets, one version each: what she does in the
@@ -1391,7 +1402,9 @@ $('w-main').onclick = async (e) => {
   await post('/api/version', { id, all: true }).catch(() => {});
   await load();
   wiz.step = 4;
-  if (view === 'new' && wiz.id === id) showWizardStep();
+  // Made for a theme: it opens now, while her faces and poses are drawn
+  if (wizForTheme && view === 'new' && wiz.id === id) { wizForTheme = false; themeFor(character(id)); }
+  else if (view === 'new' && wiz.id === id) showWizardStep();
   // Her faces and poses after, in the background: each shown where she is as it is done
   const bg = async (doing, body) => {
     wiz.bg = doing;
@@ -1417,23 +1430,19 @@ $('w-main').onclick = async (e) => {
 
 /**
  * Something drawn for her in the background (her faces, a pose): shown where
- * she is. A pose just drawn goes on the moments of its face that have none in
- * her theme being edited, open or parked, saved or not (then it has unsaved
- * changes); her other themes offer it in their Moments tab.
+ * she is. A pose just drawn goes on the states of its face that have none in
+ * her theme open (which saves itself); a theme opened later offers it.
  */
 function grew(id, pose = '') {
   const c = character(id);
   if (!c) return;
   if (view === 'new' && wiz.id === id) showWizardStep();
   if (view === 'char' && sheet.id === id) { showSheetThemes(c); showSheetPose(); }
-  if (pose && parked?.char === id) suggestMoments(c, parked.theme.situations ??= {}, [pose]);
   if (view === 'theme' && theme?.character === id) {
-    if (pose && suggestMoments(c, moments(), [pose])) showSituations();
-    showTop();
-    showMoment();
-    showDirty();
+    if (pose) suggestMoments(c, moments(), [pose]);
+    showSituations();
+    showPick();
     refresh();
-    if (tw?.step === 4) showTw();
   }
 }
 $('w-poses').addEventListener('change', (e) => {
@@ -1502,6 +1511,8 @@ const SHEET_TABS = ['themes', 'poses'];
 
 function showSheet(id, tab) {
   const c = character(id);
+  // Her pose's panel, if a theme had it, back on her page
+  closePose();
   if (sheet.id !== id) Object.assign(sheet, { id, pose: 'main', face: 'neutral', adding: false, versKey: '' });
   // A pose chosen elsewhere (the new character's last step) is the one shown
   if (openPose) { sheet.pose = openPose; openPose = ''; }
@@ -1523,10 +1534,6 @@ function showSheet(id, tab) {
   sheet.wordsKey = '';
   showSheetThemes(c);
   showSheetTab();
-  showReturn();
-  // A pose for a theme's moment: its name already said, to change if wanted
-  const name = $('s-pose-name');
-  if (parked?.forSit && parked.char === id && !parked.pose && name && !name.value) { name.value = sitName(parked.forSit).toLowerCase(); name.focus(); name.select(); }
 }
 
 /** Her name, what she is and how she looks, on the page's first line. */
@@ -1566,7 +1573,6 @@ function showSheetPose() {
   const c = character(sheet.id);
   if (!c) return;
   sheetCounts(c);
-  showReturn();
   $('s-drawn-faces').hidden = !c.drawn;
   $('s-poses').hidden = !!c.drawn;
   if (c.drawn) {
@@ -2026,8 +2032,27 @@ async function sheetGenerate(what, body, done = '') {
   } catch (e) {
     sheetNote(`<span class="warn">${esc(e.message)}</span>`);
   }
-  if (view === 'char' && sheet.id === c.id) showSheetPose();
+  sheetShown(c);
   return ok;
+}
+
+/**
+ * After something done to her pose (drawn, kept, a layer or a version gone):
+ * her page shows it; or her theme open, in its panel and on its preview. A
+ * pose made for a state goes there once it has a picture.
+ */
+function sheetShown(c) {
+  if (view === 'char' && sheet.id === c.id) return showSheetPose();
+  if (view !== 'theme' || theme?.character !== c.id) return;
+  const fresh = character(c.id);
+  if (newPose?.id && poseOf(fresh, newPose.id)?.standing) {
+    setMoment(moments(), newPose.sit, 'pose', newPose.id);
+    newPose = null;
+  }
+  if (!$('tp-pose').hidden) showSheetPose();
+  showSituations();
+  refresh();
+  showSit(shownSit);
 }
 
 /** A change that needs no ComfyUI: a layer taken off, a version deleted. */
@@ -2040,7 +2065,8 @@ async function sheetChange(url, body, done) {
   } catch (e) {
     sheetNote(`<span class="warn">${esc(e.message)}</span>`);
   }
-  showSheetPose();
+  const c = character(sheet.id);
+  if (c) sheetShown(c);
 }
 
 $('s-draw').onclick = () => {
@@ -2091,7 +2117,9 @@ $('s-layers').onclick = (e) => {
 };
 
 // The pictures side: her poses, her versions, the preview
-$('s-main').onclick = async (e) => {
+$('s-main').onclick = (e) => sheetClick(e);
+$('tp-pose-body').onclick = (e) => sheetClick(e);
+async function sheetClick(e) {
   const c = character(sheet.id);
   const zoom = e.target.closest('[data-zoom]');
   if (zoom) {
@@ -2134,7 +2162,6 @@ $('s-main').onclick = async (e) => {
   if (e.target.closest('#s-pose-create')) {
     try {
       const out = await post('/api/pose', { character: sheet.id, name: $('s-pose-name').value, pose: '', expression: '' });
-      if (parked?.forSit && parked.char === sheet.id && !parked.pose) parked.pose = out.id;
       await load();
       Object.assign(sheet, { pose: out.id, adding: false });
       showSheetPose();
@@ -2160,14 +2187,14 @@ $('s-main').onclick = async (e) => {
     if (!await sheetGenerate('Keeping this one', { step: 'use', n: to.n }, done)) return;
     const left = poseOf(character(c.id), id.split('/')[1] ?? 'main')?.versions.length ?? 0;
     if (left > 1) await sheetChange('/api/version', { id, all: true }, `${done} The other candidates are deleted.`);
-    if (view === 'char' && sheet.id === c.id) showSheetPose();
+    sheetShown(c);
     return;
   }
   const drop = e.target.closest('[data-drop]');
   if (drop && !running && confirm(`Delete version ${drop.dataset.drop} of “${poseName(sheet.pose)}” for good?\n\nThis can’t be undone.`)) {
     sheetChange('/api/version', { id: sheetId(), n: drop.dataset.drop }, `Version ${drop.dataset.drop} deleted.`);
   }
-};
+}
 /** A new version of a cut-off one, with room: the canvas widened, only what was missing drawn. */
 function widenVersion(n) {
   if (running) return;
@@ -2218,10 +2245,59 @@ const current = () => character(theme?.character);
 const dirty = () => !!theme && JSON.stringify({ ...theme, name: $('theme-name').value }) !== snapshot;
 
 function showDirty() {
-  const d = dirty();
-  $('t-dirty').textContent = d ? (themeId ? 'Unsaved changes' : 'Not saved yet') : 'Saved';
-  $('t-dirty').classList.toggle('on', d);
-  $('save').disabled = !d;
+  const box = $('t-dirty');
+  box.classList.toggle('bad', !!saveError);
+  box.textContent = saveError || (saveTimer || saving ? 'Saving…' : themeId && !dirty() ? 'Saved' : '');
+  box.title = saveError ? '' : 'It saves itself as you change it';
+}
+
+// ---- Saving: by itself, a moment after each change (renamed, its CSS file too)
+
+let saveTimer = 0;
+let saving = null; // the save under way
+let saveError = '';
+function saveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 700);
+  showDirty();
+}
+/** Saves the theme open if it changed; `leaving`: the page is closing, sent without waiting. */
+async function saveNow(leaving = false) {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (saving) await saving;
+  const t = theme;
+  const name = $('theme-name').value.trim();
+  if (!t?.character || !dirty()) return showDirty();
+  if (!name) { saveError = 'Give it a name to save it'; return showDirty(); }
+  const body = JSON.stringify({ ...t, name, id: themeId });
+  if (leaving) return void fetch('/api/theme', { method: 'POST', body, keepalive: true });
+  saving = (async () => {
+    try {
+      const res = await fetch('/api/theme', { method: 'POST', body });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error);
+      saveError = '';
+      if (theme !== t) return;
+      // Saved: from now on it is this one, under this name
+      themeId = out.id;
+      shownId = out.id;
+      fromHand = false;
+      snapshot = JSON.stringify({ ...t, name });
+      state.themes = (await (await fetch('/api/state')).json()).themes;
+      if (view === 'theme') setHash(`#/theme/${out.id}`);
+      $('t-acts').hidden = false;
+      $('t-duplicate').hidden = false;
+      $('saved').innerHTML = `<div class="saved">In Sluka: Settings → Appearance → Load a CSS file…<br><code>${esc(out.file)}</code>${out.renamed ? '<br>Renamed: load it again in Sluka.' : ''}</div>`;
+    } catch (e) {
+      saveError = e.message;
+    } finally {
+      saving = null;
+      if (theme === t) showDirty();
+    }
+  })();
+  showDirty();
+  return saving;
 }
 
 /** A name as the server makes it a file name (editor.mjs's slug). */
@@ -2236,15 +2312,10 @@ function uniqueName(base) {
 // The theme open, to take it away: a hand-written one has no themeId (saving makes a new one)
 let shownId = '';
 /**
- * Opens a theme: a saved one by its id, or a new one, not saved until
- * "Save theme": with a character (forChar) or as a copy of another (copy).
- * A new one is made step by step (the wizard), from its colours on when
- * it comes with her, or from the step given.
+ * Opens a theme: a saved one by its id, or a new one, saved as soon as it
+ * has a character: with her (forChar), or as a copy of another (copy).
  */
-function showTheme(id, forChar, copy, step) {
-  // The theme left to go to her page, coming back to it: as it was
-  if (parked && !copy && (parked.back || (parked.shownId ? id === parked.shownId : id === 'new' && forChar === parked.char))) return resumeTheme();
-  parked = null;
+function showTheme(id, forChar, copy) {
   const t = !copy && state.themes.find((x) => x.id === id);
   let who = null;
   if (t) {
@@ -2261,7 +2332,8 @@ function showTheme(id, forChar, copy, step) {
   } else {
     // A new one: her in the classic place, in colours taken from her picture (below), with her
     // moments as she starts a theme, or each of her poses where its face is (happy at level 4…)
-    who = character(forChar) ?? state.characters.find((c) => c.standing);
+    // Without her yet, the panel asks whom: nothing is saved until then
+    who = character(forChar) ?? null;
     fromHand = false;
     themeId = '';
     theme = {
@@ -2273,18 +2345,17 @@ function showTheme(id, forChar, copy, step) {
   // Hand-written ones go too
   shownId = t ? t.id : '';
   paintTheme(t ? t.name : 'New theme', copy);
-  // As saved, after showLayout fills what an older theme left out
-  snapshot = themeId ? JSON.stringify(theme) : '';
+  // As saved, after showLayout fills what an older theme left out (a hand-written one too: a
+  // change saves it as a new one); a new one, or a copy, is saved at once
+  snapshot = themeId || fromHand ? JSON.stringify(theme) : '';
+  saveError = '';
+  closePose();
   showSituations();
-  showDirty();
   twKb = 0;
   refresh();
-  $('pick').hidden = true;
   $('tint').hidden = true;
   pickScope = 'face';
   showSit('');
-  // A new one goes through the tabs with Next; a saved one (or a copy) opens on its colours
-  tw = t || copy ? { step: step ?? 2, fresh: false } : { step: step ?? (forChar && who?.id === forChar ? 2 : 1), fresh: true };
   showTw();
   $('t-aside').scrollTop = 0;
   // A new one takes her colours, as long as it is still the one open
@@ -2294,6 +2365,7 @@ function showTheme(id, forChar, copy, step) {
       if (theme !== fresh) return;
       Object.assign(theme.palette, p);
       showColors();
+      twColours(who);
       refresh();
     }).catch(() => {});
   }
@@ -2303,13 +2375,12 @@ function showTheme(id, forChar, copy, step) {
 function paintTheme(crumb, copy) {
   const c = current();
   setView('theme', [['Characters', '#/'], ...(c ? [[label(c), `#/character/${c.id}`]] : []), [crumb]]);
-  showTop();
   $('theme-name').value = theme.name;
-  $('t-kind').textContent = fromHand ? 'hand-written' : themeId ? 'saved' : 'not saved yet';
+  $('t-kind').textContent = fromHand ? 'hand-written' : '';
   $('theme-note').textContent = fromHand
-    ? 'This theme is written by hand: saving makes a new one with this name, and the original doesn’t change.'
-    : copy ? `A copy, not saved yet: “${copy.from}” stays as it was saved.`
-    : themeId ? 'Renaming it renames its CSS file too: load it again in Sluka.' : '';
+    ? 'Written by hand: a change saves it as a new theme, with this name; the original doesn’t change.'
+    : copy ? `A copy of “${copy.from}”, with drawings of its own: changing one doesn’t change the other.`
+    : 'It saves itself. Renaming it renames its CSS file too: load it again in Sluka.';
   delete theme.from;
   $('t-acts').hidden = !shownId;
   $('t-duplicate').hidden = fromHand;
@@ -2319,126 +2390,15 @@ function paintTheme(crumb, copy) {
   showLayout();
 }
 
-/** Her header and tabs above the theme: hers, her poses, and this theme. */
-function showTop() {
-  const c = current();
-  $('t-top').hidden = !c;
-  if (!c) return;
-  $('t-av').innerHTML = figure(c, 'main', 'neutral', 'head');
-  $('t-char').textContent = label(c);
-  $('t-n-themes').textContent = state.themes.filter((x) => x.character === c.id).length;
-  document.querySelector('[data-t-tab=poses]').firstChild.textContent = c.drawn ? 'Faces ' : 'Poses ';
-  $('t-n-poses').textContent = c.drawn ? EXPR.length : 1 + c.poses.length;
-  $('t-tab-now').textContent = theme.name;
-  $('t-tab-now').title = themeId ? 'This theme' : 'This theme, not saved yet';
-  fitHeads($('t-top'));
-}
-// Her themes or poses: this one stays open as it is, to come back to
-$('t-tabs').onclick = (e) => {
-  const b = e.target.closest('[data-t-tab]');
-  if (b) parkTheme(b.dataset.tTab);
-};
-
-// ---- A theme left open while on her page (to draw a pose for one of its
-// moments, say), and coming back to it as it was, with that pose there
-
-let parked = null; // { theme, themeId, fromHand, shownId, snapshot, tw, sit, char, forSit, pose, back }
-
-/** Goes to her page's tab, keeping the theme as it is; `forSit`: to make a pose for that moment. */
-function parkTheme(tab, forSit = '') {
-  const c = current();
-  if (!c) return;
-  parked = { theme: structuredClone({ ...theme, name: $('theme-name').value }), themeId, fromHand, shownId, snapshot, tw: tw && { ...tw }, sit: shownSit, char: c.id, forSit, pose: '', back: false };
-  if (forSit) { sheet.id = c.id; sheet.adding = true; }
-  location.hash = `#/character/${c.id}/${tab}`;
-}
-
-function resumeTheme() {
-  const p = parked;
-  parked = null;
-  theme = p.theme;
-  themeId = p.themeId;
-  fromHand = p.fromHand;
-  shownId = p.shownId;
-  // The pose drawn for a moment, there now (if it got as far as a picture in use)
-  if (p.pose && p.forSit && madePoses().includes(p.pose)) setMoment(moments(), p.forSit, 'pose', p.pose);
-  paintTheme(theme.name);
-  snapshot = p.snapshot;
-  showSituations();
-  showDirty();
-  refresh();
-  $('pick').hidden = true;
-  $('tint').hidden = true;
-  tw = p.tw;
-  showTw();
-  showSit(p.forSit || p.sit);
-}
-
-/** On her sheet, the theme left open: what it was left for, and the way back. */
-function showReturn() {
-  const p = parked;
-  const box = $('s-return');
-  box.hidden = !(p && p.char === sheet.id);
-  if (box.hidden) return;
-  const c = character(p.char);
-  const made = p.pose && poseOf(c, p.pose)?.standing;
-  const name = esc(p.theme.name);
-  box.innerHTML = p.forSit
-    ? `<span>${made ? `“${esc(p.pose)}” is ready: back in the theme “${name}”, she will have it at “${esc(sitName(p.forSit))}”.`
-      : p.pose ? `Write how she stands in “${esc(p.pose)}” and its clothes, draw its versions and press “Use” on the one you like. Then go back to the theme “${name}”: she will have it at “${esc(sitName(p.forSit))}”.`
-      : `A new pose for “${esc(sitName(p.forSit))}” in the theme “${name}”: give it a name below, and press Create.`}</span>`
-      + `<button class="${made ? 'main' : 'none'}" data-return>Back to the theme</button>`
-    : `<span>The theme “${name}” is still open${p.theme && JSON.stringify(p.theme) !== p.snapshot ? ', with its changes' : ''}.</span><button class="main" data-return>Back to the theme</button>`;
-}
-$('s-return').onclick = (e) => {
-  if (!e.target.closest('[data-return]') || !parked) return;
-  parked.back = true;
-  location.hash = parked.shownId ? `#/theme/${parked.shownId}` : `#/theme/new/${parked.char}`;
-};
-
-/** The moment shown on the strip, in the side panel: her pose and face then, and what can be done. */
-function showMoment() {
-  const box = $('t-moment');
-  const c = current();
-  const s = shownSit && state.situations.find((x) => x.id === shownSit);
-  box.hidden = !(theme && c && s && !c.drawn && c.standing);
-  // In the wizard, under its steps; else at the top
-  if ($('t-aside').firstElementChild !== box) $('t-aside').prepend(box);
-  if (box.hidden) return;
-  const mine = moments()[shownSit] ?? {};
-  const pose = mine.pose && madePoses().includes(mine.pose) ? mine.pose : 'main';
-  const f = faceAt(shownSit);
-  const fixed = ownFace(c, pose);
-  box.innerHTML = `<div class="in">
-    <div class="m-row"><span class="hd">${figure(c, pose, fixed ? 'neutral' : f || 'neutral', 'head')}</span>
-      <div><b>At “${esc(sitName(shownSit))}”</b><div class="note">${pose === 'main' ? 'Her reference pose' : `The pose “${esc(pose)}”`} · ${fixed ? 'its own face' : f ? `${FACE_NAMES[f].toLowerCase()} face` : 'no face of its own'}</div></div></div>
-    <div class="row"><button data-m-change>Change her pose or face</button><button class="none" data-m-new title="Draw a pose on her page, with its own words and clothes: back here, she has it at this moment">New pose for this moment…</button></div>
-  </div>`;
-}
-$('t-moment').addEventListener('click', (e) => {
-  if (e.target.closest('[data-m-new]')) return parkTheme('poses', shownSit);
-  if (!e.target.closest('[data-m-change]')) return;
-  // The chooser beside her, as when she is clicked
-  const d = doc();
-  const b = d && herBox(d);
-  const f = $('view').getBoundingClientRect();
-  if (b) showPick(f.left + (b.left + b.right) / 2, f.top + b.top + 80);
-  else showPick();
-});
-
 function showWho() {
   const c = current();
-  $('t-who').innerHTML = c
-    ? `${figure(c, 'main', 'neutral', 'head')}
-      <div><b>${esc(c.name)}</b><br><a href="#/character/${c.id}">Open its sheet</a> <span class="note">· its faces and poses</span></div>`
-    : `<p class="note warn">Its character, “${esc(theme.character)}”, is gone: restore it from the trash to edit this theme.</p>`;
   $('layout-kind').textContent = c?.standing ? '' : 'only for full-figure characters';
   $('layout-sec').toggleAttribute('data-off', !c?.standing);
   $('from-art').disabled = !c?.standing;
   $('pick-hint').hidden = !c?.standing || !!c.drawn;
 }
 
-$('theme-name').oninput = () => { theme.name = $('theme-name').value; $('t-tab-now').textContent = theme.name; showDirty(); };
+$('theme-name').oninput = () => { theme.name = $('theme-name').value; saveError = ''; saveSoon(); };
 
 // ---- Colours
 
@@ -2663,7 +2623,7 @@ function setFrame(frame) {
 let timer = 0;
 let asked = 0;
 function refresh() {
-  if (view === 'theme') showDirty();
+  if (view === 'theme') { if (dirty()) saveSoon(); else showDirty(); }
   clearTimeout(timer);
   timer = setTimeout(async () => {
     if (view !== 'theme' || !theme?.character) return;
@@ -2711,19 +2671,31 @@ const STRIP = [['open', 'New word'], ['level-1', 'Level 1'], ['level-4', 'Level 
 const LEVEL_AT = { 'level-1': '1', 'level-2': '2', 'level-3': '3', 'level-4': '4', known: '5', ignored: '6' };
 let shownSit = ''; // the moment shown, '' for live
 
+let stripAll = false; // every state shown on the strip, not only the usual ones
+/** Under the preview: each state, with her pose and face there; the rest after “More”. */
 function showStrip() {
-  $('strip').innerHTML = [['', 'Live']].concat(STRIP).map(([id, name]) => `<button data-sit-show="${id}" title="${id ? esc(state.situations.find((s) => s.id === id)?.label ?? '') : 'As in Sluka: it follows your pointer'}">${name}</button>`).join('');
-  $('strip-more').innerHTML = '<option value="">More…</option>' + state.situations.filter((s) => !STRIP.some(([id]) => id === s.id))
-    .map((s) => `<option value="${s.id}">${esc(s.label)}</option>`).join('');
+  const c = theme && current();
+  if (!c) { $('strip').innerHTML = ''; return; }
+  const named = new Map(STRIP);
+  const ids = stripAll || (shownSit && !named.has(shownSit)) ? state.situations.map((s) => s.id) : STRIP.map(([id]) => id);
+  const card = (id) => {
+    const pose = !c.drawn && moments()[id]?.pose && madePoses().includes(moments()[id].pose) ? moments()[id].pose : 'main';
+    const face = faceAt(id) || 'neutral';
+    const label = state.situations.find((s) => s.id === id)?.label ?? id;
+    return `<button data-sit-show="${id}" aria-pressed="${id === shownSit}" title="${esc(`${label} · ${c.drawn ? '' : `${poseName(pose)} · `}${FACE_NAMES[face] ?? face}`)}">
+      ${figure(c, pose, ownFace(c, pose) ? 'neutral' : face)}<b>${esc(named.get(id) ?? label)}</b><small>${esc(c.drawn ? FACE_NAMES[face] : poseName(pose))}</small></button>`;
+  };
+  $('strip').innerHTML = `<button data-sit-show="" aria-pressed="${!shownSit}" title="As in Sluka: it follows your pointer"><span class="live">follows<br>you</span><b>Live</b><small>&nbsp;</small></button>`
+    + ids.map(card).join('')
+    + `<button class="more" data-strip-more>${stripAll ? '‹ Fewer' : `More ›<small>${state.situations.length - STRIP.length} more</small>`}</button>`;
+  $('strip').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 /** The preview at a moment of the popup ('' for live): the word's level, her face, pose and words then. */
 function showSit(id) {
   shownSit = id;
-  document.querySelectorAll('[data-sit-show]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sitShow === id)));
-  const other = !!id && !STRIP.some(([x]) => x === id);
-  $('strip-more').value = other ? id : '';
-  $('strip-more').classList.toggle('on', other);
+  showStrip();
+  showPick();
   const d = doc();
   const panel = d?.querySelector('.panel');
   if (!panel || !theme) return;
@@ -2732,15 +2704,16 @@ function showSit(id) {
   const preview = d.getElementById('preview');
   if (preview) { preview.checked = id === 'preview'; preview.dispatchEvent(new Event('change')); }
   const s = state.situations.find((x) => x.id === id);
-  showMoment();
-  if (!$('pick').hidden) { if (s) showPick(); else $('pick').hidden = true; }
   if (!s) { panel.style.removeProperty('--n-say'); return setFace('', ''); }
   const mine = moments()[id] ?? {};
   panel.style.setProperty('--n-say', s.say ? JSON.stringify(s.say) : 'none');
   setFace(mine.face || s.face || 'neutral', mine.pose && madePoses().includes(mine.pose) ? mine.pose : '');
 }
-$('strip').onclick = (e) => { const b = e.target.closest('[data-sit-show]'); if (b) showSit(b.dataset.sitShow); };
-$('strip-more').onchange = () => showSit($('strip-more').value);
+$('strip').onclick = (e) => {
+  if (e.target.closest('[data-strip-more]')) { stripAll = !stripAll; return showStrip(); }
+  const b = e.target.closest('[data-sit-show]');
+  if (b) showSit(b.dataset.sitShow);
+};
 
 // ---- Clicking her on the preview: her pose and face at the moment shown
 
@@ -2813,7 +2786,6 @@ function hookPreview() {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 5) return;
     drag.moved = true;
-    $('pick').hidden = true;
     $('tint').hidden = true;
     d.documentElement.style.cursor = 'grabbing';
     const l = theme.layout;
@@ -2832,7 +2804,6 @@ function hookPreview() {
       if (!other) now('--n-x', l.x);
     } else l.side = across > 0.5 ? 'right' : 'left';
     if (l.side !== was) refresh();
-    else showDirty();
   });
   // The wheel on her: her size (whole, the window's height gives it)
   d.addEventListener('wheel', (e) => {
@@ -2853,7 +2824,6 @@ function hookPreview() {
     e.preventDefault();
     e.stopPropagation();
     const f = $('view').getBoundingClientRect();
-    $('pick').hidden = true;
     $('tint').hidden = true;
     if (!her) {
       // A word's level button (1–4, Known, Ignore): that moment shown, and its colours
@@ -2862,18 +2832,38 @@ function hookPreview() {
       if (to && state.situations.some((s) => s.id === to) && shownSit !== to) showSit(to);
       return showTints(e.target, f.left + e.clientX, f.top + e.clientY);
     }
-    // Live has no moment of its own: as the popup opens
+    // Live has no state of its own: as the popup opens. Her pose here, in the panel
     if (!shownSit) showSit('open');
-    showPick(f.left + e.clientX, f.top + e.clientY);
+    closePose();
+    $('tp-her').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    $('tp-her').classList.remove('flash');
+    requestAnimationFrame(() => $('tp-her').classList.add('flash'));
   }, true);
-  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('pick').hidden = true; $('tint').hidden = true; } });
+  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tint').hidden = true; });
 }
 
-/** The chooser for the moment shown, by (x, y) on the page if given, else where it is. */
-function showPick(x, y) {
-  const c = current();
+let newPose = null; // { sit } while naming a new pose for a state; { id, sit } once made, until it has a picture
+/** In the panel: her at the state shown, which pose and face, here or every time she makes that face; and the pose itself to edit. */
+function showPick() {
+  const c = theme && current();
   const id = shownSit;
-  if (!c || !id) return;
+  const box = $('tp-her-in');
+  if (!c || !$('tp-pose').hidden) return;
+  if ($('pick').parentElement !== box) box.append($('pick'));
+  // Poses of hers in no state that could go on theirs (drawn after it was made, or left out)
+  const used = posesUsed();
+  const idle = c.drawn ? [] : c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id);
+  const could = idle.length && suggestMoments(c, structuredClone(moments()), idle);
+  let extra = box.querySelector('.tp-extra');
+  if (!extra) { extra = document.createElement('div'); extra.className = 'tp-extra'; box.append(extra); }
+  let top = box.querySelector('.tp-top');
+  if (!top) { top = document.createElement('div'); top.className = 'tp-top'; box.prepend(top); }
+  top.innerHTML = could ? `<p class="tw-idle">Poses of hers in no state: <b>${idle.map(esc).join(', ')}</b> <button class="none" data-tw-idle>Put them on their states</button></p>` : '';
+  if (!id || c.drawn || !c.standing) {
+    $('pick').hidden = !(id && c.drawn);
+    extra.innerHTML = id ? '' : '<p class="tp-live"><b>Live</b>: as in Sluka, she follows your pointer. Press a state under the preview, or click her, to see and change her pose there.</p>';
+    if (!(id && c.drawn)) return;
+  }
   const mine = moments()[id] ?? {};
   const pose = mine.pose && madePoses().includes(mine.pose) ? mine.pose : 'main';
   const face = faceAt(id);
@@ -2891,15 +2881,45 @@ function showPick(x, y) {
     const kb = p === 'main' || others.has(p) ? '' : `+${Math.round(poseBytes(poseOf(c, p)) * 4 / 3 / 1024)} KB`;
     return `<button data-pick-pose="${p}" aria-pressed="${p === pose}" title="${p === 'main' ? 'Her reference pose' : esc(p)}">${figure(c, p, ownFace(c, p) ? 'neutral' : shownFace, 'whole')}
       <b>${p === 'main' ? 'Reference' : esc(p)}</b><small>${p === pose ? 'now' : p === 'main' ? '&nbsp;' : kb || 'in the theme'}</small></button>`;
-  }).join('') + `<button class="draw" data-pick-draw title="Her poses, on her page: draw another there">+ Draw<br>another</button>`;
+  }).join('') + (c.drawn ? '' : `<button class="draw" data-pick-draw title="Another pose, with its own words and clothes, for this state">+ New<br>pose</button>`);
   const fixed = ownFace(c, pose);
   const usual = state.situations.find((s) => s.id === id)?.face;
   $('pick-face').innerHTML = [['', usual ? `Usual` : 'None'], ...EXPR.map((e) => [e, FACE_NAMES[e]])]
     .map(([k, n]) => `<button data-pick-face="${k}" aria-pressed="${(mine.face ?? '') === k}"${fixed ? ' disabled' : ''} title="${k ? '' : usual ? `${FACE_NAMES[usual]}, as Sluka has it` : 'No face of its own'}">${n}</button>`).join('');
-  $('pick-note').textContent = `${fixed ? 'This pose has the drawing’s own face. ' : ''}Only this theme changes${
-    scope === 'face' ? `: the ${same.length} moments she is ${FACE_NAMES[face].toLowerCase()} in it` : ''}.`;
-  placeBeside($('pick'), x, y);
+  $('pick-note').textContent = `${fixed ? 'This pose has the drawing’s own face. ' : ''}${
+    scope === 'face' ? `The ${same.length} states she is ${FACE_NAMES[face].toLowerCase()} in.` : 'Only this state.'}`;
+  $('pick').hidden = false;
+  // The pose she has here, to change its words, clothes or drawing; or a new one being named
+  extra.innerHTML = c.drawn ? '' : newPose && !newPose.id
+    ? `<div class="tp-acts"><input type="text" id="tp-new-name" placeholder="Its name: angry, waving…"><button class="main" data-new-pose>Create</button><button class="none" data-new-cancel>Cancel</button></div>`
+    : `<div class="tp-acts"><button data-edit-pose="${pose}">${pose === 'main' ? 'Edit her reference pose' : `Edit the pose “${esc(pose)}”`}: words, clothes, drawing</button></div>`;
 }
+
+/** Her pose brought into the panel, as on her page: its words, clothes, candidates and animation. */
+function editPose(pose) {
+  const c = current();
+  if (!c || c.drawn) return;
+  Object.assign(sheet, { id: c.id, pose, adding: false, wordsKey: '', versKey: '' });
+  $('tp-pose-body').append(document.querySelector('.pose-side'));
+  $('tp-pose').hidden = false;
+  $('tp-her-in').hidden = true;
+  $('tp-pose-title').textContent = pose === 'main' ? 'Her reference pose' : `The pose “${pose}”`;
+  const uses = state.situations.filter((s) => (moments()[s.id]?.pose || 'main') === pose).length;
+  $('tp-pose-note').textContent = uses ? `Its drawing, in the ${uses === 1 ? 'state' : `${uses} states`} that show it here. The preview shows each change.` : 'Not in any state yet.';
+  sheetNote('');
+  showSheetPose();
+  $('tp-her').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+/** Back to her pose at the state shown; the pose's panel goes home, to her page. */
+function closePose() {
+  const side = document.querySelector('.pose-side');
+  const home = document.querySelector('#s-poses .pose-body');
+  if (side && side.parentElement !== home) home.append(side);
+  $('tp-pose').hidden = true;
+  $('tp-her-in').hidden = false;
+  if (theme && view === 'theme') showPick();
+}
+$('tp-pose').addEventListener('click', (e) => { if (e.target.closest('[data-close-pose]')) closePose(); });
 
 /** Shows a box beside (x, y) on the page, on the side away from it, so what was clicked stays in sight. */
 function placeBeside(box, x, y) {
@@ -2972,17 +2992,14 @@ $('tint-close').onclick = () => { $('tint').hidden = true; };
 $('tint-all').onclick = (e) => {
   e.preventDefault();
   $('tint').hidden = true;
-  tw.step = 2;
-  showTw().then(() => {
-    $('colors-sec').open = true;
-    $('colors-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  $('colors-sec').open = true;
+  $('colors-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 $('pick').onclick = (e) => {
   const scope = e.target.closest('[data-scope]');
   if (scope && !scope.disabled) { pickScope = scope.dataset.scope; return showPick(); }
-  if (e.target.closest('[data-pick-draw]')) return parkTheme('poses', shownSit);
+  if (e.target.closest('[data-pick-draw]')) { newPose = { sit: shownSit }; showPick(); return $('tp-new-name')?.focus(); }
   const pose = e.target.closest('[data-pick-pose]');
   const face = e.target.closest('[data-pick-face]');
   if (!pose && !face) return;
@@ -2997,10 +3014,30 @@ $('pick').onclick = (e) => {
   refresh();
   showSit(id);
 };
-$('pick-close').onclick = () => { $('pick').hidden = true; };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('pick').hidden = true; $('tint').hidden = true; } });
+// Under her pose here: edit it, or name a new one for this state (drawn in the panel, it goes here once kept)
+$('tp-her-in').addEventListener('click', async (e) => {
+  const edit = e.target.closest('[data-edit-pose]');
+  if (edit) return editPose(edit.dataset.editPose);
+  if (e.target.closest('[data-new-cancel]')) { newPose = null; return showPick(); }
+  if (e.target.closest('[data-tw-idle]')) {
+    const c = current();
+    const used = posesUsed();
+    suggestMoments(c, moments(), c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id));
+    showSituations(); refresh(); return showSit(shownSit);
+  }
+  if (!e.target.closest('[data-new-pose]')) return;
+  try {
+    const out = await post('/api/pose', { character: theme.character, name: $('tp-new-name').value, pose: '', expression: '' });
+    await load();
+    newPose = { id: out.id, sit: newPose.sit };
+    editPose(out.id);
+    sheetNote('Write how she stands and what she wears, draw its candidates and keep one: she has it at this state then.');
+    $('s-pose').focus();
+  } catch (err) { $('pick-note').textContent = err.message; }
+});
+$('tp-her-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'tp-new-name') e.target.parentElement.querySelector('[data-new-pose]').click(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tint').hidden = true; });
 document.addEventListener('mousedown', (e) => {
-  if (!$('pick').hidden && !e.target.closest('#pick, #strip, #strip-more, #t-moment')) $('pick').hidden = true;
   if (!$('tint').hidden && !e.target.closest('#tint')) $('tint').hidden = true;
 });
 
@@ -3062,8 +3099,7 @@ function showMomentsMode() {
 function showSituations() {
   showMomentsMode();
   $('sits').innerHTML = sitRows(current(), moments());
-  // The wizard's list of moments says her pose and face at each
-  if (tw?.step === 4) showTw();
+  showStrip();
 }
 $('sits').onchange = (e) => {
   const { sit, k } = e.target.dataset;
@@ -3118,58 +3154,44 @@ function suggestMoments(c, all, only = null) {
 }
 $('reopen').onclick = () => doc()?.getElementById('reopen')?.click();
 
-// ======================= A new theme, step by step =======================
-// Who is in it, its colours, where she goes, then her moments and its name.
-// Each step changes the theme as the settings would, and the preview on the
-// right shows it as it is: anything there can be clicked or dragged as ever.
-// "All the settings" leaves the steps for the whole editor, theme and all.
-
-let tw = null; // the theme's tab: { step, fresh } (fresh: a new one, gone through with Next)
-const TW_STEPS = ['Character', 'Colours', 'Placement', 'Moments'];
-// Each tab's every setting, folded under it: the theme's box (saved ones), each colour, sizes, each moment
-const TW_MORE = [['t-theme-box'], ['colors-sec'], ['layout-sec'], ['sit-sec']];
+// ======================= The theme's panel =======================
+// Everything of the theme on one panel, beside its preview: her at the state
+// shown (and her pose itself), its colours, where she goes; each with every
+// setting of its own folded under it. Without a character yet, only whom.
 
 /** The characters a theme can have: drawn by hand, or with her figure. */
 const themeable = () => state.characters.filter((c) => c.drawn || c.standing);
 
 async function showTw() {
   $('v-theme').classList.add('wiz');
-  $('tw').hidden = !tw;
-  if (!tw) return;
+  $('tw').hidden = !theme;
+  if (!theme) return;
   const c = current();
-  const step = tw.step;
-  $('tw-steps').innerHTML = TW_STEPS.map((name, i) => `<li class="${i + 1 === step ? 'now' : tw.fresh && i + 1 < step ? 'done' : ''}"${c ? ` data-tw-step="${i + 1}"` : ''}>${name}</li>`).join('');
-  $('tw-steps').classList.toggle('tabs-like', !tw.fresh);
-  // A new one, after the first step: who it is for, and how to choose another
-  $('tw-who').hidden = !(tw.fresh && c && step > 1);
-  if (tw.fresh && c && step > 1) $('tw-who').innerHTML = `A theme for <b>${esc(label(c))}</b> · <button class="link" data-tw-step="1">Another character</button>`;
-  // A new one: Back and Next through the tabs, saved at the end (or before); a saved one: only Save
-  $('tw-nav').hidden = !tw.fresh;
-  $('tw-back').hidden = step === 1;
-  $('tw-next').hidden = step === TW_STEPS.length;
-  $('tw-next').disabled = !c;
-  $('save').classList.toggle('main', !tw.fresh || step === TW_STEPS.length);
-  showMoment();
-  // Each tab's settings back in the panel (hidden) before the tab is drawn again: drawing it empties it
-  for (const [id] of TW_MORE) { const el = $(id); if (el && el.parentElement !== $('t-aside')) $('t-aside').append(el); }
-  await [twCharacter, twColours, twPlace, twMoments][step - 1](c);
-  if (tw?.step !== step) return;
-  // Under it, every setting of its own, folded (the theme's box only for a saved one)
-  const [more] = TW_MORE[step - 1];
-  if (more !== 't-theme-box' || shownId) $('tw-body').append($(more));
-  fitHeads($('tw-body'));
+  // Without a character yet: only whom it is for
+  $('tp-who').hidden = !!c;
+  for (const id of ['tp-her', 'tp-colours-sec', 'tp-place-sec', 'tp-theme']) $(id).hidden = !c;
+  $('theme-name').hidden = !c;
+  if (!c) return twCharacter(c);
+  // Every setting of each, folded under it
+  $('tp-colours-more').append($('colors-sec'));
+  $('tp-place-more').append($('layout-sec'));
+  $('tp-theme-more').append($('t-theme-box'));
+  showPick();
+  twPlace(c);
+  twSize();
+  await twColours(c);
+  fitHeads($('tw'));
 }
 
 // ---- 1. Who is in it
 
 function twCharacter(c) {
-  $('tw-title').textContent = 'Who is in it?';
-  $('tw-lead').textContent = 'The theme starts with her colours and her poses. Everything can be changed afterwards.';
   const all = themeable();
   const unfinished = state.characters.length - all.length;
-  $('tw-body').innerHTML = `<div class="chars tw-chars">${all.map((x) => `<button class="char" data-tw-char="${esc(x.id)}" aria-pressed="${x.id === c?.id}">
+  $('tp-who').innerHTML = `<h3>Who is in it?</h3><p class="note">The theme starts with her colours and her poses in their states: then you change what you like, on the preview.</p>
+    <div class="chars tw-chars">${all.map((x) => `<button class="char" data-tw-char="${esc(x.id)}" aria-pressed="${x.id === c?.id}">
       <div class="av">${figure(x, 'main', 'neutral', 'whole')}</div><div class="label"><div class="name">${esc(label(x))}</div></div></button>`).join('')}
-    <button class="char add" data-tw-new title="Make a character first: the theme is made afterwards, from her sheet"><span><b>+</b><br>New character</span></button></div>
+    <button class="char add" data-tw-new title="Make her first, step by step: then her theme opens"><span><b>+</b><br>New character</span></button></div>
     ${unfinished ? `<p class="note">${unfinished === 1 ? 'One unfinished character isn’t' : `${unfinished} unfinished characters aren’t`} here: finish ${unfinished === 1 ? 'it' : 'them'} first, from Characters.</p>` : ''}`;
 }
 
@@ -3214,15 +3236,13 @@ async function colourSets(c) {
 let twSets = [];
 
 async function twColours(c) {
-  $('tw-title').textContent = 'Its colours';
-  $('tw-lead').textContent = 'From her picture, or plain. Later, click any colour on the preview to change just that one.';
-  $('tw-body').innerHTML = '<p class="note">Looking at her colours…</p>';
+  if (!twSets.length) $('tp-colours').innerHTML = '<p class="note">Looking at her colours…</p>';
   const sets = await colourSets(c);
-  if (tw?.step !== 2 || current() !== c) return;
+  if (current() !== c) return;
   twSets = sets;
   const pal = theme.palette;
   const vars = ['ground', 'ground-2', 'ink', 'second', 'accent'].map((k) => `--n-${k}:${pal[k]}`).join(';');
-  $('tw-body').innerHTML = `<div class="tw-cards">${sets.map(([name, set], i) => `<button class="tw-card" data-tw-set="${i}" aria-pressed="${Object.entries(set).every(([k, v]) => pal[k] === v)}">
+  $('tp-colours').innerHTML = `<div class="tw-cards">${sets.map(([name, set], i) => `<button class="tw-card" data-tw-set="${i}" aria-pressed="${Object.entries(set).every(([k, v]) => pal[k] === v)}">
       ${miniTheme(c, { palette: { ...pal, ...set }, layout: theme.layout })}${esc(name)}</button>`).join('')}</div>
     <div class="tw-label">Drawing on the background</div>
     <div class="tw-decor"><div class="decor-tiles">${DECORS.map(([name, d]) => `<button class="decor-tile" data-tw-decor="${esc(d)}" aria-pressed="${d === pal.decor}" title="${name}"><i style="${esc(vars)};background:${esc(decorTile(d))}"></i>${name}</button>`).join('')}</div></div>`;
@@ -3233,16 +3253,15 @@ async function twColours(c) {
 const TW_STYLES = [['', 'Classic', 'Beside the window'], ['sticker', 'Sticker', 'Her head over the window'], ['header', 'Header', 'In a band across the top']];
 
 function twPlace(c) {
-  $('tw-title').textContent = 'Where she goes';
   if (!c?.standing) {
-    $('tw-lead').textContent = 'A character drawn by hand stays in the classic place, beside the window.';
-    $('tw-body').innerHTML = '';
+    $('tp-place-note').textContent = 'A character drawn by hand stays in the classic place, beside the window.';
+    $('tp-place').innerHTML = '';
     return;
   }
-  $('tw-lead').textContent = 'A style and a side. On the preview, drag her to move her, and turn the mouse wheel on her for her size.';
+  $('tp-place-note').textContent = 'A style and a side. On the preview, drag her to move her, and turn the mouse wheel on her for her size.';
   const l = theme.layout;
   const seg = (attr, list, now) => `<div class="seg">${list.map(([v, name]) => `<button ${attr}="${v}" aria-pressed="${v === now}">${name}</button>`).join('')}</div>`;
-  $('tw-body').innerHTML = `<div class="tw-cards">${TW_STYLES.map(([style, name, what]) => `<button class="tw-card" data-tw-style="${style}" aria-pressed="${style === (l.style ?? '')}">
+  $('tp-place').innerHTML = `<div class="tw-cards">${TW_STYLES.map(([style, name, what]) => `<button class="tw-card" data-tw-style="${style}" aria-pressed="${style === (l.style ?? '')}">
       ${miniTheme(c, { palette: theme.palette, layout: { ...l, style: style || undefined } })}<span>${name} <small>· ${what}</small></span></button>`).join('')}</div>
     <div class="tw-opts">
       <div class="row"><span class="note">Side</span>${seg('data-tw-side', [['left', 'Left'], ['right', 'Right']], l.side)}</div>
@@ -3250,35 +3269,7 @@ function twPlace(c) {
     </div>`;
 }
 
-// ---- 4. Her moments, and its name
-
 let twKb = 0; // the theme's size, as the preview last made it
-
-function twMoments(c) {
-  $('tw-title').textContent = 'Her moments';
-  $('tw-lead').textContent = c?.drawn
-    ? 'Press a moment to see her then; click her on the preview to give it another face.'
-    : 'Press a moment to see her then; click her on the preview to give it another pose or face.';
-  // Every moment, her in it: its pose and face at a glance
-  const named = new Map(STRIP);
-  const cards = state.situations.map((s) => {
-    const pose = c?.drawn ? 'main' : moments()[s.id]?.pose || 'main';
-    const face = faceAt(s.id) || 'neutral';
-    const name = named.get(s.id) ?? s.label;
-    return `<button data-sit-show="${s.id}" aria-pressed="${s.id === shownSit}" title="${esc(`${s.label} · ${c?.drawn ? '' : `${poseName(pose)} · `}${FACE_NAMES[face] ?? face}`)}">
-      ${c ? figure(c, pose, face) : ''}<b>${esc(name)}</b><small>${esc(c?.drawn ? FACE_NAMES[face] ?? '' : poseName(pose))}</small></button>`;
-  }).join('');
-  // Poses of hers in no moment that could go on theirs (drawn after it was made, or left out)
-  const used = posesUsed();
-  const idle = (c?.poses ?? []).filter((p) => p.standing && !used.has(p.id)).map((p) => p.id);
-  const could = idle.length && suggestMoments(c, structuredClone(moments()), idle);
-  $('tw-body').innerHTML = `${could ? `<p class="tw-idle">Poses of hers in no moment: <b>${idle.map(poseName).map(esc).join(', ')}</b>
-      <button class="none" data-tw-idle>Put them on their moments</button></p>` : ''}
-    <div class="tw-live"><button data-sit-show="" aria-pressed="${!shownSit}">Live: as in Sluka, it follows your pointer</button></div>
-    <div class="tw-grid">${cards}</div>
-    <div class="tw-size" id="tw-size"></div>`;
-  twSize();
-}
 
 /** Whether it fits in Sluka, and a way to make it fit if not. */
 function twSize() {
@@ -3290,7 +3281,7 @@ function twSize() {
   box.innerHTML = fits
     ? `${twKb.toFixed(0)} KB of ${limit}: it fits in Sluka. Each pose she uses adds to it.`
     : `${twKb.toFixed(0)} KB: Sluka loads up to ${limit}. Each pose she uses adds to it.
-      <button data-tw-fit title="The poses used in the fewest moments go first: those moments show her reference pose">Make it fit</button>`;
+      <button data-tw-fit title="The poses used in the fewest states go first: those states show her reference pose">Make it fit</button>`;
 }
 
 /** The theme's CSS as it is now, as the preview asks for it. */
@@ -3318,64 +3309,52 @@ async function makeFit() {
 // ---- Going through it
 
 $('tw').addEventListener('click', async (e) => {
-  if (e.target.closest('[data-tw-idle]')) {
-    const c = current();
-    const used = posesUsed();
-    suggestMoments(c, moments(), c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id));
-    showSituations(); showDirty(); refresh(); showMoment(); showTw();
-    return;
-  }
-  const t = e.target.closest('[data-tw-step], [data-tw-char], [data-tw-new], [data-tw-set], [data-tw-decor], [data-tw-style], [data-tw-side], [data-tw-frame], [data-sit-show], [data-tw-fit]');
+  const t = e.target.closest('[data-tw-char], [data-tw-new], [data-tw-set], [data-tw-decor], [data-tw-style], [data-tw-side], [data-tw-frame], [data-tw-fit]');
   if (!t) return;
   const d = t.dataset;
-  if (d.twStep) { tw.step = Number(d.twStep); return showTw(); }
+  const c = current();
   if (d.twChar != null) {
-    // Another character: a new theme with her, her colours and her moments, still at this step
-    if (d.twChar === theme.character) return;
-    setHash(`#/theme/new/${encodeURIComponent(d.twChar)}`);
-    return showTheme('new', d.twChar, null, 1);
+    // Her theme, with her colours and her poses in their states: saved at once. If another theme
+    // has her, this one gets a copy of her drawings, so changing one doesn't change the other
+    let who = d.twChar;
+    if (!character(who)?.drawn && state.themes.some((x) => x.character === who)) {
+      t.disabled = true;
+      try { who = (await post('/api/character-copy', { id: who })).id; await load(); } catch (err) { t.disabled = false; return; }
+    }
+    setHash(`#/theme/new/${encodeURIComponent(who)}`);
+    return showTheme('new', who);
   }
-  if (d.twNew != null) { location.hash = '#/new'; return; }
-  if (d.twSet) { Object.assign(theme.palette, twSets[Number(d.twSet)][1]); showColors(); refresh(); return showTw(); }
-  if (d.twDecor != null) { theme.palette.decor = d.twDecor; showColors(); refresh(); return showTw(); }
-  if (d.twStyle != null) { setStyle(d.twStyle); return showTw(); }
-  if (d.twSide) { setSide(d.twSide); return showTw(); }
-  if (d.twFrame) { setFrame(d.twFrame); return showTw(); }
-  if (d.sitShow != null) return showSit(d.sitShow);
+  // A new character first: once her figure is cut out, her theme opens
+  if (d.twNew != null) { wizForTheme = true; location.hash = '#/new'; return; }
+  if (d.twSet) { Object.assign(theme.palette, twSets[Number(d.twSet)][1]); showColors(); refresh(); return twColours(c); }
+  if (d.twDecor != null) { theme.palette.decor = d.twDecor; showColors(); refresh(); return twColours(c); }
+  if (d.twStyle != null) { setStyle(d.twStyle); twColours(c); return twPlace(c); }
+  if (d.twSide) { setSide(d.twSide); return twPlace(c); }
+  if (d.twFrame) { setFrame(d.twFrame); return twPlace(c); }
   if (d.twFit != null) {
     t.disabled = true;
     t.textContent = 'Making it fit…';
     await makeFit();
-    showTw();
+    twSize();
   }
 });
-$('tw-back').onclick = () => { tw.step--; showTw(); };
-$('tw-next').onclick = () => { if (tw.step < TW_STEPS.length) { tw.step++; showTw(); } };
 
-// ---- Saving
-
-$('save').onclick = async () => {
-  $('save').disabled = true;
-  try {
-    const out = await post('/api/theme', { ...theme, name: $('theme-name').value, id: themeId });
-    await load();
-    setHash(`#/theme/${out.id}`);
-    showTheme(out.id, undefined, undefined, tw?.step);
-    $('saved').innerHTML = `<div class="saved">${out.renamed ? 'Renamed and saved' : 'Saved'} (${out.kb.toFixed(0)} KB). In Sluka: Settings → Appearance → Load a CSS file…<br><code>${esc(out.file)}</code></div>`;
-  } catch (e) {
-    $('saved').innerHTML = `<p class="note warn">${esc(e.message)}</p>`;
-  } finally {
-    $('save').disabled = false;
-  }
-};
-// A copy of it as it is now, unsaved changes included: the one saved stays as it was
-$('t-duplicate').onclick = () => {
+// A copy of it as it is now, with drawings of its own: changing one doesn't change the other
+$('t-duplicate').onclick = async () => {
+  if (saveTimer) await saveNow();
   const name = $('theme-name').value.trim() || theme.name;
-  const copy = { ...structuredClone(theme), name: uniqueName(`${name} copy`), from: state.themes.find((x) => x.id === shownId)?.name ?? name };
+  const c = current();
+  let who = theme.character;
+  try {
+    if (c && !c.drawn) { who = (await post('/api/character-copy', { id: c.id })).id; await load(); }
+  } catch (err) { $('saved').innerHTML = `<p class="note warn">${esc(err.message)}</p>`; return; }
+  const copy = { ...structuredClone(theme), character: who, name: uniqueName(`${name} copy`), from: state.themes.find((x) => x.id === shownId)?.name ?? name };
   setHash('#/theme/new');
   showTheme('new', '', copy);
 };
 $('t-remove').onclick = async () => {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
   if (await removeIt('theme', shownId, state.themes.find((x) => x.id === shownId)?.name ?? theme.name)) { snapshot = JSON.stringify({ ...theme, name: $('theme-name').value }); location.hash = character(theme.character) ? `#/character/${theme.character}` : '#/'; }
 };
 

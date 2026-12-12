@@ -12,7 +12,7 @@
 // Everything stays here: the page talks to this script, and this script to
 // ComfyUI on this computer.
 import { spawn, execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -464,6 +464,26 @@ function saveCharacter({ id: given, name, description, look, pose, clothes, gend
   return id;
 }
 
+/**
+ * A copy of a character, for a theme duplicated: each theme has drawings of
+ * its own. Only the version in use of each pose goes (the others stay with
+ * her); returns the copy's id.
+ */
+function copyCharacter({ id }) {
+  if (!/^[a-z0-9-]+$/.test(id ?? '') || !existsSync(join(people, id))) throw new Error('bad id');
+  let n = 2;
+  while (existsSync(join(people, `${id}-${n}`)) || existsSync(join(people, `${id}-${n}.mjs`))) n++;
+  const to = `${id}-${n}`;
+  cpSync(join(people, id), join(people, to), {
+    recursive: true,
+    filter: (src) => {
+      const m = /^(.*)[\\/]versions[\\/]([^\\/]+)$/.exec(src);
+      return !m || inUse(m[1]) === m[2];
+    },
+  });
+  return to;
+}
+
 /** Saves another pose of a character's (made if new); returns its id. */
 function savePose({ character, id: given, name, pose, expression, clothes }) {
   if (!/^[a-z0-9-]+$/.test(character ?? '') || !existsSync(join(people, character))) throw new Error('Save the character first.');
@@ -618,6 +638,9 @@ async function api(req, res, path) {
       renamed = true;
     }
     return json(res, { id, file: out, kb: Buffer.byteLength(css) / 1024, renamed });
+  }
+  if (path === '/api/character-copy' && req.method === 'POST') {
+    return json(res, { id: copyCharacter(await body(req)) });
   }
   if (path === '/api/character' && req.method === 'POST') {
     return json(res, { id: saveCharacter(await body(req)) });

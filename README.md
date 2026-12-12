@@ -128,9 +128,10 @@ A character is a wardrobe of drawings: her poses, each with its faces,
 blink and mouth. A theme is a recipe that uses them: its character, its
 colours, her place in the window, and its **moments**, the face and pose
 she puts on at each moment of the popup (a word opened, its level, the
-pointer over a button…). The drawings are shared: fix one and every theme
-that uses it gets it. The decisions are not: what you change in a theme
-changes only that theme.
+pointer over a button…). Each theme has a character of its own: what you
+change while editing it, her drawings included, changes only that theme.
+"Duplicate" copies her drawings with it (only the version in use of each
+pose), and a new theme for a character another theme has gets a copy of her.
 
 A new theme starts with the character's `data/characters/<id>/moments.json`
 if she has one, or else with each of her poses where its face is (a pose
@@ -171,27 +172,33 @@ usual clothes. It asks
 Danbooru (only her tag goes there); offline, only her outfits in
 `danbooru.csv` are shown.
 
-A theme is edited in four tabs: its character, its colours (hers, dark or
-light, or plain), where she goes (style, side, framing), and her moments.
-Each tab also has every setting of its own, folded: each colour, sizes and
-distances, each moment of the popup. "+ New theme" (on Home, or on a
-character's Themes tab) goes through them with Next; its name and "Save
-theme" are always at the bottom. If the theme is over Sluka's size, "Make it
-fit" drops the poses used in the fewest moments. The Moments tab shows every
-moment with her in it, its pose and face at a glance (press one to see it on
-the preview), and, if she has poses in no moment (drawn after the theme was
-made, say), "Put them on their moments". On the preview, click her to
-choose her pose at the moment shown, click a word's level button (1–4, Known,
-Ignore) to show that moment, click anything else for its colours, drag her for
-her side and height, and turn the mouse wheel on her for her size.
+A theme is edited on one screen, and saves itself as you change it (its name
+too: renaming it renames its CSS file). The preview is in the middle, and
+under it each state of the popup with her pose and face there: press one to
+see it. On the preview, click her for her pose at the state shown, click a
+word's level button (1–4, Known, Ignore) to show that state, click anything
+else for its colours, drag her for her side and height, and turn the mouse
+wheel on her for her size.
 
-A theme opens as one more tab of her page, beside her Themes and Poses:
-going to those keeps it open as it is, unsaved changes and tab included,
-and "Back to the theme" returns to it. The moment chosen shows at the top of
-the side panel, always in sight, with her pose and face then: "Change her
-pose or face", or "New pose for this moment…", which makes one on her page
-(with its own words and clothes) and, back in the theme, puts it at that
-moment once a version of it is in use.
+The side panel has it all, each part with every setting of its own folded
+under it:
+
+- **Her at the state shown**: which pose and face, there or every time she
+  makes that face; "Edit the pose …" brings the pose itself into the panel
+  (its words, clothes, candidates and animation, as on her page), and the
+  preview shows each change; "+ New pose" makes one for that state, which
+  goes there once one of its candidates is kept. Poses of hers in no state
+  (drawn after the theme was made, say) can be put on theirs from here.
+- **Colours**: hers (dark, light, the other way round) or plain, and the
+  drawing on the background; under it, every colour one by one.
+- **Placement**: style and side; under it, sizes and distances.
+- Its size against Sluka's limit ("Make it fit" drops the poses used in the
+  fewest states), where its CSS file is, Duplicate and Remove.
+
+"+ New theme" asks whom it is for (or "+ New character", whose theme opens
+as soon as her figure is cut out, while her faces and poses are drawn) and
+opens the theme, saved at once, with her colours and her poses in their
+states.
 
 On her page, a pose shows its words, then "Draw it again" with its
 candidates in a row, then its animation. Its Clothes show her usual ones

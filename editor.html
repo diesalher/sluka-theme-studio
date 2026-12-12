@@ -315,6 +315,19 @@
   .tw-opts > .row > * { flex: none; }
   .tw-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-3); margin: 18px 0 8px; }
   .tw-decor .decor-tiles { margin-top: 0; }
+  .tw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin-top: 8px; }
+  .tw-grid button { display: grid; justify-items: center; gap: 1px; padding: 4px 3px 5px; background: var(--card); border: 1px solid transparent; border-radius: 8px; font: inherit; color: var(--ink); min-width: 0; }
+  .tw-grid button:hover { border-color: var(--line); }
+  .tw-grid button[aria-pressed=true] { border-color: var(--accent); }
+  .tw-grid .fig.whole { height: 92px; width: auto; background: none; border-radius: 0; }
+  .tw-grid .fig.drawn img { height: 92px; width: auto; position: static; }
+  .tw-grid .noart { height: 92px; }
+  .tw-grid b { font-size: 11.5px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+  .tw-grid small { font-size: 11px; color: var(--ink-3); }
+  .tw-grid button[aria-pressed=true] b { color: var(--accent); }
+  .tw-live button { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 12.5px; color: var(--ink-3); }
+  .tw-live button[aria-pressed=true] { color: var(--accent); }
+  .tw-idle { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 9px; font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .tw-sits { display: grid; gap: 2px; }
   .tw-sits button { display: grid; grid-template-columns: 1fr auto; gap: 10px; text-align: left; background: none; border: 0; border-radius: 8px; padding: 6px 9px; font: inherit; font-size: 13px; color: var(--ink); }
   .tw-sits button:hover { background: var(--card); }
@@ -1393,7 +1406,7 @@ $('w-main').onclick = async (e) => {
       const label = `Pose ${i + 1} of ${poses.length}, ${pose}`;
       await bg(`${label}: drawing it`, { id: `${id}/${pose}`, step: 'versions', count: 1, model });
       const v = poseOf(character(id), pose)?.versions.at(-1);
-      if (v) await bg(`${label}: cutting it out`, { id: `${id}/${pose}`, step: 'use', n: v.n });
+      if (v) { await bg(`${label}: cutting it out`, { id: `${id}/${pose}`, step: 'use', n: v.n }); grew(id, pose); }
     }
   } catch (err) {
     wiz.bgError = err.message;
@@ -1404,16 +1417,18 @@ $('w-main').onclick = async (e) => {
 
 /**
  * Something drawn for her in the background (her faces, a pose): shown where
- * she is. A new theme of hers, not saved yet, puts a pose just drawn on the
- * moments of its face that have none; a saved one is left as it is.
+ * she is. A pose just drawn goes on the moments of its face that have none in
+ * her theme being edited, open or parked, saved or not (then it has unsaved
+ * changes); her other themes offer it in their Moments tab.
  */
-function grew(id) {
+function grew(id, pose = '') {
   const c = character(id);
   if (!c) return;
   if (view === 'new' && wiz.id === id) showWizardStep();
   if (view === 'char' && sheet.id === id) { showSheetThemes(c); showSheetPose(); }
+  if (pose && parked?.char === id) suggestMoments(c, parked.theme.situations ??= {}, [pose]);
   if (view === 'theme' && theme?.character === id) {
-    if (tw?.fresh && suggestMoments(c, moments())) showSituations();
+    if (pose && suggestMoments(c, moments(), [pose])) showSituations();
     showTop();
     showMoment();
     showDirty();
@@ -3086,10 +3101,10 @@ const EXPLAINING = ['reading', 'ai'];
 
 /**
  * Gives each moment still without a pose the pose of hers named for it (see
- * POSE_WORDS), in `all`; returns how many it filled.
+ * POSE_WORDS), in `all`, of `only` those poses if given; returns how many it filled.
  */
-function suggestMoments(c, all) {
-  const made = (c?.poses ?? []).filter((p) => p.standing).map((p) => p.id);
+function suggestMoments(c, all, only = null) {
+  const made = (c?.poses ?? []).filter((p) => p.standing && (!only || only.includes(p.id))).map((p) => p.id);
   const poseFor = (kind) => made.find((p) => POSE_WORDS[kind]?.includes(p));
   let n = 0;
   for (const s of state.situations) {
@@ -3244,12 +3259,23 @@ function twMoments(c) {
   $('tw-lead').textContent = c?.drawn
     ? 'Press a moment to see her then; click her on the preview to give it another face.'
     : 'Press a moment to see her then; click her on the preview to give it another pose or face.';
-  const rows = [['', 'Live']].concat(STRIP).map(([id, name]) => {
-    const what = id ? [faceAt(id) ? FACE_NAMES[faceAt(id)] : '', c?.drawn ? '' : poseName(moments()[id]?.pose || 'main')].filter(Boolean).join(' · ') : 'follows your pointer';
-    return `<button data-sit-show="${id}" aria-pressed="${id === shownSit}">${esc(name)}<span>${esc(what)}</span></button>`;
+  // Every moment, her in it: its pose and face at a glance
+  const named = new Map(STRIP);
+  const cards = state.situations.map((s) => {
+    const pose = c?.drawn ? 'main' : moments()[s.id]?.pose || 'main';
+    const face = faceAt(s.id) || 'neutral';
+    const name = named.get(s.id) ?? s.label;
+    return `<button data-sit-show="${s.id}" aria-pressed="${s.id === shownSit}" title="${esc(`${s.label} · ${c?.drawn ? '' : `${poseName(pose)} · `}${FACE_NAMES[face] ?? face}`)}">
+      ${c ? figure(c, pose, face) : ''}<b>${esc(name)}</b><small>${esc(c?.drawn ? FACE_NAMES[face] ?? '' : poseName(pose))}</small></button>`;
   }).join('');
-  $('tw-body').innerHTML = `<div class="tw-sits">${rows}</div>
-    <p class="note">The rest are under “More…” above the preview, and below.</p>
+  // Poses of hers in no moment that could go on theirs (drawn after it was made, or left out)
+  const used = posesUsed();
+  const idle = (c?.poses ?? []).filter((p) => p.standing && !used.has(p.id)).map((p) => p.id);
+  const could = idle.length && suggestMoments(c, structuredClone(moments()), idle);
+  $('tw-body').innerHTML = `${could ? `<p class="tw-idle">Poses of hers in no moment: <b>${idle.map(poseName).map(esc).join(', ')}</b>
+      <button class="none" data-tw-idle>Put them on their moments</button></p>` : ''}
+    <div class="tw-live"><button data-sit-show="" aria-pressed="${!shownSit}">Live: as in Sluka, it follows your pointer</button></div>
+    <div class="tw-grid">${cards}</div>
     <div class="tw-size" id="tw-size"></div>`;
   twSize();
 }
@@ -3292,6 +3318,13 @@ async function makeFit() {
 // ---- Going through it
 
 $('tw').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-tw-idle]')) {
+    const c = current();
+    const used = posesUsed();
+    suggestMoments(c, moments(), c.poses.filter((p) => p.standing && !used.has(p.id)).map((p) => p.id));
+    showSituations(); showDirty(); refresh(); showMoment(); showTw();
+    return;
+  }
   const t = e.target.closest('[data-tw-step], [data-tw-char], [data-tw-new], [data-tw-set], [data-tw-decor], [data-tw-style], [data-tw-side], [data-tw-frame], [data-sit-show], [data-tw-fit]');
   if (!t) return;
   const d = t.dataset;

@@ -143,8 +143,9 @@ thinking, worried, explaining), each saying in how many moments a theme puts
 it on: leave out the ones you don't want and the character is ready sooner,
 and her themes lighter. Once her figure is cut out (a few seconds) she is
 ready: her faces and the poses chosen are drawn in the background, shown at
-the top beside ComfyUI's state, and a theme of hers made meanwhile, not saved
-yet, takes each pose on the moments of its face as it is done.
+the top beside ComfyUI's state, and her theme being edited meanwhile (open
+or parked, saved or not) takes each pose on the moments of its face that
+have none as it is done.
 
 In the editor, Home shows the characters; each one's page has two tabs, her
 themes and her poses (each with its words, animation and versions).
@@ -176,7 +177,10 @@ Each tab also has every setting of its own, folded: each colour, sizes and
 distances, each moment of the popup. "+ New theme" (on Home, or on a
 character's Themes tab) goes through them with Next; its name and "Save
 theme" are always at the bottom. If the theme is over Sluka's size, "Make it
-fit" drops the poses used in the fewest moments. On the preview, click her to
+fit" drops the poses used in the fewest moments. The Moments tab shows every
+moment with her in it, its pose and face at a glance (press one to see it on
+the preview), and, if she has poses in no moment (drawn after the theme was
+made, say), "Put them on their moments". On the preview, click her to
 choose her pose at the moment shown, click a word's level button (1–4, Known,
 Ignore) to show that moment, click anything else for its colours, drag her for
 her side and height, and turn the mouse wheel on her for her size.

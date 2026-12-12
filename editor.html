@@ -651,8 +651,8 @@
     <div class="tiles" id="h-themes"></div>
   </div>
   <div id="h-free" hidden>
-    <div class="shelf-head"><h2>Characters in no theme</h2>
-      <p class="note">Unfinished, or left without a theme: open one to go on, or to make its theme.</p></div>
+    <div class="shelf-head"><h2>Unfinished themes</h2>
+      <p class="note">Left while drawing its character: open one to go on where you left it.</p></div>
     <div class="chars" id="h-chars"></div>
   </div>
   <div id="h-lost" hidden>
@@ -1135,16 +1135,20 @@ async function showHome() {
   const mine = state.themes.filter((t) => character(t.character));
   $('h-themes').innerHTML = mine.map(themeTile).join('') || '<p class="note">No themes yet: make one with “+ New theme”.</p>';
   fitHeads($('h-themes'));
-  // Characters in no theme: unfinished (back to making her), or left without one (her theme made now)
+  // Themes being made: a character in no theme is one whose theme was left while drawing her (back
+  // to where it was), or, from before, one left without a theme (her theme made now)
   const free = state.characters.filter((c) => !state.themes.some((t) => t.character === c.id));
   $('h-free').hidden = !free.length;
   $('h-chars').innerHTML = free.map((c) => {
     const p = progress(c);
     const go = p.done ? `#/theme/new/${c.id}` : `#/new/${c.id}`;
-    const x = `<button class="char-x" data-remove="character" data-id="${esc(c.id)}" data-name="${esc(label(c))}" title="Remove ${esc(label(c))}: to the trash, below">✕</button>`;
-    return `<div class="char" tabindex="0" role="link" data-go="${go}" title="${p.done ? `Make a theme for ${esc(c.name)}` : 'Go on making it'}">
-      ${x}<div class="av">${figure(c, 'main', 'neutral', 'whole')}</div>
-      <div class="label"><div class="name">${esc(label(c))}</div><div class="count">${p.done ? '<span class="none">Make its theme</span>' : '<span class="todo">Unfinished</span>'}</div></div></div>`;
+    const last = c.versions?.at(-1);
+    const pic = p.done || !last ? figure(c, 'main', 'neutral', 'whole') : `<div class="fig whole"><img src="${picUrl(c, 'main', `versions/${last.n}/drawing.png`)}" alt=""></div>`;
+    const where = p.done ? 'Its theme, to make' : c.versions.length ? 'Choose her reference' : 'Not drawn yet';
+    const x = `<button class="char-x" data-remove="character" data-id="${esc(c.id)}" data-name="the unfinished theme “${esc(label(c))}”" title="Throw it away: to the trash, below">✕</button>`;
+    return `<div class="char" tabindex="0" role="link" data-go="${go}" title="Go on with it">
+      ${x}<div class="av">${pic}</div>
+      <div class="label"><div class="name">${esc(label(c))}</div><div class="count"><span class="todo">${where}</span></div></div></div>`;
   }).join('');
   // Themes whose character is gone (in the trash, say)
   const lost = state.themes.filter((t) => !character(t.character));
@@ -1211,7 +1215,7 @@ function showBin() {
       : `<div class="thumb">${esc(t.name.charAt(0))}</div>`;
     const themes = wentWith(t, all);
     return `<div class="trash-row">${thumb}
-      <div class="what"><b>${esc(themes.length ? themes.map((x) => x.name).join(', ') : t.name)}</b><span>${themes.length ? `${themes.length === 1 ? 'Theme' : 'Themes'} with ${esc(t.name)}` : { theme: 'Theme', pose: 'Pose', character: 'Character' }[t.kind]} · removed ${esc(whenText(t.when))} · ${bytes(t.bytes)}</span></div>
+      <div class="what"><b>${esc(themes.length ? themes.map((x) => x.name).join(', ') : t.name)}</b><span>${themes.length ? `${themes.length === 1 ? 'Theme' : 'Themes'} with ${esc(t.name)}` : { theme: 'Theme', pose: 'Pose', character: 'Unfinished theme' }[t.kind]} · removed ${esc(whenText(t.when))} · ${bytes(t.bytes)}</span></div>
       <div class="acts"><button data-bin="restore" data-i="${all.indexOf(t)}">Restore</button><button class="danger" data-bin="delete" data-i="${all.indexOf(t)}">Delete for good</button></div>
     </div>`;
   }).join('');
@@ -1463,11 +1467,14 @@ async function drawCandidates(seed) {
   const name = $('w-name').value.trim() || (wiz.known ? nameOf(wiz.known.tag) : '');
   if (!name) return void ($('w-note').textContent = 'Give it a name.');
   // One with that name already: a new one would be "giyuu-2", a second Giyuu. Asked once per name
-  const same = fresh && state.characters.find((x) => x.name.toLowerCase() === name.toLowerCase() || x.id === slugOf(name));
+  // A theme for her left unfinished: go on with it, or start another. One finished has its theme,
+  // and this one is another, with a character of its own (marin-2)
+  const same = fresh && state.characters.find((x) => !x.drawn && !x.standing && !state.themes.some((t) => t.character === x.id)
+    && (x.name.toLowerCase() === name.toLowerCase() || x.id === slugOf(name)));
   if (same && wiz.sameOk !== name.toLowerCase()) {
-    $('w-note').innerHTML = `<span class="warn">There is already a character called “${esc(same.name)}”.</span>
-      <button class="link" id="w-same-open">Open it</button> or <button class="link" id="w-same-new">make another one</button>`;
-    $('w-same-open').onclick = () => { location.hash = same.drawn || same.standing ? `#/character/${same.id}` : `#/new/${same.id}`; };
+    $('w-note').innerHTML = `<span class="warn">You left a theme for “${esc(same.name)}” unfinished.</span>
+      <button class="link" id="w-same-open">Go on with it</button> or <button class="link" id="w-same-new">start a new one</button>`;
+    $('w-same-open').onclick = () => { location.hash = `#/new/${same.id}`; };
     $('w-same-new').onclick = () => { wiz.sameOk = name.toLowerCase(); drawCandidates(seed); };
     return;
   }

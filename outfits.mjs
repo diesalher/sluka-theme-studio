@@ -94,6 +94,29 @@ async function lookFor(tag) {
 // a request that doesn't say what it comes from, and nothing else is sent.
 
 const CDN = 'https://cdn.donmai.us/';
+
+// What she wears in a picture, from its tags: those with a word for clothes or
+// what goes with them (black_bikini, open_jacket, brown_hat, black_choker…),
+// and the cosplay ones. Not her hair, nor what is being done with the clothes
+// (skirt_lift, jacket_partially_removed): only what she has on.
+const WEAR = new Set(('bikini swimsuit shirt t-shirt blouse jacket coat hoodie sweater cardigan vest skirt miniskirt shorts pants jeans trousers '
+  + 'dress gown leotard bodysuit uniform serafuku kimono yukata hakama apron maid overalls jumpsuit tracksuit leggings thighhighs pantyhose '
+  + 'kneehighs socks stockings garter boots shoes sneakers sandals heels loafers slippers hat cap beret headwear hood helmet crown tiara '
+  + 'headband hairband headdress veil choker necklace collar scarf necktie tie bowtie ribbon bow gloves mittens sleeves sleeveless belt '
+  + 'suspenders cape cloak armor earrings bracelet wristband glasses sunglasses eyewear goggles mask top halterneck strap off-shoulder '
+  + 'frills lace costume outfit clothes jersey camisole corset petticoat denim plaid print pajamas robe habit nun bunny playboy sailor '
+  + 'cheerleader nurse witch wedding qipao china jewelry pendant brooch sash obi tabi zouri geta legwear thigh_strap neckerchief bra').split(' '));
+const NOT_WORN = /(^|_)(hair|lift|pull|pulled|removed|aside|undressing|adjusting|holding|tugging|grab|no|naked|nude|wet|see-through|panties|underwear|lifted|biting|tying|unworn)($|_)|^(cosplay_photo|alternate_costume|official_alternate_costume|costume_switch|adapted_costume)$/;
+// A tag that only says what a more exact one says too: bikini beside
+// black_bikini, swimsuit beside a bikini, jewelry beside earrings
+const UNDER = { swimsuit: /bikini|swimsuit|leotard/, jewelry: /earrings|necklace|bracelet|pendant|brooch|ring|choker/, clothes: /./ };
+/** The tags of what she wears in a picture, as Danbooru writes them. */
+function wornIn(tags) {
+  const worn = tags.split(' ').filter((t) => t && !NOT_WORN.test(t) && (/_\(cosplay\)$/.test(t) || t === 'cosplay' || t.split(/_|-(?=shoulder)/).some((w) => WEAR.has(w)) || WEAR.has(t)));
+  const said = (t, o) => o.endsWith(`_${t}`) || o.startsWith(`${t}_`) || UNDER[t]?.test(o)
+    || (t.endsWith('_clothes') && o.startsWith(t.replace(/clothes$/, ''))); // plaid_clothes beside plaid_skirt
+  return worn.filter((t) => !worn.some((o) => o !== t && said(t, o)));
+}
 /** Up to two tags as Danbooru takes them (more need an account). */
 const tagsKey = (tags) => tags.trim().split(/\s+/).slice(0, 2).map(under).filter(Boolean).join(' ');
 
@@ -104,12 +127,18 @@ export function outfitPosts(tags, rating = 'g') {
   const key = `${tagsKey(tags)} rating:${ratingOf(rating)}`;
   if (!tagsKey(tags)) return Promise.resolve([]);
   if (!lists.has(key)) {
-    lists.set(key, askJson(`/posts.json?tags=${encodeURIComponent(key)}&limit=60&only=id,parent_id,rating,score,tag_string,media_asset`)
+    lists.set(key, askJson(`/posts.json?tags=${encodeURIComponent(key)}&limit=60&only=id,parent_id,rating,score,tag_string_general,media_asset`)
       // One of each picture: another version of one (its child, or a sibling) goes
       .then((posts) => posts.filter((p, i) => !posts.slice(0, i).some((q) => q.id === p.parent_id || p.id === q.parent_id || (p.parent_id && q.parent_id === p.parent_id))))
       .then((posts) => posts.map((p, i) => {
         const size = Object.fromEntries((p.media_asset?.variants ?? []).map((v) => [v.type, v.url]));
-        return { id: p.id, general: p.rating === 'g', solo: / solo /.test(` ${p.tag_string ?? ''} `), score: p.score ?? 0, newest: i, small: size['360x360'] ?? size['180x180'], big: size['720x720'] ?? size.sample ?? size['360x360'] };
+        const tags = p.tag_string_general ?? '';
+        return {
+          id: p.id, general: p.rating === 'g', solo: / solo /.test(` ${tags} `), score: p.score ?? 0, newest: i,
+          small: size['360x360'] ?? size['180x180'], big: size['720x720'] ?? size.sample ?? size['360x360'],
+          // What she wears in it, to wear the same: [{ label, clothes }]
+          wears: wornIn(tags).map((t) => ({ label: t.replace(/_/g, ' '), clothes: prompt(t) })),
+        };
       }).filter((p) => p.small?.startsWith(CDN) && p.big?.startsWith(CDN))
         // The general ones first, the most liked first; then the sensitive ones, the newest first
         // (the most liked of those are the most daring, not the ones that show the clothes best). Her alone first in each

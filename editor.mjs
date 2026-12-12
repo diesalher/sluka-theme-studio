@@ -570,7 +570,7 @@ async function api(req, res, path) {
     const q = new URL(req.url, 'http://localhost').searchParams;
     const img = (u) => `/api/outfit-img?u=${encodeURIComponent(u)}`;
     try {
-      return json(res, (await outfitPosts(q.get('tags') ?? '', q.get('r') ?? 'g')).slice(0, 24).map((p) => ({ id: p.id, solo: p.solo, small: img(p.small), big: img(p.big) })));
+      return json(res, (await outfitPosts(q.get('tags') ?? '', q.get('r') ?? 'g')).slice(0, 24).map((p) => ({ id: p.id, solo: p.solo, small: img(p.small), big: img(p.big), wears: p.wears })));
     } catch (e) { return json(res, { error: `Danbooru couldn’t be asked (${e.message}).` }); }
   }
   if (path === '/api/css' && req.method === 'POST') {

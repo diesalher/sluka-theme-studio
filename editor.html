@@ -407,6 +407,8 @@
   .zoom .said b { font-weight: 600; }
   .zoom .said p { margin: 0; color: var(--ink-2); }
   .clothes-row { display: flex; gap: 6px; }
+  .redraw { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 9px 11px; margin: 8px 0; border: 1px solid var(--accent); border-radius: 9px; font-size: 12.5px; }
+  .redraw span { flex: 1; min-width: 160px; }
   .clothes-row input { flex: 1; min-width: 0; }
   /* Her outfits from Danbooru: a picture of each, and the clothes she is often drawn in */
   .outfits { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
@@ -430,10 +432,19 @@
   .ov-top button { margin-left: auto; }
   /* Each row as tall as its pictures: squeezed into the window, they would be cut */
   .ov-pics { overflow-y: auto; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: max-content; gap: 12px; align-content: start; }
-  .ov-pics a { display: block; border-radius: 10px; background: var(--card-2); }
+  .ov-pics > button { display: block; padding: 0; border: 1px solid transparent; border-radius: 10px; background: var(--card-2); cursor: zoom-in; }
+  .ov-pics > button:hover { border-color: var(--ink-3); }
   .ov-pics img { width: 100%; height: 320px; object-fit: contain; display: block; border-radius: 10px; }
+  /* One picture, and what she wears in it */
+  .ov-pics.one { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr); gap: 18px; align-items: start; }
+  .ov-pics.one .big { width: 100%; height: auto; max-height: calc(100vh - 230px); object-fit: contain; background: var(--card-2); border-radius: 10px; }
+  .ov-worn { display: grid; gap: 10px; align-content: start; }
+  .ov-worn h4 { margin: 0; font-size: 14px; }
+  .ov-worn .outfit-chips button[aria-pressed=false] { text-decoration: line-through; opacity: .55; }
+  .ov-worn .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .ov-bottom { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
-  .ov-bottom .note { margin-right: auto; }
+  .ov-bottom .note { margin-right: auto; max-height: 3.2em; overflow: auto; }
+  .ov-bottom button { white-space: nowrap; flex: none; }
   .outfit-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   .outfits.wide { border: 0; background: none; padding: 0; }
   .outfits.wide .outfit-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
@@ -663,6 +674,8 @@
                   <div id="s-outfit-list"></div>
                 </div>
                 <div class="back" id="s-back"></div>
+                <!-- Its clothes changed: the pose in use still wears the others until drawn again -->
+                <div class="redraw" id="s-redraw" hidden><span id="s-redraw-text"></span><button class="main" id="s-redraw-go" data-gen>Draw it in these clothes</button></div>
                 <p class="note">Used the next time you draw versions: the existing ones don’t change.</p>
               </div>
               <div class="part">
@@ -1630,7 +1643,24 @@ function showBack() {
   }
   box.innerHTML = rows.map(([name, why, v]) => `<div class="row"><span title="${esc(`${v.words.pose || 'standing'} · ${v.words.expression}`)}">${name}: ${wordsText(v.words)}</span>
     <button class="none" data-words-of="${v.n}" title="Puts back in the fields the words ${why} was drawn with">Go back to them</button></div>`).join('');
+  // A pose in other clothes than the version in use: offer to draw it in them
+  const inUse = p.versions.find((v) => v.n === p.inUse);
+  const was = (inUse?.words?.clothes ?? '').trim();
+  const wears = now.clothes.trim();
+  const redraw = sheet.pose !== 'main' && !!inUse && was !== wears;
+  $('s-redraw').hidden = !redraw;
+  if (redraw) {
+    $('s-redraw-text').textContent = wears
+      ? `The picture in use is drawn in ${was ? `“${was}”` : 'her usual clothes'}. Draw 4 versions in these, and “Use” the one you like.`
+      : `The picture in use is drawn in “${was}”. Draw 4 versions in her usual clothes, and “Use” the one you like.`;
+    $('s-redraw-go').textContent = wears ? 'Draw it in these clothes' : 'Draw it in her usual clothes';
+  }
 }
+$('s-redraw-go').onclick = () => {
+  $('s-vers').open = true;
+  $('s-draw').click();
+  $('s-vers').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 /** Puts a version's words back in her fields, and saves them. */
 async function backTo(n) {
@@ -1743,37 +1773,102 @@ function outfitFinder({ list, field, tag, none, pick }) {
 
 // ---- An outfit, bigger: more of its pictures (her alone first), and "Wear this"
 
-let ovShown = null; // the outfit shown, and what wearing it does
+// The outfit shown, what wearing it does, its pictures, the one open (or none)
+// and what she wears in it that is left out
+let ovShown = null;
 // Pictures rated general only ('g'), or sensitive too ('gs'): see the finder's tick
 let outfitRating = localStorage.getItem('outfit-rating') === 'gs' ? 'gs' : 'g';
 function showOutfitView(x, wear) {
-  ovShown = { x, wear };
+  ovShown = { x, wear, pics: null, at: null, off: new Set() };
   $('ov-title').textContent = x.label;
-  $('ov-note').textContent = `${x.posts.toLocaleString('en-GB')} pictures on Danbooru · these are rated general${outfitRating === 'gs' ? ' or sensitive' : ''}, her alone first`;
-  $('ov-clothes').textContent = x.clothes;
-  $('ov-pics').innerHTML = '<p class="note">Bringing its pictures…</p>';
   $('ov').hidden = false;
+  showOv();
   $('ov-wear').focus();
   fetch(`/api/outfit-pics?tags=${encodeURIComponent(x.pic)}&r=${outfitRating}`).then((r) => r.json()).then((pics) => {
     if (ovShown?.x !== x) return;
-    $('ov-pics').innerHTML = pics.error ? `<p class="note warn">${esc(pics.error)}</p>`
-      : pics.length ? pics.map((p) => `<a href="${p.big}" target="_blank" rel="noopener" title="Open it on its own"><img src="${p.big}" alt="" loading="lazy"></a>`).join('')
-      : `<p class="note">Danbooru has none of its pictures rated general${outfitRating === 'gs' ? ' or sensitive' : ': most swimsuits and the like are rated sensitive (the tick in the list)'}.</p>`;
-  }).catch((e) => { if (ovShown?.x === x) $('ov-pics').innerHTML = `<p class="note warn">${esc(e.message)}</p>`; });
+    ovShown.pics = pics;
+    showOv();
+  }).catch((e) => { if (ovShown?.x === x) { ovShown.pics = { error: e.message }; showOv(); } });
+}
+/** What the overlay's Wear button puts in Clothes: the outfit, or what she wears in the picture open. */
+function ovClothes() {
+  const { x, pics, at, off } = ovShown;
+  if (at == null) return x.clothes;
+  return pics[at].wears.filter((w) => !off.has(w.clothes)).map((w) => w.clothes).join(', ');
+}
+function showOv() {
+  const { x, pics, at, off } = ovShown;
+  const box = $('ov-pics');
+  const rated = `rated general${outfitRating === 'gs' ? ' or sensitive' : ''}`;
+  box.classList.toggle('one', at != null);
+  if (at == null) {
+    $('ov-note').textContent = `${x.posts.toLocaleString('en-GB')} pictures on Danbooru · these are ${rated}, her alone first · press one to wear what she wears in it`;
+    box.innerHTML = !pics ? '<p class="note">Bringing its pictures…</p>'
+      : pics.error ? `<p class="note warn">${esc(pics.error)}</p>`
+      : pics.length ? pics.map((p, i) => `<button data-pic="${i}" title="See what she wears in it"><img src="${p.big}" alt="" loading="lazy"></button>`).join('')
+      : `<p class="note">Danbooru has none of its pictures ${rated}${outfitRating === 'gs' ? '' : ': most swimsuits and the like are rated sensitive (the tick in the list)'}.</p>`;
+    $('ov-wear').textContent = 'Wear this';
+  } else {
+    const p = pics[at];
+    $('ov-note').textContent = `picture ${at + 1} of ${pics.length}`;
+    box.innerHTML = `<img class="big" src="${p.big}" alt="">
+      <div class="ov-worn">
+        <h4>What she wears in it</h4>
+        ${p.wears.length ? `<p class="note">As Danbooru describes it. Press one to leave it out (or put it back): the model draws each thing it says.</p>
+          <div class="outfit-chips">${p.wears.map((w) => `<button data-worn-tag="${esc(w.clothes)}" aria-pressed="${!off.has(w.clothes)}">${esc(w.label)}</button>`).join('')}</div>`
+          : '<p class="note">Danbooru says nothing about her clothes in this one.</p>'}
+        <div class="row"><button class="none" data-ov-back>← All its pictures</button>
+          <button class="none" data-ov-step="-1"${at ? '' : ' disabled'}>‹ Previous</button><button class="none" data-ov-step="1"${at < pics.length - 1 ? '' : ' disabled'}>Next ›</button>
+          <a class="note" href="https://danbooru.donmai.us/posts/${p.id}" target="_blank" rel="noopener">On Danbooru ↗</a></div>
+      </div>`;
+    $('ov-wear').textContent = 'Wear these';
+  }
+  const clothes = ovClothes();
+  $('ov-clothes').textContent = clothes || '(nothing chosen)';
+  $('ov-wear').disabled = !clothes;
 }
 const closeOutfitView = () => { $('ov').hidden = true; ovShown = null; };
 $('ov-close').onclick = closeOutfitView;
 $('ov-cancel').onclick = closeOutfitView;
-$('ov-wear').onclick = () => { ovShown?.wear(ovShown.x.clothes); closeOutfitView(); };
+$('ov-wear').onclick = () => { ovShown?.wear(ovClothes()); closeOutfitView(); };
 $('ov').addEventListener('click', (e) => { if (e.target === $('ov')) closeOutfitView(); });
-$('ov-pics').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.closest('a')?.remove(); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ov').hidden) closeOutfitView(); });
+$('ov-pics').addEventListener('click', (e) => {
+  const o = ovShown;
+  if (!o) return;
+  const pic = e.target.closest('[data-pic]');
+  const tag = e.target.closest('[data-worn-tag]');
+  const step = e.target.closest('[data-ov-step]');
+  if (pic) { o.at = Number(pic.dataset.pic); o.off = new Set(); }
+  else if (tag) { const t = tag.dataset.wornTag; o.off.has(t) ? o.off.delete(t) : o.off.add(t); }
+  else if (step) { o.at += Number(step.dataset.ovStep); o.off = new Set(); }
+  else if (e.target.closest('[data-ov-back]')) o.at = null;
+  else return;
+  showOv();
+  if (pic || step) $('ov-pics').scrollTop = 0;
+});
+// A picture Danbooru won't give leaves the list
+$('ov-pics').addEventListener('error', (e) => { if (e.target.tagName === 'IMG' && !e.target.classList.contains('big')) e.target.closest('button')?.remove(); }, true);
+document.addEventListener('keydown', (e) => {
+  if ($('ov').hidden || !ovShown) return;
+  if (e.key === 'Escape') { if (ovShown.at != null) { ovShown.at = null; showOv(); } else closeOutfitView(); }
+  const n = ovShown.pics?.length ?? 0;
+  if (ovShown.at != null && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    const to = ovShown.at + (e.key === 'ArrowRight' ? 1 : -1);
+    if (to >= 0 && to < n) { ovShown.at = to; ovShown.off = new Set(); showOv(); }
+  }
+});
 
 // On her sheet: the pose's clothes, or her usual ones on her reference
 const sheetOutfits = outfitFinder({
   list: $('s-outfit-list'), field: $('s-clothes'), tag: $('s-outfit-tag'),
   none: () => (sheet.pose === 'main' ? 'As her looks say' : 'Her usual clothes'),
-  pick: () => { showClothes(character(sheet.id)); showBack(); saveSheetSoon(); },
+  pick: () => {
+    showClothes(character(sheet.id)); showBack(); saveSheetSoon();
+    // Chosen: the list folds away, and what to do next is in sight
+    $('s-outfits').hidden = true;
+    $('s-find').setAttribute('aria-expanded', 'false');
+    if (!$('s-redraw').hidden) $('s-redraw').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  },
 });
 $('s-find').onclick = () => {
   const open = $('s-outfits').hidden;

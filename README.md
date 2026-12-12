@@ -147,7 +147,12 @@ her own outfits, her cosplays and the clothes she is often drawn in, each
 with how many pictures it has (the more, the better the model knows it) and
 one of them, rated general, her alone if possible and none twice. Press an
 outfit to see up to 24 of its pictures, and "Wear this" writes it in Clothes
-(the clothes she is often drawn in can also be worn at once). Danbooru rates
+(the clothes she is often drawn in can also be worn at once). Press one of
+the pictures to wear what she wears in that one: Danbooru's tags for its
+clothes (black bikini, open jacket, brown hat…), each of which can be left
+out, so the model draws that outfit and not just any bikini. On her sheet, a
+pose whose clothes are not those of the picture in use offers to draw it in
+them. Danbooru rates
 most swimsuits "sensitive", a step above general: a tick in the list shows
 those too, after the general ones. A new
 character found by name shows the same beside its first step, for her

@@ -11,6 +11,8 @@
   /* Room above the window for her head, and how far she leans out of it */
   --n-rise: 110px;
   --n-out: 26px;
+  /* Room each side of her box, so wide arms or sleeves aren't cut at its edge */
+  --n-spread: 140px;
   overflow: visible !important;
   border-radius: 26px 14px 26px 14px !important;
   background:
@@ -24,12 +26,16 @@
     7px 7px 0 color-mix(in srgb, var(--n-accent) 35%, rgb(0 0 0 / 60%)) !important;
 }
 
-/* Her box starts above the window and leans out of its side */
+/* Her box starts above the window and leans out of its side, wide enough for
+   all of her, and moved sideways by --n-shift (dragging her). She is under
+   the popup's content: the bubble covers what of her reaches it, and the
+   definition's box lets her show through a little. */
 .panel:not([data-small])::before,
 .panel:not([data-small])::after {
+  z-index: -1;
   top: calc(-1 * var(--n-rise));
-  left: calc(-1 * var(--n-out));
-  width: calc(var(--n-col) + var(--n-out) + 10px);
+  left: calc(-1 * var(--n-out) - var(--n-spread) + var(--n-shift, 0px));
+  width: calc(var(--n-col) + var(--n-out) + 10px + 2 * var(--n-spread));
   background-position: center calc(var(--n-body-y) + var(--n-rise));
   transform-origin: 50% calc(var(--n-body-y) + var(--n-rise) + var(--n-body-w) * 2.4);
 }

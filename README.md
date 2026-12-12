@@ -196,7 +196,8 @@ one to see it. Above the preview, the state shown: her pose there (in that
 state only, or in every state of the same face), her face, and "Edit …",
 which opens that pose. The preview shows only the popup, in the middle. On the preview, click her for that bar, click a word's level button
 (1–4, Known, Ignore) to show that state, click anything else for its
-colours, drag her for her side and height, and turn the mouse wheel on her
+colours, drag her for her side and height (in the sticker style, also
+sideways), and turn the mouse wheel on her
 for her size.
 
 On the left, its name and its parts, one line each. Colours, Placement and Theme file unfold under their line, so the
@@ -204,7 +205,10 @@ preview keeps its size:
 
 - **Colours**: hers (dark, light, the other way round) or plain, and the
   drawing on the background; under it, every colour one by one.
-- **Placement**: style and side; under it, sizes and distances.
+- **Placement**: style and side; under it, sizes and distances. In the
+  sticker style she is never cut at her room's edge: what of her reaches the
+  popup's content goes under it (the bubble covers her, the definition's box
+  lets her show through).
 - **Theme file**: its size against Sluka's limit ("Make it fit" drops the
   poses used in the fewest states), where its CSS file is, Duplicate, Remove.
 - **Her poses**, each with how many states show it: one opens big in place

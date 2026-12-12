@@ -2778,6 +2778,8 @@ $('layout').oninput = (e) => {
 };
 /** Her side, her style or her framing changed: here and in the wizard's step. */
 function setSide(side) {
+  // On the other side, from its own edge again
+  if (side !== theme.layout.side) delete theme.layout.shift;
   theme.layout.side = side;
   showLayout();
   refresh();
@@ -2790,6 +2792,7 @@ const STYLES = { sticker: { body: 250, col: 140, top: -62 }, header: { body: 230
 document.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => setStyle(b.dataset.style));
 function setStyle(style) {
   if (style === (theme.layout.style ?? '')) return;
+  delete theme.layout.shift;
   if (style) Object.assign(theme.layout, { style, ...STYLES[style] });
   else { delete theme.layout.style; delete theme.layout.x; Object.assign(theme.layout, { body: 176, col: 124, top: 12 }); }
   // A bust stays a bust in the new style
@@ -2857,7 +2860,7 @@ function applyCss(css) {
   style.textContent = css;
   // A colour or a place shown at once while it was being chosen is in the CSS now
   const panel = d.querySelector('.panel');
-  for (const k of [...Object.keys(theme?.palette ?? {}), 'body-y', 'body-w', 'x']) panel.style.removeProperty(`--n-${k}`);
+  for (const k of [...Object.keys(theme?.palette ?? {}), 'body-y', 'body-w', 'x', 'shift']) panel.style.removeProperty(`--n-${k}`);
 }
 
 $('view').onload = () => { if (theme) refresh(); showSit(shownSit); hookPreview(); };
@@ -2944,7 +2947,9 @@ function herBox(d) {
   const px = (v) => parseFloat(v) || 0;
   const left = r.left + panel.clientLeft + px(cs.left);
   const top = r.top + panel.clientTop + px(cs.top);
-  return { left, top, right: left + px(cs.width), bottom: top + px(cs.height) };
+  // A sticker's box has room each side for her arms: she is in its middle
+  const room = px(d.defaultView.getComputedStyle(panel).getPropertyValue('--n-spread'));
+  return { left: left + room, top, right: left + px(cs.width) - room, bottom: top + px(cs.height) };
 }
 
 /** On the preview, the pointer over her says she can be clicked, and a click opens the chooser. */
@@ -2970,7 +2975,7 @@ function hookPreview() {
     if (e.button !== 0 || !onHer(e)) return;
     e.preventDefault();
     const l = theme.layout;
-    drag = { x: e.clientX, y: e.clientY, top: l.top, lx: l.x ?? 18, side: l.side, moved: false };
+    drag = { x: e.clientX, y: e.clientY, top: l.top, lx: l.x ?? 18, shift: l.shift ?? 0, side: l.side, moved: false };
   });
   const endDrag = () => {
     if (drag?.moved) {
@@ -3004,6 +3009,13 @@ function hookPreview() {
       const fromEdge = l.side === 'left' ? e.clientX - r.left : r.right - e.clientX;
       l.x = clamp(other ? fromEdge - l.body / 2 : drag.lx + (drag.side === 'left' ? dx : -dx), $('l-x'));
       if (!other) now('--n-x', l.x);
+    } else if (l.style === 'sticker') {
+      // Sideways too: her side changes only far into the other one
+      const other = drag.side === 'left' ? across > 0.8 : across < 0.2;
+      l.side = other ? (drag.side === 'left' ? 'right' : 'left') : drag.side;
+      const [lo, hi] = l.side === 'left' ? [-80, 220] : [-220, 80];
+      l.shift = other ? 0 : Math.max(lo, Math.min(hi, Math.round(drag.shift + dx)));
+      if (!other) now('--n-shift', l.shift);
     } else l.side = across > 0.5 ? 'right' : 'left';
     if (l.side !== was) refresh();
   });

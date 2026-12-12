@@ -553,6 +553,8 @@ function themeFrom(t) {
   if (['whole', 'bust'].includes(l.frame)) layout.frame = l.frame;
   // The header: how far she is from her side
   if (layout.style === 'header') layout.x = n(l.x, 18, -80, 260);
+  // The sticker: how far sideways she is moved from her place (dragging her)
+  if (layout.style === 'sticker' && Number.isFinite(+l.shift) && +l.shift) layout.shift = n(l.shift, 0, -220, 220);
   const character = String(t.character ?? '');
   if (!/^[a-z0-9-]+$/i.test(character)) throw new Error('Choose a character.');
   // Its moments: another face or pose by situation, only what differs from lines.mjs. A page

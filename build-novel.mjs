@@ -78,14 +78,14 @@ function layoutCss(layout, name = '') {
     }
     return css;
   }
-  let css = `\n/* ---- This theme's layout */\n.panel {\n  --n-col: ${l.col}px;\n  --n-body-w: ${l.body}px;\n  --n-body-y: ${l.top}px;\n}\n\n`
-    + `.panel[data-preview] {\n  --n-col: ${small(l.col)}px;\n  --n-body-w: ${small(l.body)}px;\n}\n`;
+  let css = `\n/* ---- This theme's layout */\n.panel {\n  --n-col: ${l.col}px;\n  --n-body-w: ${l.body}px;\n  --n-body-y: ${l.top}px;\n  --n-shift: ${l.shift ?? 0}px;\n}\n\n`
+    + `.panel[data-preview] {\n  --n-col: ${small(l.col)}px;\n  --n-body-w: ${small(l.body)}px;\n  --n-shift: ${small(l.shift ?? 0)}px;\n}\n`;
   if (l.side === 'right') css += readFileSync(join(here, 'body-right.src.css'), 'utf8');
   // Sticker: out of the window, outlined (body-sticker.src.css)
   if (l.style === 'sticker') {
     css += readFileSync(join(here, 'body-sticker.src.css'), 'utf8');
     if (l.side === 'right') {
-      css += '\n.panel:not([data-small])::before,\n.panel:not([data-small])::after {\n  left: auto;\n  right: calc(-1 * var(--n-out));\n}\n';
+      css += '\n.panel:not([data-small])::before,\n.panel:not([data-small])::after {\n  left: auto;\n  right: calc(-1 * var(--n-out) - var(--n-spread) - var(--n-shift, 0px));\n}\n';
     }
   }
   // Whole: as tall as the window lets her, head to feet, whatever its height

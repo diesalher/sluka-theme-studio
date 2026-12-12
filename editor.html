@@ -235,11 +235,13 @@
   .w2-words .f.tag b { display: block; padding: 7px 0; font-weight: 600; }
   .w2-words textarea { min-height: 0; }
   .w2 .grid4 { height: calc(100vh - 290px); }
-  /* The picture her clothes came from, at the head of her words: pressed, big */
-  .w2-words .w2-pic { flex: none; align-self: stretch; display: grid; grid-template-columns: auto auto; gap: 10px; align-items: center; padding: 0; border: 0; background: none; text-align: left; cursor: zoom-in; }
-  .w2-words .w2-pic img { height: 96px; width: auto; max-width: 120px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid var(--line); }
-  .w2-words .w2-pic span { font-size: 12px; color: var(--ink-3); max-width: 110px; line-height: 1.35; }
-  .w2-words .w2-pic:hover img { border-color: var(--accent); }
+  /* The picture her clothes came from, left of her candidates and set apart from them: pressed, big */
+  .w2-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .w2-body.with-pic { grid-template-columns: minmax(180px, 26%) minmax(0, 1fr); }
+  .w2-pic { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; height: calc(100vh - 290px); min-height: 360px; padding: 0 18px 0 0; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: none; text-align: left; cursor: zoom-in; }
+  .w2-pic span { font-size: 12.5px; color: var(--ink-3); }
+  .w2-pic img { justify-self: center; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 10px; }
+  .w2-pic:hover img { outline: 2px solid var(--accent); }
   .zoom { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; gap: 8px; padding: 24px; background: rgb(8 9 12 / 88%); cursor: zoom-out; }
   .zoom[hidden] { display: none; }
   .zoom img { max-width: 100%; max-height: calc(100vh - 80px); border-radius: 10px; }
@@ -1390,8 +1392,9 @@ function showWizardStep() {
     const clothes = known || !$('w-clothes-row').hidden
       ? `<label class="f">Clothes <em>empty, what the model draws her in</em><input type="text" data-w2="w-clothes" value="${esc($('w-clothes').value)}"></label>` : '';
     main.innerHTML = `<div class="w2"><div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it, and the others are deleted. None convinces you? Change her words and draw four more: these aren’t lost.</span></div>
-      <div class="w2-words">${wiz.refPic ? `<button class="w2-pic" data-w2-pic title="See it big"><img src="${esc(wiz.refPic)}" alt="" onerror="this.parentElement.remove()"><span>Her clothes came from this picture. Press it to see it big.</span></button>` : ''}${words}${clothes}<button class="main" data-w2-draw data-gen${running ? ' disabled' : ''}>${running ? 'Drawing…' : 'Draw 4 more with these words'}</button></div>
-      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div></div>`;
+      <div class="w2-words">${words}${clothes}<button class="main" data-w2-draw data-gen${running ? ' disabled' : ''}>${running ? 'Drawing…' : 'Draw 4 more with these words'}</button></div>
+      <div class="w2-body${wiz.refPic ? ' with-pic' : ''}">${wiz.refPic ? `<button class="w2-pic" data-w2-pic title="See it big"><span>Her clothes came from this picture</span><img src="${esc(wiz.refPic)}" alt="" onerror="this.parentElement.parentElement.classList.remove('with-pic'); this.parentElement.remove()"></button>` : ''}
+      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div></div></div>`;
   } else if (wiz.step === 3) {
     main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
       <div><p class="spin">${esc(wiz.doing || 'Cutting out the figure')}</p><p class="note">Its figure without background: then its faces and poses are drawn while you go on.</p></div></div>`;

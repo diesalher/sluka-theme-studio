@@ -146,7 +146,7 @@ hair, short hair…), kept in her looks for all her poses. It draws four
 candidates. While choosing, her words are above them, to change and "Draw 4
 more with these words" until one convinces you (the ones before aren't
 lost); and if her clothes were taken from one of Danbooru's pictures, that
-picture is at the head of her words, to compare (pressed, big); the one chosen becomes her
+picture is left of them, set apart, to compare (pressed, big); the one chosen becomes her
 reference. Below them, the poses to draw with her (happy, surprised,
 thinking, worried, explaining), each saying in how many moments a theme puts
 it on: leave out the ones you don't want and the character is ready sooner,

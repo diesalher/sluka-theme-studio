@@ -219,7 +219,7 @@
   .pics-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .pics-head .note { flex: 1; }
   .grid4 { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; height: calc(100vh - 150px); min-height: 360px; }
-  .grid4 button { position: relative; padding: 0; border: 3px solid transparent; border-radius: 12px; overflow: hidden; background: #fff;
+  .grid4 button { cursor: zoom-in; position: relative; padding: 0; border: 3px solid transparent; border-radius: 12px; overflow: hidden; background: #fff;
     min-height: 0; display: grid; place-items: center; transition: border-color .12s, transform .12s; }
   .grid4 button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
   .grid4 button.chosen { border-color: var(--accent); }
@@ -1391,10 +1391,10 @@ function showWizardStep() {
       : `<label class="f">Looks <em>Danbooru tags or sentences</em><textarea rows="2" data-w2="w-desc">${esc($('w-desc').value)}</textarea></label>`;
     const clothes = known || !$('w-clothes-row').hidden
       ? `<label class="f">Clothes <em>empty, what the model draws her in</em><input type="text" data-w2="w-clothes" value="${esc($('w-clothes').value)}"></label>` : '';
-    main.innerHTML = `<div class="w2"><div class="pics-head"><h2>Choose the reference</h2><span class="note">The one you click is the character: its faces go over it and its poses look like it, and the others are deleted. None convinces you? Change her words and draw four more: these aren’t lost.</span></div>
+    main.innerHTML = `<div class="w2"><div class="pics-head"><h2>Choose the reference</h2><span class="note">Press one to see it big, and “Use this one” there: it becomes the character (its faces go over it, its poses look like it) and the others are deleted. None convinces you? Change her words and draw four more: these aren’t lost.</span></div>
       <div class="w2-words">${words}${clothes}<button class="main" data-w2-draw data-gen${running ? ' disabled' : ''}>${running ? 'Drawing…' : 'Draw 4 more with these words'}</button></div>
       <div class="w2-body${wiz.refPic ? ' with-pic' : ''}">${wiz.refPic ? `<button class="w2-pic" data-w2-pic title="See it big"><span>Her clothes came from this picture</span><img src="${esc(wiz.refPic)}" alt="" onerror="this.parentElement.parentElement.classList.remove('with-pic'); this.parentElement.remove()"></button>` : ''}
-      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-n="${v.n}"${running ? ' disabled' : ''}><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div></div></div>`;
+      <div class="grid4" id="w-cands">${c.versions.slice(-4).map((v) => `<button data-view-n="${v.n}" title="See it big"><img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt=""><span>${v.n}</span>${v.edge ? '<em title="Its hair or feet touch the edge: it is probably cut off there">Touches the edge</em>' : ''}</button>`).join('')}</div></div></div>`;
   } else if (wiz.step === 3) {
     main.innerHTML = `<div class="working"><div class="fig whole"><img src="${picUrl(c, 'main', `versions/${wiz.pick}/drawing.png`)}" alt=""></div>
       <div><p class="spin">${esc(wiz.doing || 'Cutting out the figure')}</p><p class="note">Its figure without background: then its faces and poses are drawn while you go on.</p></div></div>`;
@@ -1507,8 +1507,43 @@ function zoomIn(src, link = '') {
   zoom.innerHTML = `<img src="${esc(src)}" alt="">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">On Danbooru ↗</a>` : ''}`;
   zoom.hidden = false;
 }
+/** One of her candidates big, beside its number, previous and next, and the button that makes it her reference. */
+function viewCand(n) {
+  const c = character(wiz.id);
+  const vs = c?.versions.slice(-4) ?? [];
+  const i = vs.findIndex((v) => String(v.n) === String(n));
+  if (i < 0) return;
+  const v = vs[i];
+  document.querySelector('.zoom.cand')?.remove();
+  const z = document.createElement('div');
+  z.className = 'zoom worded cand';
+  z.innerHTML = `<img src="${picUrl(c, 'main', `versions/${v.n}/drawing.png`)}" alt="">
+    <div class="said"><b>Candidate ${v.n}</b><span class="note">${i + 1} of ${vs.length} · ← → for the others</span>
+      ${v.edge ? '<p class="warn-line">Its hair or feet touch the edge: it is probably cut off there.</p>' : ''}
+      <button class="main" data-use="${v.n}"${running ? ' disabled' : ''}>Use this one as her reference</button>
+      <p>Its faces, blink and mouth are made from it, and its poses drawn to look like it; the other candidates are deleted.</p>
+      <div class="row"><button class="none" data-cand-step="-1"${i ? '' : ' disabled'}>‹ Previous</button><button class="none" data-cand-step="1"${i < vs.length - 1 ? '' : ' disabled'}>Next ›</button><button class="none" data-cand-close>Close</button></div></div>`;
+  z.onclick = (ev) => {
+    const step = ev.target.closest('[data-cand-step]');
+    if (step) return viewCand(vs[i + Number(step.dataset.candStep)]?.n);
+    const use = ev.target.closest('[data-use]');
+    if (use) { z.remove(); return useCand(use.dataset.use); }
+    if (ev.target.closest('.said') && !ev.target.closest('[data-cand-close]')) return;
+    z.remove();
+  };
+  document.body.append(z);
+}
+document.addEventListener('keydown', (e) => {
+  const z = document.querySelector('.zoom.cand');
+  if (!z) return;
+  if (e.key === 'Escape') z.remove();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') z.querySelector(`[data-cand-step="${e.key === 'ArrowLeft' ? -1 : 1}"]:not(:disabled)`)?.click();
+});
+
 $('w-main').onclick = async (e) => {
   if (e.target.closest('[data-w2-draw]')) return drawCandidates(Math.floor(Math.random() * 2 ** 31));
+  const view = e.target.closest('#w-cands [data-view-n]');
+  if (view) return viewCand(view.dataset.viewN);
   if (e.target.closest('[data-w2-pic]')) return zoomIn(wiz.refPic, wiz.refPost ? `https://danbooru.donmai.us/posts/${wiz.refPost}` : '');
   // Ready: a pose opens in her theme, big, to change its words or draw it again
   const card = e.target.closest('[data-pose]');
@@ -1517,9 +1552,11 @@ $('w-main').onclick = async (e) => {
     location.hash = `#/character/${wiz.id}`;
     return;
   }
-  const b = e.target.closest('#w-cands button');
-  if (!b || running || !canGenerate($('w-note'))) return;
-  wiz.pick = b.dataset.n;
+};
+/** The candidate chosen becomes her reference: her figure cut out, then her theme, while her faces and poses are drawn. */
+async function useCand(n) {
+  if (running || !canGenerate($('w-note'))) return;
+  wiz.pick = n;
   wiz.step = 3;
   const id = wiz.id;
   const name = character(id).name;

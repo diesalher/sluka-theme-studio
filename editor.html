@@ -425,7 +425,8 @@
   /* An outfit's pictures, over everything */
   .ov { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 72%); display: grid; place-items: center; padding: 28px; }
   .ov[hidden] { display: none; }
-  .ov-box { background: var(--side); border: 1px solid var(--line); border-radius: 14px; width: min(1180px, 100%); max-height: 100%; min-height: 0;
+  /* Never taller than the window: its buttons stay in sight */
+  .ov-box { background: var(--side); border: 1px solid var(--line); border-radius: 14px; width: min(1180px, 100%); max-height: calc(100vh - 56px); min-height: 0;
     display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
   .ov-top { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
   .ov-top b { font-size: 17px; }
@@ -437,7 +438,8 @@
   .ov-pics img { width: 100%; height: 320px; object-fit: contain; display: block; border-radius: 10px; }
   /* One picture, and what she wears in it */
   .ov-pics.one { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr); gap: 18px; align-items: start; }
-  .ov-pics.one .big { width: 100%; height: auto; max-height: calc(100vh - 230px); object-fit: contain; background: var(--card-2); border-radius: 10px; }
+  .ov-pics.one .big { width: 100%; height: auto; max-height: calc(100vh - 250px); object-fit: contain; background: var(--card-2); border-radius: 10px; }
+  .ov-worn .wear { justify-self: start; font-size: 14px; padding: 9px 18px; }
   .ov-worn { display: grid; gap: 10px; align-content: start; }
   .ov-worn h4 { margin: 0; font-size: 14px; }
   .ov-worn .outfit-chips button[aria-pressed=false] { text-decoration: line-through; opacity: .55; }
@@ -1814,18 +1816,21 @@ function showOv() {
     box.innerHTML = `<img class="big" src="${p.big}" alt="">
       <div class="ov-worn">
         <h4>What she wears in it</h4>
-        ${p.wears.length ? `<p class="note">As Danbooru describes it. Press one to leave it out (or put it back): the model draws each thing it says.</p>
+        ${p.wears.length ? `<button class="main wear" data-ov-wear>Wear this outfit</button>
+          <p class="note">She is drawn in each of these, as Danbooru describes the picture. Anything you don’t want, press it to leave it out (press again to put it back).</p>
           <div class="outfit-chips">${p.wears.map((w) => `<button data-worn-tag="${esc(w.clothes)}" aria-pressed="${!off.has(w.clothes)}">${esc(w.label)}</button>`).join('')}</div>`
           : '<p class="note">Danbooru says nothing about her clothes in this one.</p>'}
         <div class="row"><button class="none" data-ov-back>← All its pictures</button>
           <button class="none" data-ov-step="-1"${at ? '' : ' disabled'}>‹ Previous</button><button class="none" data-ov-step="1"${at < pics.length - 1 ? '' : ' disabled'}>Next ›</button>
           <a class="note" href="https://danbooru.donmai.us/posts/${p.id}" target="_blank" rel="noopener">On Danbooru ↗</a></div>
       </div>`;
-    $('ov-wear').textContent = 'Wear these';
+    $('ov-wear').textContent = 'Wear this outfit';
   }
   const clothes = ovClothes();
   $('ov-clothes').textContent = clothes || '(nothing chosen)';
   $('ov-wear').disabled = !clothes;
+  const side = box.querySelector('[data-ov-wear]');
+  if (side) side.disabled = !clothes;
 }
 const closeOutfitView = () => { $('ov').hidden = true; ovShown = null; };
 $('ov-close').onclick = closeOutfitView;
@@ -1842,6 +1847,7 @@ $('ov-pics').addEventListener('click', (e) => {
   else if (tag) { const t = tag.dataset.wornTag; o.off.has(t) ? o.off.delete(t) : o.off.add(t); }
   else if (step) { o.at += Number(step.dataset.ovStep); o.off = new Set(); }
   else if (e.target.closest('[data-ov-back]')) o.at = null;
+  else if (e.target.closest('[data-ov-wear]')) return $('ov-wear').click();
   else return;
   showOv();
   if (pic || step) $('ov-pics').scrollTop = 0;

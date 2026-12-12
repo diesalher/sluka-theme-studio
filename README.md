@@ -200,10 +200,11 @@ preview keeps its size:
   state once one of its candidates is kept. Poses of hers in no state (drawn
   after the theme was made, say) can be put on theirs from here.
 
-"+ New theme" asks whom it is for (or "+ New character", whose theme opens
-as soon as her figure is cut out, while her faces and poses are drawn) and
-opens the theme, saved at once, with her colours and her poses in their
-states.
+"+ New theme" starts with drawing its character (one the model knows, or
+one you describe); the theme opens, saved at once, with her colours and her
+poses in their states, as soon as her figure is cut out, while her faces and
+poses are drawn. To start from one of your themes instead, open it and press
+Duplicate: the copy has drawings of its own.
 
 Open, a pose shows its words, then "Draw it again" with its
 candidates in a row, then its animation. Its Clothes show her usual ones

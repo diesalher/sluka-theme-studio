@@ -153,6 +153,7 @@
   #h-themes { grid-template-columns: repeat(auto-fill, 230px); gap: 18px; }
   /* A theme as it is: its own CSS on the popup mock, small */
   .tile { position: relative; }
+  .w-intro { margin: -4px 0 14px; }
   .mini.real { aspect-ratio: auto; height: 180px; background: #f4f1ea; }
   .mini.real iframe { position: absolute; left: 0; top: 0; width: 1150px; height: 900px; border: 0; transform: scale(.2); transform-origin: 0 0; pointer-events: none; }
   .tile .tile-x { position: absolute; top: 6px; right: 6px; z-index: 1; width: 26px; height: 26px; padding: 0; border-radius: 50%; display: grid; place-items: center;
@@ -635,7 +636,7 @@
   <div>
     <div class="shelf-head"><h2>Themes</h2>
       <p class="note">Each one is a CSS file to load in Sluka, with a character of its own. Open one to edit it.</p>
-      <button class="main push" data-go="#/theme/new" title="Whom it is for (one of the characters, or a new one), then the theme, ready to change">+ New theme</button></div>
+      <button class="main push" data-go="#/new" title="Its character first (one the model knows, or one you describe): the theme opens as soon as her figure is ready">+ New theme</button></div>
     <div class="tiles" id="h-themes"></div>
   </div>
   <div id="h-free" hidden>
@@ -660,6 +661,7 @@
 <section class="view split" id="v-new">
   <aside>
     <ol class="steps" id="w-steps"><li>1 · Who</li><li>2 · Reference</li><li>3 · Faces and poses</li><li>4 · Ready</li></ol>
+    <p class="note w-intro">A new theme starts with its character, drawn for it: the theme opens as soon as her figure is ready. To start from one of your themes instead, open it and press Duplicate, under “Theme file”.</p>
 
     <div id="w1">
       <div class="seg wide" style="margin-bottom:12px"><button data-mode="known">A known one</button><button data-mode="invented">An invented one</button></div>
@@ -1078,6 +1080,8 @@ function route() {
     location.replace(t ? `#/theme/${t.id}` : `#/theme/new/${id}`);
     return;
   }
+  // A new theme starts with drawing its character; with one already (in no theme), her theme
+  if (what === 'theme' && id === 'new' && !extra) { location.replace('#/new'); return; }
   if (what === 'theme' && (id === 'new' || state.themes.some((t) => t.id === id))) return showTheme(id, extra);
   showHome();
 }
@@ -1304,7 +1308,7 @@ function showWizard(id) {
     $('w-note').textContent = '';
     $('w-log').textContent = '';
   }
-  setView('new', [['Themes', '#/'], [c ? `${c.name} (unfinished)` : 'New character']]);
+  setView('new', [['Themes', '#/'], [c ? `${c.name} (unfinished)` : 'New theme: its character']]);
   showWizardStep();
 }
 

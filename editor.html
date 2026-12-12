@@ -2869,7 +2869,7 @@ function showPick() {
     ${c.drawn || !c.standing ? '' : `<label>Pose <select data-here="pose">${['main', ...madePoses()].map((p) => opt(p, poseName(p), pose)).join('')}<option value="+">+ New pose…</option></select></label>
       ${same.length > 1 ? `<label class="tick" title="The pose chosen goes on every state she is ${FACE_NAMES[face].toLowerCase()} in"><input type="checkbox" data-here="all"${pickScope === 'face' ? ' checked' : ''}> in all ${same.length} ${FACE_NAMES[face].toLowerCase()} states</label>` : ''}`}
     <label>Face <select data-here="face"${fixed ? ' disabled title="This pose has the drawing’s own face"' : ''}>${[['', usual ? `Usual (${FACE_NAMES[usual].toLowerCase()})` : 'None'], ...EXPR.map((e) => [e, FACE_NAMES[e]])].map(([k, n]) => opt(k, n, mine.face ?? '')).join('')}</select></label>
-    ${c.drawn || !c.standing ? '' : `<button class="link" data-here-edit="${pose}">Edit this pose ›</button>`}`;
+    ${c.drawn || !c.standing ? '' : `<button class="none" data-here-edit="${pose}" title="Its words, clothes, candidates and animation">Edit “${esc(poseName(pose))}” ›</button>`}`;
 }
 $('t-here').addEventListener('change', (e) => {
   const what = e.target.dataset.here;
@@ -2995,7 +2995,7 @@ $('tint-close').onclick = () => { $('tint').hidden = true; };
 $('tint-all').onclick = (e) => {
   e.preventDefault();
   $('tint').hidden = true;
-  setCat('colours');
+  if (tpCat !== 'colours') setCat('colours');
   $('colors-sec').open = true;
   $('colors-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
@@ -3358,7 +3358,7 @@ async function makeFit() {
 
 // ---- Going through it
 
-$('tw').addEventListener('click', async (e) => {
+$('t-nav').addEventListener('click', async (e) => {
   const t = e.target.closest('[data-tw-char], [data-tw-new], [data-tw-set], [data-tw-decor], [data-tw-style], [data-tw-side], [data-tw-frame], [data-tw-fit]');
   if (!t) return;
   const d = t.dataset;

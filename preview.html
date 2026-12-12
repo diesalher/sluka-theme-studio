@@ -14,8 +14,6 @@
     background: #f4f1ea;
     color: #222;
   }
-  .page { max-width: 620px; padding: 24px 32px; }
-  .page p { margin: 0 0 1em; }
   .bar {
     position: fixed; right: 12px; top: 12px; z-index: 1;
     display: flex; flex-direction: column; gap: 6px;
@@ -28,12 +26,6 @@
 </style>
 </head>
 <body>
-<div class="page" lang="ja">
-  <p>「ねえ、この店のケーキ、本当に<b>いい</b>よ。」と彼女は言った。</p>
-  <p>雨の日には、窓の外を眺めながら本を読むのがいちばん好きだ。駅前の古い喫茶店は、いつも静かで落ち着く。</p>
-  <p>明日は早く起きなければならないので、今夜はもう寝ることにした。</p>
-</div>
-
 <div class="bar">
   <label>Word level
     <select id="level">
@@ -50,7 +42,7 @@
 
 <div class="llr-host">
 <div class="theme" data-theme="dark">
-<div class="panel" style="left: 40px; top: 190px;" lang="en" data-ground="light" data-show="">
+<div class="panel" style="left: 40px; top: 70px;" lang="en" data-ground="light" data-show="">
   <div class="head" data-has-say="">
     <div class="who">
       <div class="word" lang="ja">いい</div>
@@ -102,6 +94,10 @@
     document.body.toggleAttribute('data-dark', e.target.checked);
     panel.dataset.ground = e.target.checked ? 'dark' : 'light';
   });
+  // Only the popup on the page: in the middle, from the left if it is narrow
+  const place = () => { panel.style.left = `${Math.max(40, Math.round((innerWidth - panel.offsetWidth) / 2))}px`; };
+  addEventListener('resize', place);
+  place();
   // Sluka hides the panel by taking data-show away and shows it by putting it back.
   document.getElementById('reopen').addEventListener('click', () => {
     panel.removeAttribute('data-show');

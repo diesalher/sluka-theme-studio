@@ -176,8 +176,8 @@ A theme is edited on one screen, and saves itself as you change it (its name
 too: renaming it renames its CSS file). The preview takes the whole right
 side, with each state of the popup under it, her pose and face there: press
 one to see it. Above the preview, the state shown: her pose there (in that
-state only, or in every state of the same face), her face, and "Edit this
-pose ›". On the preview, click her for that bar, click a word's level button
+state only, or in every state of the same face), her face, and "Edit …",
+which opens that pose. The preview shows only the popup, in the middle. On the preview, click her for that bar, click a word's level button
 (1–4, Known, Ignore) to show that state, click anything else for its
 colours, drag her for her side and height, and turn the mouse wheel on her
 for her size.
